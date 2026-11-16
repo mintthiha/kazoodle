@@ -49,6 +49,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		out:    make(chan *protocol.ServerMessage, outBuffer),
 		cancel: cancel,
 	}
+	// Must be set before the first Read. Frames over the limit close the
+	// connection with StatusMessageTooBig.
+	wsConn.SetReadLimit(readLimit)
 
 	var wg sync.WaitGroup
 	wg.Add(2)

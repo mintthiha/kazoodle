@@ -6,6 +6,8 @@ modules:
   - path: proto/games/imposter
   - path: proto/games/wavelength
   - path: proto/games/fibblash
+  - path: proto/games/shirts
+  - path: proto/games/meltdown
 lint:
   use:
     - STANDARD

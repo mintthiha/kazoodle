@@ -19,6 +19,8 @@ import (
 	"github.com/mintthiha/party-games/server/internal/game"
 	"github.com/mintthiha/party-games/server/internal/games/fibblash"
 	"github.com/mintthiha/party-games/server/internal/games/imposter"
+	"github.com/mintthiha/party-games/server/internal/games/meltdown"
+	"github.com/mintthiha/party-games/server/internal/games/shirts"
 	"github.com/mintthiha/party-games/server/internal/games/wavelength"
 	"github.com/mintthiha/party-games/server/internal/room"
 	"github.com/mintthiha/party-games/server/internal/ws"
@@ -37,6 +39,8 @@ func main() {
 	games.Register("imposter", imposter.New())
 	games.Register("wavelength", wavelength.New())
 	games.Register("fibblash", fibblash.New())
+	games.Register("shirts", shirts.New())
+	games.Register("meltdown", meltdown.New())
 
 	mgr := room.NewManager(ctx, games)
 

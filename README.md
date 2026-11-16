@@ -18,6 +18,15 @@ answers. Both play online with a phone each, or on one phone passed around.
 **Fibblash** is the third: trivia lies, comedy matchups and a mix of the two,
 played on phones with an optional main screen (a TV or laptop that hosts the
 room at `/fibblash/screen` and shows the show).
+**Shirt Showdown** is the fourth: draw pictures and write slogans on your
+phone, get dealt other people's, put one of each on a shirt, and vote shirts
+head to head until one is champion (main screen at `/shirts/screen`).
+**Internet Meltdown** is the fifth: answer a harmless question, then someone
+else puts your words on a fake website (a headline, a hashtag, a one-star
+review) and everyone votes for the worst look. The last round is a picture
+round with double points (main screen at `/meltdown/screen`). Its questions,
+posts and pictures live in `server/internal/games/meltdown` (`bank.go`,
+`scenarios.go`, `pictures.go`), so adding content needs no engine change.
 Most of this README is still architecture direction that the code is growing
 into.
 

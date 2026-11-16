@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useT } from "../../i18n";
 import { Avatar } from "../../players/Avatar";
 import type { GameViewProps } from "../registry";
@@ -10,6 +10,7 @@ import { Clock } from "./parts/Clock";
 import { FinalBoard } from "./parts/FinalBoard";
 import { HostControls } from "./parts/HostControls";
 import { MatchupReveal } from "./parts/MatchupReveal";
+import { orbitPoint } from "./parts/orbit";
 import { Prompt, QuestionCard } from "./parts/QuestionCard";
 import { Reveal } from "./parts/Reveal";
 import { Standings } from "./parts/Standings";
@@ -30,16 +31,24 @@ export function FibblashScreen(props: GameViewProps) {
   let stage: ReactNode;
   switch (view.stage) {
     case "intro":
-      stage = <QuestionCard question={view.question} withHelp />;
+      stage = (
+        <>
+          <Orbit ids={view.question.playerIds} done={[]} people={people}>
+            <QuestionCard question={view.question} />
+          </Orbit>
+          <p className="status fb-tv-help">{t(KIND_HELP[view.question.kind])}</p>
+        </>
+      );
       break;
 
     case "answer":
       stage = (
         <>
-          <QuestionCard question={view.question} />
+          <Orbit ids={view.question.playerIds} done={view.answered} people={people}>
+            <QuestionCard question={view.question} />
+          </Orbit>
           <p className="fb-tv-call">{t("fb.answerOnPhones")}</p>
-          <p className="status">{t(KIND_HELP[view.question.kind])}</p>
-          <Seats ids={view.question.playerIds} done={view.answered} people={people} />
+          <p className="status fb-tv-help">{t(KIND_HELP[view.question.kind])}</p>
         </>
       );
       break;
@@ -56,10 +65,9 @@ export function FibblashScreen(props: GameViewProps) {
           </p>
           <h1 className="fb-vote-q">{t(VOTE_QUESTION[vote.vote])}</h1>
           <ChoiceBoard choices={vote.choices} />
-          <p className="fb-tv-call">
-            {t("fb.voteOnPhones")}{" "}
-            <span className="status num">{t("fb.votedCount", { n: view.voted, total: view.voters })}</span>
-          </p>
+          <p className="fb-tv-call">{t("fb.voteOnPhones")}</p>
+          <VoteLights voted={view.voted} voters={view.voters} />
+          <p className="status num fb-tv-help">{t("fb.votedCount", { n: view.voted, total: view.voters })}</p>
         </>
       );
       break;
@@ -145,16 +153,54 @@ export function FibblashScreen(props: GameViewProps) {
   );
 }
 
-/** Everyone taking part, lit up once they have answered: on the big screen, so
- * the room can see who it is waiting for. Who, never what. */
-function Seats({ ids, done, people }: { ids: string[]; done: string[]; people: People }) {
+interface OrbitProps {
+  ids: string[];
+  done: string[];
+  people: People;
+  children: ReactNode;
+}
+
+/** The question in the middle and everyone taking part floating round it, each
+ * one a bulb that lights up in their own colour once they have answered: the
+ * room can see at a glance who it is waiting for. Who, never what. On a
+ * screen too narrow for a ring, the seats line up under the question. */
+function Orbit({ ids, done, people, children }: OrbitProps) {
+  const { t } = useT();
   return (
-    <ul className="fb-seats" role="list">
-      {ids.map((id) => (
-        <li key={id} className="fb-seat" data-done={done.includes(id)}>
-          <Avatar name={people.nameFor(id)} hue={people.hueFor(id)} />
-          <span>{people.nameFor(id)}</span>
-        </li>
+    <div className="fb-orbit" style={{ "--side": Math.ceil(ids.length / 2) } as CSSProperties}>
+      <div className="fb-orbit-centre">{children}</div>
+      <ul className="fb-seats" role="list">
+        {ids.map((id, i) => {
+          const { x, y } = orbitPoint(i, ids.length);
+          const lit = done.includes(id);
+          const hue = people.hueFor(id);
+          const style = { "--x": `${x}%`, "--y": `${y}%`, "--i": i, "--hue": hue } as CSSProperties;
+          return (
+            <li key={id} className="fb-seat" data-done={lit} style={style}>
+              <span className="fb-seat-float">
+                <span className="fb-bulb">
+                  <Avatar name={people.nameFor(id)} hue={hue} />
+                </span>
+                <span className="fb-seat-name">
+                  {people.nameFor(id)}
+                  {lit && <span className="visually-hidden"> {t("fb.seatAnswered")}</span>}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** One light per voter, switched on as votes come in. Counts only: the server
+ * never says who has voted, so neither does this. */
+function VoteLights({ voted, voters }: { voted: number; voters: number }) {
+  return (
+    <ul className="fb-lights" role="list" aria-hidden="true">
+      {Array.from({ length: voters }, (_, i) => (
+        <li key={i} className="fb-light" data-on={i < voted} />
       ))}
     </ul>
   );

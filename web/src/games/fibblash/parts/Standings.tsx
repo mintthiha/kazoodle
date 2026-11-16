@@ -31,12 +31,12 @@ export function Standings({ standings, people, topIds = [], withDeltas = false }
           >
             <span className="fb-rank num">{s.rank}</span>
             <Avatar name={name} hue={people.hueFor(s.playerId)} />
-            <span className="roster-name">
-              {name}
-              {star && <span className="pill fb-star">{t("fb.star")}</span>}
-            </span>
+            <span className="roster-name">{name}</span>
             {withDeltas && s.delta > 0 && <span className="fb-delta num">{t("fb.points", { n: s.delta })}</span>}
             <span className="fb-score num">{s.score}</span>
+            {/* Last, on a line of its own under the name (see fibblash.css):
+                beside the name there is no room for it on a phone. */}
+            {star && <span className="pill fb-star">{t("fb.star")}</span>}
           </li>
         );
       })}

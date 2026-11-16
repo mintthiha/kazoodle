@@ -1,6 +1,9 @@
 // The message catalogue and the pure lookup function. No React here, so it can
 // be imported and tested on its own. The provider/hook live in ./index.
 
+import { meltdownEn, meltdownFr } from "./meltdown";
+import { shirtsEn, shirtsFr } from "./shirts";
+
 export type Locale = "en" | "fr";
 
 type Vars = Record<string, string | number>;
@@ -498,6 +501,7 @@ const en = {
   "fb.host.endConfirm": "Tap again to end",
   "fb.host.players": "Players",
   "fb.answerOnPhones": "Answer on your phones!",
+  "fb.seatAnswered": "has answered",
   "fb.voteOnPhones": "Vote on your phones!",
   "fb.rule.kinds": "Every question is one of three kinds, picked at random. Scores carry across all of them.",
   "fb.rule.real": "Real: write a believable lie, then find the truth among everyone’s lies. +1000 for finding it, +500 for each player you fool.",
@@ -512,6 +516,8 @@ const en = {
   "fb.error.ownChoice": "That one’s yours. Pick another.",
   "fb.error.tooLong": "That’s too long.",
   "fb.error.generic": "That didn’t go through. Try again.",
+  ...shirtsEn,
+  ...meltdownEn,
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
@@ -1009,6 +1015,7 @@ const fr: Record<MessageKey, string> = {
   "fb.host.endConfirm": "Touchez encore pour terminer",
   "fb.host.players": "Joueurs",
   "fb.answerOnPhones": "Répondez sur vos téléphones !",
+  "fb.seatAnswered": "a répondu",
   "fb.voteOnPhones": "Votez sur vos téléphones !",
   "fb.rule.kinds": "Chaque question est de l’un des trois types, tiré au hasard. Les scores s’additionnent.",
   "fb.rule.real": "Vraie : écrivez un mensonge crédible, puis trouvez la vérité parmi les mensonges. +1000 si vous la trouvez, +500 par joueur piégé.",
@@ -1023,6 +1030,8 @@ const fr: Record<MessageKey, string> = {
   "fb.error.ownChoice": "Celle-ci est la vôtre. Choisissez-en une autre.",
   "fb.error.tooLong": "C’est trop long.",
   "fb.error.generic": "Ça n’est pas passé. Réessayez.",
+  ...shirtsFr,
+  ...meltdownFr,
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, fr };

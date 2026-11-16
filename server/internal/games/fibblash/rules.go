@@ -1,8 +1,6 @@
 package fibblash
 
 import (
-	"strings"
-
 	"github.com/mintthiha/party-games/server/internal/game"
 )
 
@@ -34,34 +32,8 @@ const (
 // The languages the bank is written in.
 var locales = []string{"en", "fr"}
 
-// matchLocale picks the one language the whole match is played in: the most
-// common among the players, and on a tie whichever of the tied languages the
-// earliest player to join reads. One language for everyone is what makes the
-// game work at all — two lies can only be compared, and a ballot only read
-// aloud, if they are in the same language.
+// matchLocale picks the one language the whole match is played in, English
+// being the fallback. See game.MatchLocale.
 func matchLocale(players []game.Player) string {
-	counts := make(map[string]int)
-	for _, p := range players {
-		counts[supported(p.Locale)]++
-	}
-	best := supported(players[0].Locale)
-	for _, p := range players {
-		// Strictly more, so a tie keeps the language seen first.
-		if loc := supported(p.Locale); counts[loc] > counts[best] {
-			best = loc
-		}
-	}
-	return best
-}
-
-// supported maps a player's locale ("fr-CA", "en") onto one the bank has,
-// defaulting to English.
-func supported(locale string) string {
-	lower := strings.ToLower(locale)
-	for _, l := range locales {
-		if strings.HasPrefix(lower, l) {
-			return l
-		}
-	}
-	return "en"
+	return game.MatchLocale(players, locales)
 }

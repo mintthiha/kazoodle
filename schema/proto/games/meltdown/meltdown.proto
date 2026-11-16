@@ -1,0 +1,396 @@
+syntax = "proto3";
+
+package meltdown.v1;
+
+option go_package = "github.com/mintthiha/party-games/server/internal/games/meltdown/pb;pb";
+
+// Wire messages for Internet Meltdown, played on phones with an optional main
+// screen. Carried inside the core protocol's GameEvent / GameAction envelopes
+// as proto3 JSON.
+//
+// A match is three or four rounds. A text round goes:
+//
+//   1. Answer: every player answers a different, harmless question.
+//   2. Shuffle: the server hands each answer to someone else. Nobody gets their
+//      own, and nobody is told whose they got.
+//   3. Twist: each player puts the answer they got into an internet post (a
+//      headline, a hashtag, a product it is a review of...). The answer itself
+//      never changes; only its context.
+//   4. Vote: every post is shown, with no names. Everyone votes for one, never
+//      their own.
+//   5. Results: who said it, who twisted it, and the points.
+//   6. Standings.
+//
+// The last round can be the picture round instead: every player picks one of
+// two pictures, the picks are shuffled the same way, and each player captions
+// the picture they got. Points in the last round count double.
+//
+// Broadcasts go to the whole room, main screen included, and never say who
+// wrote or twisted anything before the results. Private messages ("Your...")
+// go to one player.
+
+// Sent as StartGame.options (proto3-JSON). The zero value is the default.
+message StartOptions {
+  // 3 or 4. 0 means the default of 4. Anything else is clamped.
+  int32 rounds = 1;
+  // True leaves out the picture round: every round is a text round.
+  bool no_picture_round = 2;
+  // Family-friendly leaves out the questions marked as edgy.
+  ContentFilter content = 3;
+  // Each clock in seconds. 0 means its default; anything else is clamped to
+  // the range the game allows.
+  int32 answer_seconds = 4;
+  int32 twist_seconds = 5;
+  int32 vote_seconds = 6;
+}
+
+enum ContentFilter {
+  CONTENT_FILTER_UNSPECIFIED = 0; // treated as UNRESTRICTED
+  CONTENT_FILTER_UNRESTRICTED = 1;
+  CONTENT_FILTER_FAMILY = 2;
+}
+
+enum RoundKind {
+  ROUND_KIND_UNSPECIFIED = 0;
+  ROUND_KIND_TEXT = 1;
+  ROUND_KIND_PICTURE = 2;
+}
+
+// The kind of website a post is dressed up as. The client draws each one its
+// own way; the words on it come from the Scenario.
+enum Platform {
+  PLATFORM_UNSPECIFIED = 0;
+  PLATFORM_SOCIAL = 1; // a short public post
+  PLATFORM_NEWS = 2; // a headline with a quote
+  PLATFORM_VIDEO = 3; // a video and its title
+  PLATFORM_FORUM = 4; // a question and its top answer
+  PLATFORM_REVIEW = 5; // a one-star review of something
+  PLATFORM_JOB = 6; // a recommendation for a job
+  PLATFORM_DATING = 7; // a dating profile
+  PLATFORM_CHAT = 8; // a text message to someone
+  PLATFORM_NEIGHBOURS = 9; // a local community board
+  PLATFORM_RECIPE = 10; // a recipe blog
+  PLATFORM_WIKI = 11; // an encyclopedia article
+  PLATFORM_PHOTO = 12; // a photo and its caption (the picture round)
+}
+
+// Where a twist sits on its post.
+enum TwistSlot {
+  // Above the original words: a headline, a title, a question, a caption,
+  // the post being replied to.
+  TWIST_SLOT_UNSPECIFIED = 0;
+  // After the original words, as part of the same post: a hashtag.
+  TWIST_SLOT_TAG = 1;
+  // Who posted or was sent the words: an account, a contact.
+  TWIST_SLOT_AUTHOR = 2;
+}
+
+// What a player is asked to make, and how the post it makes will look. Every
+// string is already in the match's language.
+message Scenario {
+  string id = 1;
+  Platform platform = 2;
+  // The made-up site's name: "Chirpr".
+  string site = 3;
+  // A small label on the post: "BREAKING", "1-star review".
+  string kicker = 4;
+  // What to write: "Write the headline this quote ended up under".
+  string instruction = 5;
+  // A start for the text box: "#".
+  string placeholder = 6;
+  // The line that introduces the original words on the post: "A neighbour
+  // told reporters:". Empty when the post has none.
+  string lead = 7;
+  // The longest twist accepted, in characters.
+  int32 max_length = 8;
+  // A review's rating, 1 to 5. 0 on every other platform.
+  int32 stars = 9;
+  // Where the twist goes on the post.
+  TwistSlot slot = 10;
+}
+
+// A picture for the picture round. The catalogue's pictures are drawn by the
+// client from a few large emoji on a coloured backdrop; one with a url is a
+// real image instead.
+message Picture {
+  string id = 1;
+  string url = 2;
+  // The backdrop, top to bottom, as "#rrggbb".
+  string sky = 3;
+  string ground = 4;
+  repeated Sticker stickers = 5;
+  // What it shows, in words, for screen readers.
+  string alt = 6;
+}
+
+// One emoji on a picture. Positions are percentages of the picture's width
+// and height; size is a percentage of its width.
+message Sticker {
+  string glyph = 1;
+  int32 x = 2;
+  int32 y = 3;
+  int32 size = 4;
+  // Degrees, clockwise.
+  int32 rotate = 5;
+  // Mirrored left to right.
+  bool flip = 6;
+}
+
+// One finished post, as voters see it: no names.
+message Post {
+  // A capital letter, "A" to "L", in a random order each round.
+  string id = 1;
+  Scenario scenario = 2;
+  // The original words, unchanged. Empty in the picture round.
+  string answer = 3;
+  // The picture round's picture.
+  Picture picture = 4;
+  // The context the twister wrote.
+  string twist = 5;
+}
+
+// How far one player has got in the current phase: done or not, never what.
+message PlayerProgress {
+  string player_id = 1;
+  bool done = 2;
+}
+
+// One player on the leaderboard.
+message Standing {
+  string player_id = 1;
+  int32 score = 2;
+  // Points from the round just played.
+  int32 delta = 3;
+  // 1-based. Players on the same score share a rank.
+  int32 rank = 4;
+  // Points from each round so far, in order.
+  repeated int32 round_points = 5;
+}
+
+// One post's reveal: who was behind it and what it earned.
+message PostResult {
+  Post post = 1;
+  int32 votes = 2;
+  // Wrote the original answer, or picked the picture.
+  string author_id = 3;
+  // Wrote the context.
+  string twister_id = 4;
+  // Points each earned from this post, the bonus and multiplier included.
+  int32 author_points = 5;
+  int32 twister_points = 6;
+  // The most votes in the round. Every post tied on the most is a Best Burn.
+  bool best_burn = 7;
+  // The question the author was answering. Empty in the picture round.
+  string question = 8;
+  // The author never answered, so the internet answered for them.
+  bool auto_answer = 9;
+  // 1-based: the round the post was made in.
+  int32 round = 10;
+}
+
+// ── Server → Client ───────────────────────────────────────────────────────
+
+message MeltdownServerMessage {
+  oneof body {
+    RoundIntro round_intro = 1;
+    AnswerPhase answer_phase = 2;
+    YourQuestion your_question = 3;
+    YourAnswer your_answer = 4;
+    PickPhase pick_phase = 5;
+    YourPictures your_pictures = 6;
+    YourPick your_pick = 7;
+    PhaseProgress phase_progress = 8;
+    ShufflePhase shuffle_phase = 9;
+    TwistPhase twist_phase = 10;
+    YourTask your_task = 11;
+    YourTwist your_twist = 12;
+    VotePhase vote_phase = 13;
+    YourBallot your_ballot = 14;
+    VoteProgress vote_progress = 15;
+    YourVote your_vote = 16;
+    RoundResults round_results = 17;
+    Leaderboard leaderboard = 18;
+    FinalResult final_result = 19;
+  }
+}
+
+// Broadcast as each round begins. A client clears everything it knew about
+// the previous round when this arrives.
+message RoundIntro {
+  // 1-based.
+  int32 round = 1;
+  int32 rounds = 2;
+  RoundKind kind = 3;
+  // Points count double this round.
+  bool doubled = 4;
+  int32 seconds = 5;
+  // The players taking part, in join order.
+  repeated string player_ids = 6;
+}
+
+// Broadcast when answering opens.
+message AnswerPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+  // The longest answer accepted, in characters.
+  int32 max_length = 3;
+}
+
+// Sent privately as answering opens: this player's own question. Everyone
+// gets a different one.
+message YourQuestion {
+  string text = 1;
+}
+
+// Sent privately when a player's answer is accepted. It cannot be changed.
+message YourAnswer {
+  string text = 1;
+}
+
+// Broadcast when the picture round's picking opens.
+message PickPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+}
+
+// Sent privately as picking opens: the two pictures to choose between.
+message YourPictures {
+  repeated Picture pictures = 1;
+}
+
+// Sent privately when a pick is accepted.
+message YourPick {
+  string picture_id = 1;
+}
+
+// Broadcast as answers, picks and twists come in.
+message PhaseProgress {
+  repeated PlayerProgress players = 1;
+}
+
+// Broadcast while the server hands the answers out: a beat for the main
+// screen, with nothing to do.
+message ShufflePhase {
+  int32 round = 1;
+  int32 seconds = 2;
+}
+
+// Broadcast when twisting opens.
+message TwistPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+}
+
+// Sent privately as twisting opens: someone else's answer (or picture) and
+// what to do with it. Never says whose it is.
+message YourTask {
+  Scenario scenario = 1;
+  string answer = 2;
+  Picture picture = 3;
+}
+
+// Sent privately when a twist is accepted. It cannot be changed.
+message YourTwist {
+  string text = 1;
+}
+
+// Broadcast when voting opens: every post this round, in no telling order.
+message VotePhase {
+  int32 round = 1;
+  int32 seconds = 2;
+  repeated Post posts = 3;
+}
+
+// Sent privately as voting opens: the post this player made, which they may
+// not vote for. Empty when they made none.
+message YourBallot {
+  string own_post_id = 1;
+}
+
+// Broadcast as votes come in. Counts only.
+message VoteProgress {
+  int32 voted = 1;
+  int32 total = 2;
+}
+
+// Sent privately when a vote is accepted. Votes cannot be changed.
+message YourVote {
+  string post_id = 1;
+}
+
+// Broadcast when voting closes: every post with its makers and points, most
+// votes last so a screen can build up to the Best Burn.
+message RoundResults {
+  int32 round = 1;
+  int32 seconds = 2;
+  // 2 in a doubled round, else 1.
+  int32 multiplier = 3;
+  repeated PostResult results = 4;
+}
+
+// Broadcast after each round's results.
+message Leaderboard {
+  int32 round = 1;
+  int32 rounds = 2;
+  int32 seconds = 3;
+  // Best first.
+  repeated Standing standings = 4;
+}
+
+// Broadcast when the match is over. It stays up until the host sends Finish.
+message FinalResult {
+  // Best first.
+  repeated Standing standings = 1;
+  // Everyone tied on the top score. Empty when nobody scored.
+  repeated string winner_ids = 2;
+  // The match's single most-voted post. Unset when no post got a vote.
+  PostResult best_burn = 3;
+  // The most-voted posts of the match, best first.
+  repeated PostResult gallery = 4;
+  // True when the match stopped before the end: the host ended it, or too few
+  // players were left.
+  bool ended_early = 5;
+}
+
+// ── Client → Server ───────────────────────────────────────────────────────
+
+message MeltdownClientMessage {
+  oneof body {
+    SubmitAnswer submit_answer = 1;
+    PickPicture pick_picture = 2;
+    SubmitTwist submit_twist = 3;
+    CastVote cast_vote = 4;
+    HostNext host_next = 5;
+    HostEnd host_end = 6;
+    Finish finish = 7;
+  }
+}
+
+// This player's answer to their question. One per round.
+message SubmitAnswer {
+  string text = 1;
+}
+
+// One of the two pictures this player was offered. One per round.
+message PickPicture {
+  string picture_id = 1;
+}
+
+// The context for the answer or picture this player was handed. One per round.
+message SubmitTwist {
+  string text = 1;
+}
+
+// A vote for any post but this player's own. One per round.
+message CastVote {
+  string post_id = 1;
+}
+
+// Host only: end the current phase now, as if its clock had run out.
+message HostNext {}
+
+// Host only: end the match now and show the final screen.
+message HostEnd {}
+
+// Host only, on the final screen: back to the lobby.
+message Finish {}

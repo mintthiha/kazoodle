@@ -59,6 +59,10 @@ src/
     ConnBanner.tsx        connecting / reconnecting / disconnected strip
   screens/bigscreen/     a main screen (TV) hosting a room: auto-create, big code
   games/fibblash/        Fibblash: view.ts (pure fold), a phone view and a TV view
+  games/shirts/          Shirt Showdown: view.ts (pure fold), canvas/ (drawing pad,
+                         undo history, drafts), a phone view and a TV view
+  games/meltdown/        Internet Meltdown: view.ts (pure fold), parts/PostCard.tsx
+                         (one post per fake platform), a phone view and a TV view
   clock/                 the shared server-clock countdown
   games/imposter/local/  Imposter on one phone: no server, no socket
     localGame.ts           the rules, as pure functions

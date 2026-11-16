@@ -1,0 +1,1289 @@
+/* Shirt Showdown. The app's true-black flat style holds: the shirts themselves
+   are the colour on screen, and marker yellow is spent only on what is live or
+   winning (the vote you cast, the shirt that won, a player who is done). */
+
+.ss-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ss-lead {
+  margin: 0;
+  font-size: var(--fs-lead);
+  color: var(--text);
+}
+
+.ss-centre {
+  text-align: center;
+}
+
+.ss-idea {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* ── The shirt ─────────────────────────────────────────────────────────── */
+
+/* A square box the garment outline fills. container-type makes cqw units
+   inside it a share of this shirt's width, so the slogan scales with the shirt
+   whether it is a thumbnail or the TV's hero. */
+.ss-shirt {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.ss-shirt-body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ss-shirt-line {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.22);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+.ss-shirt-hero {
+  max-width: 22rem;
+  margin: 0 auto;
+}
+
+/* The printable square on the chest. The drawing and the slogan are placed in
+   it by percentages of its size; see ShirtView. */
+.ss-print {
+  position: absolute;
+  left: 27%;
+  top: 22%;
+  width: 46%;
+  height: 46%;
+}
+
+.ss-print[data-editable] {
+  cursor: move;
+  touch-action: none;
+  outline: 1px dashed rgb(128 128 128 / 0.6);
+  outline-offset: 2px;
+}
+
+.ss-art {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.ss-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ss-slogan {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.ss-slogan[data-place="top"] {
+  top: 0;
+}
+
+.ss-slogan[data-place="middle"] {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ss-slogan[data-place="bottom"] {
+  bottom: 0;
+}
+
+/* ── Drawing ───────────────────────────────────────────────────────────── */
+
+.ss-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Light grey rather than white, so white ink still shows while drawing. The
+   canvas itself is transparent; this is only what is behind it. */
+.ss-pad-canvas {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  aspect-ratio: 1;
+  border-radius: var(--radius-chip);
+  background: #e4e4e0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.ss-pad[data-disabled="true"] .ss-pad-canvas {
+  opacity: 0.6;
+}
+
+.ss-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ss-tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ss-swatches {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+}
+
+.ss-swatch {
+  min-height: var(--tap-small);
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--radius-chip);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+
+.ss-swatch[aria-checked="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--ground),
+    0 0 0 3px var(--accent);
+}
+
+.ss-sizes {
+  display: flex;
+  gap: 6px;
+}
+
+.ss-size {
+  display: grid;
+  place-items: center;
+  width: var(--tap-small);
+  min-height: var(--tap-small);
+  padding: 0;
+  background: var(--raised);
+}
+
+.ss-size span {
+  display: block;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.ss-size[aria-checked="true"] {
+  background: var(--text);
+}
+
+.ss-size[aria-checked="true"] span {
+  background: var(--ground);
+}
+
+.ss-tool {
+  flex: 1;
+  min-height: var(--tap-small);
+  padding: 0 14px;
+  background: var(--raised);
+  color: var(--text);
+}
+
+.ss-tool[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--ground);
+}
+
+.ss-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ss-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-chip);
+  background: #e4e4e0;
+}
+
+/* ── Slogans ───────────────────────────────────────────────────────────── */
+
+.ss-counter {
+  margin: 4px 0 0;
+  text-align: right;
+  color: var(--faint);
+  font-size: var(--fs-small);
+}
+
+.ss-counter[data-over="true"] {
+  color: var(--negative);
+}
+
+.ss-slogan-list {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+}
+
+/* ── Design ────────────────────────────────────────────────────────────── */
+
+.ss-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ss-pick legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.ss-pick-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.ss-pick-card {
+  cursor: pointer;
+}
+
+.ss-pick-art {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: var(--radius-chip);
+  background: #e4e4e0;
+  overflow: hidden;
+}
+
+.ss-pick-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ss-pick-card input:checked + .ss-pick-art {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.ss-pick-card input:focus-visible + .ss-pick-art {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+
+.ss-slogan-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ss-slogan-pick > span {
+  justify-items: start;
+  padding: 10px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--raised);
+  text-align: left;
+}
+
+/* A 2 x 2 grid: the global button rule makes every button full width, which
+   stacked the four presets into a column taller than the shirt. */
+.ss-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.ss-chip {
+  min-height: var(--tap-small);
+  font-size: var(--fs-body);
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+}
+
+/* The preview stays pinned while the controls under it scroll, so every
+   change shows on the shirt as it is made. Sized by screen height so the
+   controls still get most of a phone. */
+.ss-design-preview {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(var(--margin) * -1);
+  padding: 8px var(--margin);
+  background: var(--ground);
+}
+
+.ss-design-preview .ss-shirt-hero {
+  max-width: min(22rem, 34vh);
+}
+
+.ss-design-preview .status {
+  margin-top: 4px;
+  font-size: var(--fs-small);
+}
+
+.ss-range input {
+  width: 100%;
+  min-height: var(--tap-small);
+  accent-color: var(--accent);
+}
+
+/* ── Waiting ───────────────────────────────────────────────────────────── */
+
+.ss-seats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 8px;
+}
+
+.ss-seat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.ss-seat-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-seat-state {
+  font-size: var(--fs-small);
+}
+
+.ss-seat[data-done="true"] {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.ss-seat[data-done="true"] .ss-seat-state {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ── Showdown ──────────────────────────────────────────────────────────── */
+
+.ss-battle-head {
+  text-align: center;
+}
+
+/* Stacked on a phone, so each shirt is big enough to read; side by side once
+   there is room, which is how a TV shows them. */
+.ss-versus {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 40rem) {
+  .ss-versus {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ss-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ss-side .ss-shirt {
+  /* Both shirts and their buttons fit one phone screen, so nobody has to
+     scroll to find the challenger. */
+  max-width: min(20rem, 27vh);
+}
+
+.ss-side-tag {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.ss-side[data-role="champion"] .ss-side-tag {
+  color: var(--accent);
+}
+
+.ss-vote {
+  width: 100%;
+}
+
+.ss-side[data-picked="true"],
+.ss-side[data-result="won"] {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.ss-side[data-result="lost"] {
+  opacity: 0.72;
+}
+
+.ss-picked {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ss-votes {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.ss-side[data-result="won"] .ss-votes {
+  color: var(--accent);
+}
+
+.ss-credits {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: var(--fs-small);
+}
+
+.ss-credits div {
+  display: flex;
+  gap: 5px;
+}
+
+.ss-credits dt {
+  color: var(--faint);
+}
+
+.ss-credits dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ss-winner,
+.ss-intro,
+.ss-final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.ss-final {
+  align-items: stretch;
+}
+
+.ss-final > h1,
+.ss-final > .ss-lead,
+.ss-final > .notice-line {
+  text-align: center;
+}
+
+.ss-champion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.ss-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 12px;
+}
+
+.ss-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ss-grid .ss-credits {
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Main screen ─────────────────────────────────────────────────────────
+   The TV is a lit stage, not a phone column: the one place in the app where
+   gradients and glows are allowed, the same exception the Fibblash TV makes.
+   The room changes colour with the part of the game it is in: teal while
+   everyone is making things, crimson for the battles, gold for a winner. Both
+   colours are registered properties, so a change of scene fades rather than
+   cuts.
+
+   Every layout below is sized from the screen, not from its content, so it
+   fills the rectangle whatever the table size: --room is roughly the height
+   left for the stage once the bar, the clock and the footer have theirs. */
+@property --ss-stage {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #04262a;
+}
+
+@property --ss-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7ee0b0;
+}
+
+.app:has(.ss-tv) {
+  --ss-stage: #04262a;
+  max-width: none;
+  background: var(--ss-stage);
+  transition: --ss-stage 900ms ease;
+}
+
+.app:has(.ss-tv[data-scene="arena"]) {
+  --ss-stage: #2a0614;
+}
+
+.app:has(.ss-tv[data-scene="crown"]) {
+  --ss-stage: #261a02;
+}
+
+.ss-tv {
+  --ss-glow: #7ee0b0;
+  /* Glass over the stage's colour instead of grey on black. */
+  --surface: rgb(255 255 255 / 0.07);
+  --surface-hover: rgb(255 255 255 / 0.11);
+  --raised: rgb(255 255 255 / 0.14);
+  --raised-hover: rgb(255 255 255 / 0.2);
+  --muted: rgb(255 255 255 / 0.74);
+  --faint: rgb(255 255 255 / 0.55);
+  --room: calc(100dvh - 17rem);
+  /* The contenders slide in from the sides; clip so the slide never shows a
+     horizontal scrollbar. */
+  overflow-x: clip;
+
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 20px);
+  padding: clamp(14px, 2.2vh, 28px) clamp(16px, 3.5vw, 56px);
+  font-size: clamp(1rem, 1.25vw, 1.5rem);
+  background: radial-gradient(
+    ellipse 62% 56% at 50% 52%,
+    color-mix(in oklab, var(--ss-glow) 22%, transparent),
+    transparent 72%
+  );
+  transition: --ss-glow 900ms ease;
+}
+
+.ss-tv[data-scene="arena"] {
+  --ss-glow: #ff5d73;
+}
+
+.ss-tv[data-scene="crown"] {
+  --ss-glow: #ffd60a;
+}
+
+.ss-tv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+}
+
+.ss-tv-brand {
+  font-family: var(--display);
+  font-size: 1.5em;
+  font-weight: 800;
+  color: var(--ss-glow);
+}
+
+.ss-tv-round {
+  color: var(--muted);
+}
+
+.ss-tv-code {
+  margin-left: auto;
+  padding: 0.1em 0.6em;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  font-size: 1.5em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.ss-tv .countdown-fill {
+  background: var(--ss-glow);
+}
+
+/* Every phase stands in the middle of the stage, centred both ways. A size
+   container, so layouts can be sized against the stage's own width (cqw). */
+.ss-tv-stage {
+  container-type: inline-size;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2vh, 24px);
+  width: 100%;
+  text-align: center;
+}
+
+.ss-tv-stage > section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.8vh, 22px);
+  width: 100%;
+}
+
+.ss-tv-kicker {
+  margin: 0;
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ss-glow);
+}
+
+.ss-tv-title {
+  font-family: var(--display);
+  font-size: clamp(3rem, 9vw, 9rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-shadow: 0 0 0.6em color-mix(in oklab, var(--ss-glow) 45%, transparent);
+}
+
+.ss-tv h1.ss-tv-call,
+.ss-tv-call {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.9rem, 3.8vw, 3.6rem);
+  line-height: 1.05;
+}
+
+.ss-tv-sub {
+  margin: 0;
+  font-size: 1.15em;
+  color: var(--muted);
+}
+
+/* The shirts on the TV cast a shadow on the stage. */
+.ss-tv .ss-shirt-body {
+  filter: drop-shadow(0 1.2rem 1.6rem rgb(0 0 0 / 0.45));
+}
+
+.ss-tv .ss-credits {
+  gap: 0.35em 1.2em;
+  font-size: 0.95em;
+}
+
+/* ── The round's title card ── */
+
+.ss-tv-intro {
+  min-height: var(--room);
+}
+
+.ss-tv-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(10px, 1.4vw, 20px);
+  margin: clamp(10px, 3vh, 40px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ss-tv-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.7em 1.3em 0.7em 0.7em;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 1.2em;
+  font-weight: 600;
+}
+
+.ss-tv-step-n {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  background: var(--ss-glow);
+  color: var(--ss-stage);
+  font-weight: 800;
+}
+
+/* ── Waiting on the room: a bulb per player ── */
+
+.ss-tv-bulbs {
+  /* As big as both the width and the height left allow. */
+  --bulb: clamp(
+    3.5rem,
+    min(calc(64cqw / var(--cols)), calc((var(--room) - 6rem) / var(--rows) * 0.78)),
+    12rem
+  );
+  display: grid;
+  grid-template-columns: repeat(var(--cols), auto);
+  justify-content: center;
+  align-content: center;
+  gap: clamp(14px, 2.6vh, 36px) clamp(18px, 4vw, 64px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: calc(var(--room) - 8rem);
+}
+
+.ss-tv-bulb-float {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.ss-tv-bulb .avatar {
+  width: var(--bulb);
+  height: var(--bulb);
+  border: 3px dashed rgb(255 255 255 / 0.32);
+  background: rgb(255 255 255 / 0.04);
+  color: rgb(255 255 255 / 0.5);
+  font-family: var(--display);
+  font-size: calc(var(--bulb) * 0.42);
+  font-weight: 800;
+  transition:
+    background-color var(--t-arrive) ease,
+    color var(--t-arrive) ease,
+    border-color var(--t-arrive) ease,
+    box-shadow 500ms ease;
+}
+
+.ss-tv-bulb[data-done="true"] .avatar {
+  border-color: transparent;
+  background: hsl(var(--hue) 90% 66%);
+  color: hsl(var(--hue) 70% 12%);
+  box-shadow:
+    0 0 0 0.4rem hsl(var(--hue) 90% 70% / 0.22),
+    0 0 3rem 0.6rem hsl(var(--hue) 95% 62% / 0.55);
+}
+
+.ss-tv-bulb-name {
+  max-width: 9em;
+  overflow: hidden;
+  font-size: 1.15em;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--faint);
+}
+
+.ss-tv-bulb-state {
+  font-size: 0.95em;
+  color: var(--faint);
+}
+
+.ss-tv-bulb[data-done="true"] .ss-tv-bulb-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ss-tv-bulb[data-done="true"] .ss-tv-bulb-state {
+  font-weight: 800;
+  color: var(--ss-glow);
+}
+
+/* ── The lineup: a grid worked out from the shirt count ── */
+
+.ss-tv-shirts {
+  --gap: clamp(12px, 2vw, 32px);
+  --title: 7rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ss-tv-shirts li {
+  width: min(
+    calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)),
+    calc((var(--room) - var(--title) - (var(--rows) - 1) * var(--gap)) / var(--rows)),
+    30rem
+  );
+}
+
+/* ── The arena: two shirts and a VS ── */
+
+.ss-tv-arena {
+  min-height: var(--room);
+}
+
+.ss-tv-duel {
+  --shirt: min(34cqw, calc(var(--room) - 14.5rem), 34rem);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(10px, 2vw, 40px);
+  width: 100%;
+}
+
+.ss-tv-contender {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  padding: clamp(10px, 1.6vw, 24px);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  transition:
+    opacity 400ms ease,
+    scale 400ms var(--ease-out),
+    box-shadow 400ms ease;
+}
+
+.ss-tv-contender .ss-shirt {
+  width: var(--shirt);
+}
+
+.ss-tv-badge {
+  padding: 0.3em 1em;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 0.95em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ss-tv-contender[data-role="champion"] .ss-tv-badge {
+  background: var(--ss-glow);
+  color: var(--ss-stage);
+}
+
+.ss-tv-badge[data-streak="true"] {
+  box-shadow: 0 0 1.4em 0.2em color-mix(in oklab, var(--ss-glow) 55%, transparent);
+}
+
+.ss-tv-vs {
+  display: grid;
+  place-items: center;
+  width: clamp(3.5rem, 7vw, 7rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ss-glow);
+  color: var(--ss-stage);
+  font-family: var(--display);
+  font-size: clamp(1.4rem, 2.6vw, 2.8rem);
+  font-weight: 800;
+  box-shadow: 0 0 3rem 0.6rem color-mix(in oklab, var(--ss-glow) 50%, transparent);
+}
+
+.ss-tv-score {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 3vw, 3rem);
+  font-weight: 800;
+}
+
+.ss-tv-contender[data-result="won"] {
+  scale: 1.04;
+  box-shadow:
+    inset 0 0 0 3px var(--ss-glow),
+    0 0 4rem 0.4rem color-mix(in oklab, var(--ss-glow) 40%, transparent);
+}
+
+.ss-tv-contender[data-result="won"] .ss-tv-score {
+  color: var(--ss-glow);
+}
+
+.ss-tv-contender[data-result="lost"] {
+  opacity: 0.55;
+  scale: 0.94;
+}
+
+.ss-tv-votes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.ss-tv-lights {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ss-tv-light {
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  transition:
+    background-color var(--t-state) ease,
+    box-shadow 400ms ease;
+}
+
+.ss-tv-light[data-on="true"] {
+  background: var(--ss-glow);
+  box-shadow: 0 0 1.2em 0.25em color-mix(in oklab, var(--ss-glow) 70%, transparent);
+}
+
+/* ── A winner: the shirt under a turning sunburst ── */
+
+.ss-tv-stage > .ss-tv-crown {
+  /* The sunburst is bigger than the shirt on purpose; keep it on the stage. */
+  overflow: clip;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: clamp(20px, 5vw, 96px);
+  min-height: var(--room);
+}
+
+.ss-tv-crown-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2vh, 22px);
+  max-width: 34rem;
+}
+
+.ss-tv-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(46cqw, var(--room), 40rem);
+}
+
+.ss-tv-hero .ss-shirt {
+  position: relative;
+  z-index: 1;
+}
+
+/* Thin wedges of light round the shirt, faded out at the edge. */
+.ss-tv-rays {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in oklab, var(--ss-glow) 34%, transparent) 0deg 7deg,
+    transparent 7deg 20deg
+  );
+  mask: radial-gradient(closest-side, #000 30%, transparent 100%);
+}
+
+/* ── The end: champion on the left, every other shirt on the right ── */
+
+.ss-tv-stage > .ss-tv-finale {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 56px);
+}
+
+.ss-tv-finale-champ {
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.4vh, 18px);
+}
+
+.ss-tv-finale-champ .ss-tv-title {
+  font-size: clamp(2.5rem, 5vw, 5.5rem);
+}
+
+.ss-tv-finale-champ .ss-tv-hero {
+  width: min(36cqw, calc(var(--room) - 14.5rem), 32rem);
+}
+
+.ss-tv-finale-rest {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.ss-tv-finale-rest h2 {
+  font-size: 1.2em;
+  color: var(--muted);
+}
+
+/* Scrolls inside itself when a twelve-player match has more shirts than fit,
+   so the champion stays in view. */
+.ss-tv-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: clamp(10px, 1.4vw, 20px);
+  max-height: calc(var(--room) - 3rem);
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ss-tv-wall li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.ss-tv-wall .ss-credits {
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.72em;
+}
+
+.ss-tv-finish {
+  align-self: center;
+  min-width: 16rem;
+  width: auto;
+}
+
+/* A narrow window (a laptop split in half): stack instead. */
+@container (max-width: 44rem) {
+  .ss-tv-duel {
+    --shirt: min(60cqw, 20rem);
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .ss-tv-stage > .ss-tv-finale {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Host controls ─────────────────────────────────────────────────────── */
+
+.ss-host {
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.ss-host summary {
+  min-height: var(--tap-small);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ss-host-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+.ss-host-body h2 {
+  font-size: var(--fs-body);
+}
+
+.ss-host-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ss-host-actions > * {
+  flex: 1;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .ss-side[data-result="won"] .ss-shirt,
+  .ss-champion .ss-shirt,
+  .ss-winner .ss-shirt {
+    animation: badge-pop var(--t-arrive) var(--ease-out) backwards;
+  }
+
+  .ss-seat[data-done="true"] .ss-seat-state {
+    animation: badge-pop var(--t-state) var(--ease-out) backwards;
+  }
+
+  .ss-tv-stage {
+    animation: screen-in var(--t-arrive) var(--ease-out) backwards;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ss-tool:hover:not(:disabled),
+  .ss-chip:hover,
+  .ss-size:hover {
+    background: var(--raised-hover);
+  }
+
+  .ss-size[aria-checked="true"]:hover,
+  .ss-tool[aria-pressed="true"]:hover {
+    background: var(--primary-hover);
+  }
+}
+
+/* The main screen's motion. Nothing bounces; the endless pieces (floating
+   bulbs, turning rays, the VS breathing) are slow enough to read as ambience.
+   The simulation's screenshots skip endless animations rather than wait. */
+@media (prefers-reduced-motion: no-preference) {
+  .ss-tv-bulb {
+    animation: ss-seat-in 520ms var(--ease-out) calc(120ms + var(--i) * 60ms) backwards;
+  }
+
+  .ss-tv-bulb-float {
+    animation: ss-float calc(4.6s + var(--i) * 0.43s) ease-in-out calc(var(--i) * -1.7s) infinite alternate;
+  }
+
+  .ss-tv-bulb[data-done="true"] .avatar {
+    animation: ss-switch-on 460ms var(--ease-out);
+  }
+
+  .ss-tv-steps li {
+    animation: ss-rise var(--t-arrive) var(--ease-out) calc(200ms + var(--i) * 110ms) backwards;
+  }
+
+  .ss-tv-shirts li,
+  .ss-tv-wall li {
+    animation: ss-rise 420ms var(--ease-out) calc(var(--i) * 70ms) backwards;
+  }
+
+  .ss-tv-contender[data-role="champion"] {
+    animation: ss-from-left 480ms var(--ease-out) backwards;
+  }
+
+  .ss-tv-contender[data-role="challenger"] {
+    animation: ss-from-right 480ms var(--ease-out) backwards;
+  }
+
+  .ss-tv-vs {
+    animation:
+      badge-pop 420ms var(--ease-out) 260ms backwards,
+      ss-breathe 2.4s ease-in-out 700ms infinite alternate;
+  }
+
+  .ss-tv-rays {
+    animation: ss-turn 48s linear infinite;
+  }
+
+  .ss-tv-hero .ss-shirt {
+    animation: ss-rise 600ms var(--ease-out) backwards;
+  }
+
+  @keyframes ss-seat-in {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+
+  @keyframes ss-float {
+    from {
+      transform: translate(-0.12rem, -0.45rem);
+    }
+    to {
+      transform: translate(0.12rem, 0.45rem);
+    }
+  }
+
+  @keyframes ss-switch-on {
+    from {
+      scale: 0.82;
+      filter: brightness(1.8);
+    }
+  }
+
+  @keyframes ss-rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  /* The contenders come in from their own sides. TV only: on a phone a
+     sideways slide of a full-width card overflows the screen. */
+  @keyframes ss-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-40px);
+    }
+  }
+
+  @keyframes ss-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+  }
+
+  @keyframes ss-breathe {
+    to {
+      box-shadow: 0 0 4.5rem 1rem color-mix(in oklab, var(--ss-glow) 62%, transparent);
+    }
+  }
+
+  @keyframes ss-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+}

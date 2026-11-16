@@ -324,14 +324,36 @@
   box-shadow: inset 0 0 0 1px var(--control);
 }
 
+/* A grid rather than a flex row, because a phone is too narrow for one line.
+   First line: rank, avatar, name, total. Second line: the star of the round
+   under the name, and the gain under the total, the way a scoreboard shows
+   what you just won. That leaves the name the whole middle of the row. (The
+   main screen has the room to put the gain back beside the total.) */
 .fb-standing {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 2px 12px;
   min-height: 56px;
   padding: 8px 14px;
   border-radius: 14px;
   background: var(--surface);
+}
+
+.fb-standing > * {
+  grid-row: 1;
+}
+
+.fb-standing .fb-score {
+  grid-column: 4;
+  justify-self: end;
+}
+
+.fb-standing .fb-delta {
+  grid-row: 2;
+  grid-column: 4;
+  justify-self: end;
+  font-size: var(--fs-small);
 }
 
 .fb-rank {
@@ -359,8 +381,14 @@
   color: var(--on-colour);
 }
 
-.fb-star {
-  margin-left: 8px;
+/* Kept inside its column whatever the language or the phone: when it runs
+   out of room it wraps, rather than sliding under the gain beside it. */
+.fb-standing .fb-star {
+  grid-row: 2;
+  grid-column: 3;
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
   background: var(--kind);
   color: var(--on-colour);
 }
@@ -429,19 +457,59 @@
 
 /* ── The main screen ───────────────────────────────────────────────────── */
 
-/* The main screen is read from across a room, so it takes the whole width
-   instead of the phone column, and everything scales with the viewport. */
+/* The main screen is a stage, read from across a room. It takes the whole
+   width instead of the phone column, everything scales with the viewport, and
+   the room is lit in the colour of the kind of question being played: midnight
+   for REAL, plum for CREATIVE, indigo for HYBRID. Both colours are registered,
+   so the next kind of question fades the room over rather than cutting to it. */
+@property --kind {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7ad7ff;
+}
+
+@property --stage {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #071847;
+}
+
 .app:has(.fb-tv) {
+  --stage: #071847;
   max-width: none;
+  background: var(--stage);
+  transition: --stage 900ms ease;
+}
+
+.app:has(.fb-tv[data-kind="2"]) {
+  --stage: #2a0624;
+}
+
+.app:has(.fb-tv[data-kind="3"]) {
+  --stage: #150a42;
 }
 
 .fb-tv {
+  /* Surfaces are glass over the stage's colour, not grey on top of it. */
+  --surface: rgb(255 255 255 / 0.07);
+  --surface-hover: rgb(255 255 255 / 0.11);
+  --raised: rgb(255 255 255 / 0.14);
+  --muted: rgb(255 255 255 / 0.72);
+  --faint: rgb(255 255 255 / 0.52);
+
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 24px clamp(16px, 4vw, 64px);
+  gap: clamp(12px, 2vh, 24px);
+  padding: clamp(16px, 2.5vh, 32px) clamp(16px, 4vw, 64px);
   font-size: clamp(1rem, 1.3vw, 1.5rem);
+  /* The spotlight on the middle of the stage, where the question stands. */
+  background: radial-gradient(
+    ellipse 58% 52% at 50% 50%,
+    color-mix(in oklab, var(--kind) 24%, transparent),
+    transparent 72%
+  );
+  transition: --kind 900ms ease;
 }
 
 .fb-tv-bar {
@@ -464,35 +532,81 @@
   letter-spacing: 0.1em;
 }
 
+/* Every phase stands in the middle of the stage, centred both ways, so a big
+   screen has no empty half. It is a size container so the ring of seats can
+   fall back to a row when the screen is too narrow to hold one. */
 .fb-tv-stage {
+  container-type: inline-size;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.2vh, 28px);
   width: 100%;
-  max-width: 76rem;
-  margin: 0 auto;
+  text-align: center;
 }
 
+.fb-tv .fb-kind {
+  justify-content: center;
+  font-size: 1.1em;
+}
+
+.fb-tv .fb-kind-tag {
+  padding: 0.25em 0.9em;
+  font-size: 1em;
+}
+
+.fb-tv .fb-category {
+  font-size: 1em;
+}
+
+/* The question is the poster on the stage: Bricolage, narrowed and heavy, on
+   the paper slip, casting a shadow under the spotlight. */
 .fb-tv .fb-prompt {
-  padding: clamp(20px, 3vw, 40px);
-  font-size: clamp(1.75rem, 4.2vw, 4rem);
+  padding: clamp(24px, 3vw, 48px);
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 3.6vw, 3.75rem);
+  font-stretch: 85%;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.45);
 }
 
 .fb-tv .fb-vote-q,
 .fb-tv h1 {
-  font-size: clamp(1.75rem, 3.4vw, 3rem);
+  font-size: clamp(2rem, 4vw, 3.5rem);
 }
 
 .fb-tv .fb-prompt-small {
-  font-size: 1.25em;
+  max-width: 48rem;
+  font-size: 1.3em;
 }
 
 .fb-tv-call {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(1.5rem, 3vw, 2.75rem);
+  font-size: clamp(1.75rem, 3.4vw, 3.25rem);
   font-weight: 800;
+  line-height: 1.1;
   color: var(--kind);
+}
+
+.fb-tv .fb-tv-help {
+  max-width: 44rem;
+  margin: 0;
+  font-size: 1.1em;
+}
+
+/* Lists read left to right inside the centred stage. */
+.fb-tv .fb-board,
+.fb-tv .fb-reveal,
+.fb-tv .fb-awards,
+.fb-tv .fb-standings,
+.fb-tv .fb-truth,
+.fb-tv .fb-host {
+  text-align: left;
 }
 
 /* On a wide screen, ballots and reveals spread out into a grid. */
@@ -500,16 +614,40 @@
 .fb-tv .fb-reveal {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 12px;
+  gap: clamp(10px, 1.2vw, 18px);
+  width: min(100%, 84rem);
 }
 
-.fb-tv .fb-board-item,
-.fb-tv .fb-reveal-text {
-  font-size: 1.4em;
+.fb-tv .fb-reveal,
+.fb-tv .fb-awards,
+.fb-tv .fb-standings,
+.fb-tv .fb-truth,
+.fb-tv .fb-final {
+  width: min(100%, 60rem);
 }
 
 .fb-tv .fb-board-item {
-  min-height: 5.5rem;
+  min-height: 6rem;
+  padding: 1rem 1.25rem;
+  border-radius: 22px;
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* The letter is what a phone shows too, so it is lit in the kind's colour. */
+.fb-tv .fb-board-item .fb-choice-id {
+  width: 1.9em;
+  height: 1.9em;
+  font-family: var(--display);
+  font-size: 0.8em;
+  font-weight: 800;
+  background: var(--kind);
+  color: var(--on-colour);
+}
+
+.fb-tv .fb-reveal-text {
+  font-size: 1.4em;
 }
 
 .fb-tv .fb-truth-text {
@@ -517,8 +655,34 @@
 }
 
 .fb-tv .fb-standing {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   min-height: 4rem;
   font-size: 1.2em;
+}
+
+/* Room enough on a TV for the gain to sit beside the total. */
+.fb-tv .fb-standing .fb-delta {
+  grid-row: 1;
+  grid-column: 4;
+  font-size: inherit;
+}
+
+.fb-tv .fb-standing .fb-score {
+  grid-column: 5;
+}
+
+/* More than six players would run off the bottom of a TV, so the standings
+   go into two columns, read down the first and then the second like a list. */
+.fb-tv .fb-standings:has(> :nth-child(7)) {
+  display: block;
+  width: min(100%, 84rem);
+  columns: 2;
+  column-gap: 16px;
+}
+
+.fb-tv .fb-standings:has(> :nth-child(7)) > * {
+  break-inside: avoid;
+  margin-bottom: 8px;
 }
 
 .fb-tv-finish {
@@ -526,27 +690,155 @@
   max-width: 24rem;
 }
 
-/* Who the room is waiting on: everyone's chip lights up in the kind's colour
-   once they have answered. */
-.fb-seats {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 10px;
+.fb-tv .fb-host {
+  align-self: flex-end;
+  width: min(100%, 30rem);
+}
+
+/* ── The ring of seats ─────────────────────────────────────────────────────
+   The question in the middle, everyone floating round it. A seat is a bulb:
+   an empty dashed ring while the room waits on that player, switched on in
+   the player's own colour, with its glow, once they have answered. */
+.fb-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  flex: 1;
+  min-height: clamp(20rem, 54vh, 44rem);
+}
+
+/* Narrow enough that the side arcs clear it: the ring's widest seats sit at
+   7% and 93%, its tightest at about 28% and 72%, high above or below. */
+.fb-orbit-centre {
+  position: relative;
+  z-index: 1;
+  width: min(46%, 48rem);
+}
+
+/* Above the question: a crowded ring may brush a long one, and a player
+   half-hidden behind the slip is worse than one overlapping its edge. */
+.fb-orbit .fb-seats {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
 }
 
 .fb-seat {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 16px 6px 6px;
-  border-radius: 999px;
-  color: var(--muted);
-  background: var(--surface);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
 }
 
-.fb-seat[data-done="true"] {
+.fb-seat-float {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.fb-bulb {
+  position: relative;
+  display: grid;
+  border-radius: 50%;
+}
+
+.fb-bulb .avatar {
+  /* As big as the screen allows, smaller when a side is crowded. */
+  --bulb: clamp(3rem, min(6.4vw, 10vh, calc(58vh / (var(--side, 1) + 1.5))), 6.5rem);
+  width: var(--bulb);
+  height: var(--bulb);
+  border: 3px dashed rgb(255 255 255 / 0.3);
+  font-family: var(--display);
+  font-size: calc(var(--bulb) * 0.42);
+  font-weight: 800;
+  background: rgb(255 255 255 / 0.04);
+  color: rgb(255 255 255 / 0.5);
+  transition:
+    background-color var(--t-arrive) ease,
+    color var(--t-arrive) ease,
+    border-color var(--t-arrive) ease,
+    box-shadow 500ms ease;
+}
+
+.fb-seat[data-done="true"] .avatar {
+  border-color: transparent;
+  background: hsl(var(--hue) 90% 66%);
+  color: hsl(var(--hue) 70% 12%);
+  box-shadow:
+    0 0 0 0.4rem hsl(var(--hue) 90% 70% / 0.22),
+    0 0 3rem 0.6rem hsl(var(--hue) 95% 62% / 0.55);
+}
+
+.fb-seat-name {
+  max-width: 10em;
+  overflow: hidden;
+  font-size: 1.1em;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--faint);
+  transition: color var(--t-arrive) ease;
+}
+
+.fb-seat[data-done="true"] .fb-seat-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Too narrow for a ring: the question, then the seats in a row under it. */
+@container (max-width: 46rem) {
+  .fb-orbit {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    gap: 24px;
+    min-height: 0;
+  }
+
+  .fb-orbit-centre {
+    width: 100%;
+  }
+
+  .fb-orbit .fb-seats {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .fb-seat {
+    position: static;
+    translate: none;
+  }
+}
+
+/* The votes coming in, one light per voter. */
+.fb-lights {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fb-light {
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  transition:
+    background-color var(--t-state) ease,
+    box-shadow 400ms ease;
+}
+
+.fb-light[data-on="true"] {
   background: var(--kind);
-  color: var(--on-colour);
+  box-shadow: 0 0 1.2em 0.25em color-mix(in oklab, var(--kind) 70%, transparent);
 }
 
 /* ── Interaction ───────────────────────────────────────────────────────── */
@@ -627,9 +919,96 @@
   }
 
   /* pick and badge-pop: see app.css. */
-  .fb-choice[aria-pressed="true"],
-  .fb-seat[data-done="true"] {
+  .fb-choice[aria-pressed="true"] {
     animation: pick 220ms var(--ease-out);
+  }
+
+  /* The main screen's one show-off. Seats drift on their own slow, out-of-step
+     clocks (the negative delay starts each one part-way through), so the ring
+     breathes rather than marches. */
+  .fb-seat-float {
+    animation: fb-float calc(4.6s + var(--i) * 0.43s) ease-in-out calc(var(--i) * -1.7s) infinite alternate;
+  }
+
+  @keyframes fb-float {
+    from {
+      transform: translate(-0.12rem, -0.45rem);
+    }
+    to {
+      transform: translate(0.12rem, 0.45rem);
+    }
+  }
+
+  /* Seats take their places one after another as a question comes up. */
+  .fb-seat {
+    animation: fb-seat-in 520ms var(--ease-out) calc(160ms + var(--i) * 70ms) backwards;
+  }
+
+  @keyframes fb-seat-in {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+
+  /* Answering switches the bulb on: it swells into its colour and a ring of
+     light leaves it once. */
+  .fb-seat[data-done="true"] .avatar {
+    animation: fb-switch-on 460ms var(--ease-out);
+  }
+
+  @keyframes fb-switch-on {
+    from {
+      scale: 0.82;
+      filter: brightness(1.8);
+    }
+  }
+
+  .fb-bulb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .fb-seat[data-done="true"] .fb-bulb::after {
+    box-shadow: 0 0 0 4px hsl(var(--hue) 95% 72%);
+    animation: fb-ring 900ms var(--ease-out);
+  }
+
+  @keyframes fb-ring {
+    from {
+      opacity: 0.9;
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 1.9;
+    }
+  }
+
+  /* The ballot is dealt onto the stage, one answer after another. */
+  .fb-tv .fb-board-item {
+    animation: fb-rise var(--t-arrive) var(--ease-out) backwards;
+  }
+
+  .fb-tv .fb-board > :nth-child(2) {
+    animation-delay: 90ms;
+  }
+  .fb-tv .fb-board > :nth-child(3) {
+    animation-delay: 180ms;
+  }
+  .fb-tv .fb-board > :nth-child(4) {
+    animation-delay: 270ms;
+  }
+  .fb-tv .fb-board > :nth-child(n + 5) {
+    animation-delay: 360ms;
+  }
+
+  .fb-light[data-on="true"] {
+    animation: fb-switch-on 360ms var(--ease-out);
   }
 
   .fb-standing[data-star="true"] .fb-star {

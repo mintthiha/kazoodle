@@ -120,6 +120,79 @@
   transform: rotate(-3deg) translate(2px, 5px);
 }
 
+/* Shirt Showdown: two tees, tilted towards each other. */
+.cover-shirts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cover-shirt {
+  width: 7.5rem;
+  height: 7.5rem;
+}
+
+.cover-shirt:first-child {
+  transform: rotate(-6deg);
+}
+
+.cover-shirt:last-child {
+  transform: rotate(6deg);
+}
+
+.cover-vs {
+  font-family: var(--display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--on-colour);
+}
+
+/* Internet Meltdown: one post, on a slight tilt, with its hashtag in link
+   blue. The post is the game. */
+.cover-post {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 15rem;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f1419;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  transform: rotate(-3deg);
+  box-shadow: 6px 6px 0 #0a1a8c;
+}
+
+.cover-post-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cover-post-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #cfd9de;
+}
+
+.cover-post-name {
+  width: 5rem;
+  height: 8px;
+  border-radius: 4px;
+  background: #cfd9de;
+}
+
+.cover-post-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cover-post-text b {
+  color: #1d6ff2;
+}
+
 .cover-letter {
   font-family: var(--display);
   font-size: 6rem;

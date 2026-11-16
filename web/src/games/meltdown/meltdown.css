@@ -1,0 +1,1702 @@
+/* Internet Meltdown.
+
+   Phones keep the app's true-black flat style: colour is spent on game state
+   (marker yellow for your vote and the leader) and on the posts themselves,
+   which are the one thing on screen dressed as somewhere else.
+
+   The main screen is the exception, as in Fibblash and Shirt Showdown: it is a
+   desktop from about 2003 with one browser window open on it. See "Main
+   screen" below. */
+
+.md-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.md-lead {
+  margin: 0;
+  font-size: var(--fs-lead);
+  color: var(--text);
+}
+
+.md-small-head {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.md-question-big,
+.md-instruction {
+  font-size: 1.6rem;
+}
+
+.md-question {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Your own locked-in answer, as a slip. */
+.md-mine {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: var(--fs-lead);
+  font-weight: 500;
+}
+
+.md-double {
+  align-self: flex-start;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-colour);
+  font-weight: 700;
+}
+
+.md-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: auto 0;
+}
+
+.md-intro-title {
+  font-size: clamp(2.4rem, 12vw, 3.6rem);
+  line-height: 1;
+}
+
+/* ── Typing ── */
+
+.md-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The app styles inputs, not text areas; this matches them, with corners
+   that suit more than one line. 16px+ text or iOS zooms on focus. */
+.md-form textarea {
+  width: 100%;
+  min-height: calc(var(--tap) * 1.6);
+  padding: 14px 18px;
+  font: inherit;
+  font-size: var(--fs-lead);
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-radius: 18px;
+  resize: none;
+}
+
+.md-form textarea::placeholder {
+  color: var(--faint);
+}
+
+.md-form textarea:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.md-counter {
+  margin: 0;
+  align-self: flex-end;
+  font-size: var(--fs-small);
+  color: var(--faint);
+}
+
+.md-counter[data-over="true"] {
+  color: var(--negative);
+}
+
+/* ── Waiting ── */
+
+.md-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 6px;
+}
+
+.md-seat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.md-seat-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.md-seat-state {
+  font-size: var(--fs-small);
+  color: var(--faint);
+  font-style: italic;
+}
+
+.md-seat[data-done="true"] .md-seat-state {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* ── Picking a picture ── */
+
+.md-pick {
+  display: grid;
+  gap: 12px;
+}
+
+.md-pick-option {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: auto;
+  padding: 10px 10px 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.md-picture-hero {
+  max-width: 24rem;
+}
+
+/* ── The ballot ── */
+
+.md-ballot {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.md-ballot-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.md-ballot-row[data-own="true"] .md-post {
+  opacity: 0.55;
+}
+
+.md-ballot-row[data-picked="true"] .md-post {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.md-picked {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ── Reveals ── */
+
+.md-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.md-reveal-question {
+  margin: 0;
+  color: var(--muted);
+}
+
+.md-reveal-card {
+  position: relative;
+}
+
+.md-reveal[data-best="true"] .md-post {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* A rubber stamp across the corner of the winning post. */
+.md-stamp {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  padding: 4px 12px;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  background: var(--ground);
+  color: var(--accent);
+  font-family: var(--display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  transform: rotate(8deg);
+}
+
+.md-votes {
+  margin: 0;
+  font-weight: 700;
+}
+
+.md-credits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.md-credits > div {
+  padding: 8px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.md-credits dt {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.md-credits dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.md-credits .md-points {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.md-auto {
+  font-weight: 400;
+  font-size: var(--fs-small);
+  color: var(--faint);
+}
+
+/* ── Leaderboard ── */
+
+.md-standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md-standing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.md-standing[data-lead="true"] {
+  background: var(--raised);
+}
+
+.md-standing[data-self="true"] .md-standing-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.md-rank {
+  width: 1.6em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.md-standing[data-lead="true"] .md-rank {
+  color: var(--accent);
+}
+
+.md-standing-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-lead);
+  font-weight: 500;
+}
+
+.md-breakdown {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.md-delta {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.md-score {
+  min-width: 3.5ch;
+  text-align: right;
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+/* ── The end ── */
+
+.md-final {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.md-final-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md-final-title {
+  font-size: clamp(2rem, 9vw, 3rem);
+}
+
+.md-final-best,
+.md-final-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.md-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ── Host controls ── */
+
+.md-host {
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.md-host summary {
+  min-height: var(--tap-small);
+  padding: 12px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.md-host-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.md-host-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ── Pictures ───────────────────────────────────────────────────────────── */
+
+/* 4:3, sky over ground, with emoji placed by percentage. container-type
+   makes the stickers' cqw sizes a share of this box. */
+.md-picture {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  container-type: inline-size;
+  background: linear-gradient(var(--sky) 0 62%, var(--ground) 62% 100%);
+  object-fit: cover;
+}
+
+.md-sticker {
+  position: absolute;
+  line-height: 1;
+  user-select: none;
+}
+
+/* ── Posts ──────────────────────────────────────────────────────────────── */
+
+/* Every post is a white card with its site's strip on top. Text inside is
+   sized from the card's width, so a post reads the same as a phone card or
+   one of twelve on a TV. */
+.md-post {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f1419;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  container-type: inline-size;
+  --site: #1d6ff2;
+  --site-ink: #ffffff;
+}
+
+.md-post-site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0.35em 0.8em;
+  background: var(--site);
+  color: var(--site-ink);
+  font-size: clamp(0.75rem, 3.6cqw, 1.05rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.md-post-letter {
+  display: grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--display);
+  font-weight: 800;
+}
+
+.md-post-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 0.8em 0.9em 0.9em;
+  font-size: clamp(0.9rem, 4.4cqw, 1.5rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.md-post-body h3 {
+  margin: 0;
+  font-size: 1.15em;
+  line-height: 1.2;
+}
+
+.md-post-body p {
+  margin: 0;
+}
+
+.md-small {
+  font-size: 0.72em;
+  color: #536471;
+}
+
+.md-lead {
+  font-size: 0.8em;
+  color: #536471;
+}
+
+.md-post .md-lead {
+  font-size: 0.8em;
+  color: #536471;
+}
+
+/* The original words, untouched. */
+.md-words {
+  quotes: "“" "”";
+  font-weight: 500;
+}
+
+.md-twist[data-empty="true"] {
+  color: #9aa4ad;
+  font-style: italic;
+}
+
+/* Chirpr: a short public post. */
+.md-post[data-platform="social"] {
+  --site: #1d6ff2;
+}
+
+.md-social-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2em 0.5em;
+}
+
+.md-social-avatar {
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: #cfd9de;
+  align-self: center;
+}
+
+.md-social-name {
+  font-weight: 800;
+}
+
+.md-social-text {
+  font-size: 1.05em;
+}
+
+.md-post[data-platform="social"] .md-twist {
+  color: #1d6ff2;
+  font-weight: 600;
+}
+
+.md-post[data-platform="social"] .md-social-name .md-twist {
+  color: inherit;
+  font-weight: 800;
+}
+
+.md-social-parent {
+  padding: 0.5em 0.7em;
+  border: 1px solid #cfd9de;
+  border-radius: 10px;
+}
+
+.md-post[data-platform="social"] .md-social-parent .md-twist {
+  color: #0f1419;
+  font-weight: 500;
+}
+
+.md-social-foot {
+  display: flex;
+  gap: 1.4em;
+}
+
+/* The Daily Scroll: a broadsheet. */
+.md-post[data-platform="news"] {
+  --site: #111111;
+}
+
+.md-post[data-platform="news"] .md-post-site {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+
+.md-news-kicker {
+  align-self: flex-start;
+  padding: 0.1em 0.45em;
+  background: #d7141a;
+  color: #ffffff;
+  font-size: 0.68em;
+  font-weight: 800;
+}
+
+.md-news-headline {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.3em !important;
+}
+
+/* VidVortex: a video and its title. */
+.md-post[data-platform="video"] {
+  --site: #e8202a;
+}
+
+.md-video-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #1b1b1b;
+  overflow: hidden;
+}
+
+.md-video-play {
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.85);
+  clip-path: polygon(30% 22%, 30% 78%, 78% 50%);
+}
+
+.md-video-badge {
+  position: absolute;
+  top: 0.4em;
+  left: 0.4em;
+  padding: 0.1em 0.45em;
+  border-radius: 4px;
+  background: #e8202a;
+  color: #ffffff;
+  font-size: 0.65em;
+  font-weight: 800;
+}
+
+.md-video-subtitle {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 0.5em;
+  padding: 0.15em 0.4em;
+  background: rgb(0 0 0 / 0.75);
+  color: #ffffff;
+  font-size: 0.8em;
+  text-align: center;
+}
+
+.md-video-title {
+  font-size: 1.05em !important;
+}
+
+.md-video-comment {
+  display: flex;
+  gap: 0.5em;
+  padding-top: 0.4em;
+  border-top: 1px solid #e5e5e5;
+}
+
+/* AskTheVoid: a question and its top answer. */
+.md-post[data-platform="forum"] {
+  --site: #ff6314;
+}
+
+.md-forum-answer {
+  display: flex;
+  gap: 0.7em;
+}
+
+.md-forum-votes {
+  flex: none;
+  min-width: 2.4em;
+  text-align: center;
+  color: #ff6314;
+  font-size: 0.75em;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.md-forum-tag {
+  display: inline-block;
+  margin-bottom: 0.2em;
+  color: #138a36;
+  font-size: 0.7em;
+  font-weight: 800;
+}
+
+/* StarStruck: a review. */
+.md-post[data-platform="review"] {
+  --site: #ffb000;
+  --site-ink: #1a1200;
+}
+
+.md-review-stars {
+  color: #ffb000;
+  font-size: 1.1em;
+  letter-spacing: 0.08em;
+}
+
+.md-review-stars span {
+  color: #d5d9dc;
+}
+
+.md-review-badge {
+  color: #c25e00;
+  font-weight: 700;
+}
+
+/* HireWire and Lovelorn: a profile. */
+.md-post[data-platform="job"] {
+  --site: #13795b;
+}
+
+.md-post[data-platform="dating"] {
+  --site: #ff3d7f;
+}
+
+.md-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.md-profile-photo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 50%;
+  background: #dfe4e8;
+  color: #ff3d7f;
+  font-size: 1.1em;
+}
+
+.md-post[data-platform="dating"] .md-profile-photo {
+  background: #ffe0ea;
+}
+
+/* Messages: a text. */
+.md-post[data-platform="chat"] {
+  --site: #2b2b2e;
+}
+
+.md-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.md-chat-name {
+  font-size: 1em !important;
+}
+
+.md-chat-bubble {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 0.5em 0.8em;
+  border-radius: 1.1em 1.1em 0.3em 1.1em;
+  background: #1f8bff;
+  color: #ffffff;
+}
+
+.md-chat-status {
+  align-self: flex-end;
+}
+
+/* Nosy Neighbours: the community board. */
+.md-post[data-platform="neighbours"] {
+  --site: #6b4bd8;
+}
+
+.md-board-tag {
+  align-self: flex-start;
+  padding: 0.1em 0.5em;
+  border-radius: 4px;
+  background: #ffe14d;
+  color: #2b2200;
+  font-size: 0.68em;
+  font-weight: 800;
+}
+
+.md-board-reply {
+  padding: 0.45em 0.7em;
+  border-radius: 10px;
+  background: #f1eefc;
+}
+
+/* Snaccident: a recipe blog. */
+.md-post[data-platform="recipe"] {
+  --site: #d6332a;
+}
+
+.md-recipe-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+
+/* Wikipedant: an encyclopedia article. */
+.md-post[data-platform="wiki"] {
+  --site: #eaecf0;
+  --site-ink: #202122;
+}
+
+.md-wiki-title {
+  padding-bottom: 0.15em;
+  border-bottom: 1px solid #a2a9b1;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400 !important;
+}
+
+.md-wiki-from {
+  font-style: italic;
+}
+
+.md-wiki-quote {
+  margin: 0;
+  padding: 0.3em 0 0.3em 0.8em;
+  border-left: 3px solid #a2a9b1;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Pixelgram: a photo and its caption. */
+.md-post[data-platform="photo"] {
+  --site: #1a1a1a;
+}
+
+.md-photo-badge {
+  align-self: flex-start;
+  padding: 0.1em 0.45em;
+  background: #d7141a;
+  color: #ffffff;
+  font-size: 0.68em;
+  font-weight: 800;
+}
+
+.md-photo-caption {
+  font-size: 1.02em;
+}
+
+/* While a phone types its twist. */
+.md-preview {
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+/* ── Main screen ─────────────────────────────────────────────────────────
+
+   A desktop from about 2003: ultramarine wallpaper with a dither, one big
+   browser window in grey bevelled chrome, a navy title bar, an address bar, a
+   status bar whose progress blocks are the clock, and pop-ups in the corner as
+   players finish. The page inside the window is the game's own website: night
+   blue, so the white posts stand out.
+
+   Chrome uses Tahoma and Verdana, the interface faces of that era, which every
+   Windows machine still has. */
+
+.md-tv {
+  --desk: #1830ff;
+  --chrome: #c0c0c0;
+  --chrome-light: #ffffff;
+  --chrome-dark: #404040;
+  --title: #0a1a8c;
+  --title-end: #1c7fd6;
+  --page: #0b0e2e;
+  --hot: #ff2d6f;
+  --select: #fff23d;
+  --crt: #28f0e6;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  padding: 1.6vmin;
+  background-color: var(--desk);
+  background-image: radial-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1.3px);
+  background-size: 4px 4px;
+  color: #000000;
+  font-family: Tahoma, Verdana, "Segoe UI", sans-serif;
+}
+
+.md-win {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--chrome);
+  border: 2px solid;
+  border-color: var(--chrome-light) var(--chrome-dark) var(--chrome-dark) var(--chrome-light);
+  box-shadow: 1px 1px 0 #000000, 12px 14px 0 rgb(0 0 30 / 0.35);
+}
+
+.md-win-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.1rem;
+  padding: 3px 4px 3px 8px;
+  background: linear-gradient(90deg, var(--title), var(--title-end));
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.md-win-icon {
+  width: 1rem;
+  height: 1rem;
+  background: conic-gradient(var(--hot) 0 25%, var(--select) 0 50%, var(--crt) 0 75%, #ffffff 0);
+}
+
+.md-win-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-win-buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.md-win-buttons span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.3rem;
+  background: var(--chrome);
+  color: #000000;
+  font-size: 0.85rem;
+  line-height: 1;
+  border: 2px solid;
+  border-color: var(--chrome-light) var(--chrome-dark) var(--chrome-dark) var(--chrome-light);
+}
+
+.md-win-address {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  font-size: 0.95rem;
+}
+
+.md-win-nav {
+  color: #555555;
+  letter-spacing: 0.3em;
+}
+
+/* Sunken, like every field of the time. */
+.md-win-url {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 8px;
+  background: #ffffff;
+  border: 2px solid;
+  border-color: var(--chrome-dark) var(--chrome-light) var(--chrome-light) var(--chrome-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-win-code {
+  padding: 3px 10px;
+  background: var(--select);
+  font-weight: 700;
+  border: 2px solid;
+  border-color: var(--chrome-light) var(--chrome-dark) var(--chrome-dark) var(--chrome-light);
+}
+
+.md-win-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 6px;
+  padding: 2.6vmin 3vmin;
+  overflow: auto;
+  display: grid;
+  background: var(--page);
+  color: #ffffff;
+  border: 2px solid;
+  border-color: var(--chrome-dark) var(--chrome-light) var(--chrome-light) var(--chrome-dark);
+}
+
+.md-win-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 2rem;
+  padding: 4px 8px;
+  font-size: 0.95rem;
+}
+
+/* The clock: twenty blocks emptying, as a file copy fills. */
+.md-blocks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.md-blocks-track {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: #ffffff;
+  border: 2px solid;
+  border-color: var(--chrome-dark) var(--chrome-light) var(--chrome-light) var(--chrome-dark);
+}
+
+.md-block {
+  width: 0.7rem;
+  height: 1rem;
+}
+
+.md-block[data-on="true"] {
+  background: var(--title);
+}
+
+.md-blocks[data-low="true"] .md-block[data-on="true"] {
+  background: var(--hot);
+}
+
+.md-blocks-label {
+  min-width: 9ch;
+}
+
+/* ── The page's own type ── */
+
+.md-tv-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 7vw, 6.5rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.md-tv-heading {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 3.2vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.md-tv-sub {
+  margin: 0;
+  font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+  color: #c9cdf5;
+}
+
+.md-tv-kicker {
+  margin: 0;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+  font-weight: 700;
+  color: var(--crt);
+}
+
+.md-tv-double {
+  display: inline-block;
+  padding: 0.25em 0.7em;
+  background: var(--select);
+  color: #000000;
+  font-family: Tahoma, Verdana, sans-serif;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+  font-weight: 700;
+  transform: rotate(-2deg);
+}
+
+/* ── The round's title card ── */
+
+.md-tv-intro {
+  place-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.2vmin;
+  max-width: 60rem;
+}
+
+/* The title, doubled in pink and cyan just off register, as a monitor
+   failing to hold the picture. */
+.md-glitch {
+  position: relative;
+}
+
+.md-glitch::before,
+.md-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.md-glitch::before {
+  color: var(--hot);
+  transform: translate(-0.04em, 0.02em);
+  mix-blend-mode: screen;
+}
+
+.md-glitch::after {
+  color: var(--crt);
+  transform: translate(0.04em, -0.02em);
+  mix-blend-mode: screen;
+}
+
+/* ── Waiting: the call on the left, the buddy list on the right ── */
+
+.md-tv-wait {
+  place-self: center;
+  width: 100%;
+  max-width: 90rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 1fr);
+  align-items: center;
+  gap: 5vmin;
+}
+
+.md-tv-call {
+  display: flex;
+  flex-direction: column;
+  gap: 2vmin;
+}
+
+.md-buddies {
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--chrome);
+  color: #000000;
+  border: 2px solid;
+  border-color: var(--chrome-light) var(--chrome-dark) var(--chrome-dark) var(--chrome-light);
+  box-shadow: 8px 9px 0 rgb(0 0 0 / 0.4);
+}
+
+.md-buddies-head {
+  margin: 0;
+  padding: 4px 8px;
+  background: linear-gradient(90deg, var(--title), var(--title-end));
+  color: #ffffff;
+  font-size: 1rem;
+}
+
+.md-buddies ul {
+  list-style: none;
+  margin: 6px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 4px 12px;
+  background: #ffffff;
+  border: 2px solid;
+  border-color: var(--chrome-dark) var(--chrome-light) var(--chrome-light) var(--chrome-dark);
+}
+
+.md-buddy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  font-size: clamp(1rem, 1.4vw, 1.3rem);
+}
+
+.md-buddy-light {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  background: #9a9a9a;
+  border: 1px solid #555555;
+}
+
+.md-buddy[data-done="true"] .md-buddy-light {
+  background: var(--crt);
+  box-shadow: 0 0 0.6em var(--crt);
+}
+
+.md-buddy-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.md-buddy-state {
+  font-style: italic;
+  color: #666666;
+}
+
+.md-buddy[data-done="true"] .md-buddy-state {
+  font-style: normal;
+  font-weight: 700;
+  color: #0a7a52;
+}
+
+/* ── The shuffle: a copy dialog ── */
+
+.md-tv-shuffle {
+  place-self: center;
+  width: min(42rem, 100%);
+}
+
+.md-dialog {
+  background: var(--chrome);
+  color: #000000;
+  border: 2px solid;
+  border-color: var(--chrome-light) var(--chrome-dark) var(--chrome-dark) var(--chrome-light);
+  box-shadow: 10px 12px 0 rgb(0 0 0 / 0.45);
+}
+
+.md-dialog-title {
+  margin: 0;
+  padding: 5px 10px;
+  background: linear-gradient(90deg, var(--title), var(--title-end));
+  color: #ffffff;
+  font-size: 1.05rem;
+}
+
+.md-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px 26px;
+  font-size: 1.3rem;
+}
+
+.md-dialog-body p {
+  margin: 0;
+}
+
+.md-dialog-files {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  font-size: 3rem;
+}
+
+.md-flying {
+  position: absolute;
+  left: 0;
+}
+
+.md-dialog-bar {
+  display: block;
+  height: 1.4rem;
+  padding: 2px;
+  background: #ffffff;
+  border: 2px solid;
+  border-color: var(--chrome-dark) var(--chrome-light) var(--chrome-light) var(--chrome-dark);
+}
+
+.md-dialog-bar span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: repeating-linear-gradient(90deg, var(--title) 0 0.7rem, transparent 0.7rem 0.85rem);
+}
+
+/* ── Grids of posts ── */
+
+.md-tv-board {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4vmin;
+}
+
+.md-tv-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  align-items: start;
+  gap: 2.4vmin;
+}
+
+.md-tv .md-post {
+  box-shadow: 6px 7px 0 rgb(0 0 0 / 0.45);
+}
+
+/* On the TV the reveal's text sits on the night-blue page. */
+.md-tv .md-reveal-question,
+.md-tv .md-credits dt {
+  color: #b9bef0;
+}
+
+.md-tv .md-credits > div {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.md-tv .md-credits .md-points,
+.md-tv .md-delta {
+  color: var(--select);
+}
+
+.md-tv .md-reveal[data-best="true"] .md-post {
+  outline: 4px solid var(--hot);
+  outline-offset: 4px;
+}
+
+.md-tv .md-stamp {
+  background: var(--hot);
+  color: #ffffff;
+  border-color: #ffffff;
+  font-size: clamp(1.1rem, 1.8vw, 1.8rem);
+}
+
+.md-tv .md-votes {
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  color: #ffffff;
+}
+
+/* ── Scores ── */
+
+.md-tv-scores {
+  place-self: center;
+  width: min(56rem, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2.4vmin;
+}
+
+.md-tv .md-standing {
+  min-height: 0;
+  padding: 1vmin 1.6vmin;
+  background: rgb(255 255 255 / 0.07);
+  font-size: clamp(1.1rem, 1.8vw, 1.7rem);
+}
+
+.md-tv .md-standing[data-lead="true"] {
+  background: var(--select);
+  color: #000000;
+}
+
+.md-tv .md-standing[data-lead="true"] .md-rank,
+.md-tv .md-standing[data-lead="true"] .md-delta,
+.md-tv .md-standing[data-lead="true"] .md-breakdown {
+  color: #000000;
+}
+
+.md-tv .md-standing-name {
+  font-size: inherit;
+}
+
+.md-tv .md-score {
+  font-size: 1.5em;
+}
+
+/* ── The end ── */
+
+.md-tv .md-final {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-areas:
+    "head best"
+    "board best"
+    "gallery gallery";
+  align-items: start;
+  gap: 3vmin 4vmin;
+}
+
+.md-tv .md-final-head {
+  grid-area: head;
+}
+
+.md-tv .md-final-title {
+  font-size: clamp(2.4rem, 5vw, 5rem);
+  color: var(--select);
+}
+
+.md-tv .md-final .md-standings {
+  grid-area: board;
+}
+
+.md-tv .md-final-best {
+  grid-area: best;
+}
+
+.md-tv .md-final-gallery {
+  grid-area: gallery;
+}
+
+.md-tv .md-final h2 {
+  font-family: var(--display);
+  font-size: clamp(1.3rem, 2vw, 2rem);
+  color: var(--crt);
+}
+
+.md-tv .md-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 3vmin;
+}
+
+.md-tv-finish {
+  justify-self: center;
+  width: auto;
+  margin-top: 3vmin;
+}
+
+/* ── Pop-ups ── */
+
+.md-popups {
+  position: fixed;
+  right: 3vmin;
+  bottom: 6vmin;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.md-popup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 16px;
+  background: #ffffe1;
+  color: #000000;
+  font-size: 1.15rem;
+  border: 1px solid #000000;
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.35);
+  /* Gone by itself after a few seconds; see TvPopups. */
+  animation: md-popup 4s linear forwards;
+}
+
+.md-popup-icon {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: #0a7a52;
+  color: #ffffff;
+  font-size: 0.85rem;
+}
+
+/* Host controls sit in the window's status bar as one small chrome button,
+   and open upwards over the page only when the host wants them. */
+.md-tv .md-host {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.6vmin + 5px);
+  z-index: 4;
+  transform: translateX(-50%);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.md-tv .md-host summary {
+  min-height: 0;
+  padding: 2px 14px;
+  background: var(--chrome);
+  color: #000000;
+  font-family: Tahoma, Verdana, sans-serif;
+  font-size: 0.95rem;
+  border: 2px solid;
+  border-color: var(--chrome-light) var(--chrome-dark) var(--chrome-dark) var(--chrome-light);
+  border-radius: 0;
+}
+
+.md-tv .md-host-body {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  width: min(24rem, 90vw);
+  max-height: 70vh;
+  overflow: auto;
+  padding-top: 16px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px #000000;
+}
+
+/* On the TV a reveal's credits are one compact strip, so a big table's
+   board needs less scrolling. */
+.md-tv .md-reveal {
+  gap: 6px;
+}
+
+.md-tv .md-reveal-question {
+  font-size: clamp(0.85rem, 1.1vw, 1.1rem);
+}
+
+.md-tv .md-credits {
+  gap: 6px;
+  font-size: clamp(0.85rem, 1.1vw, 1.15rem);
+}
+
+.md-tv .md-credits > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4em;
+  padding: 4px 10px;
+}
+
+.md-tv .md-credits dt {
+  font-size: 0.85em;
+}
+
+.md-tv .md-video-frame {
+  max-height: 14vh;
+  aspect-ratio: auto;
+  height: 14vh;
+}
+
+/* A narrow window (a laptop split in half, or the sim's tall TV): stack. */
+@media (max-width: 900px) {
+  .md-tv-wait,
+  .md-tv .md-final {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "board" "best" "gallery";
+  }
+
+  .md-tv-grid {
+    grid-template-columns: repeat(min(var(--cols, 3), 2), minmax(0, 1fr));
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes md-popup {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  6%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-popup {
+    animation: md-popup-still 4s linear forwards;
+  }
+
+  @keyframes md-popup-still {
+    0%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Phone: rows of the leaderboard arrive in order. */
+  .md-standing {
+    animation: row-in var(--t-arrive) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  /* TV, the title card: the glitch shakes once as the round opens. */
+  .md-tv .md-glitch::before {
+    animation: md-glitch-a 0.9s steps(2) 1;
+  }
+
+  .md-tv .md-glitch::after {
+    animation: md-glitch-b 0.9s steps(2) 1;
+  }
+
+  /* TV, the shuffle: a page flies from file to folder, over and over. */
+  .md-flying {
+    animation: md-fly 1.2s ease-in-out infinite;
+  }
+
+  .md-dialog-bar span {
+    animation: md-march 1.6s linear infinite;
+  }
+
+  /* TV, the reveal: the one big moment. Every post is up but dimmed, and
+     they turn over one at a time, fewest votes first; the server's clock
+     allows a beat per post. The Best Burn's stamp slams down last. */
+  .md-tv-reveals .md-reveal {
+    animation: md-turn 0.7s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 3s + 0.5s);
+  }
+
+  .md-tv-reveals .md-reveal .md-credits,
+  .md-tv-reveals .md-reveal .md-votes {
+    animation: md-credit 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 3s + 1.1s);
+  }
+
+  .md-tv-reveals .md-stamp {
+    animation: md-stamp 0.45s cubic-bezier(0.2, 0, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 3s + 1.5s);
+  }
+}
+
+@keyframes md-glitch-a {
+  0% {
+    transform: translate(-0.12em, 0.04em);
+    clip-path: inset(0 0 60% 0);
+  }
+  50% {
+    transform: translate(0.08em, -0.03em);
+    clip-path: inset(40% 0 0 0);
+  }
+  100% {
+    transform: translate(-0.04em, 0.02em);
+    clip-path: none;
+  }
+}
+
+@keyframes md-glitch-b {
+  0% {
+    transform: translate(0.12em, -0.04em);
+    clip-path: inset(55% 0 0 0);
+  }
+  50% {
+    transform: translate(-0.08em, 0.05em);
+    clip-path: inset(0 0 45% 0);
+  }
+  100% {
+    transform: translate(0.04em, -0.02em);
+    clip-path: none;
+  }
+}
+
+@keyframes md-fly {
+  0% {
+    left: 0;
+    opacity: 0;
+    transform: translateY(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-0.4em);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 1em);
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+@keyframes md-march {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes md-turn {
+  from {
+    opacity: 0.25;
+    filter: grayscale(1);
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes md-credit {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes md-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(8deg) scale(1);
+  }
+}

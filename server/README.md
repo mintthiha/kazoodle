@@ -1,3 +1,9 @@
+
+There are no other settings. Everything lives in memory: no database, no
+image storage. Shirt Showdown keeps drawings as stroke data in the room and
+the browser draws them, so nothing needs a bucket or an image pipeline. The
+largest frame a client may send is 256 KiB (`internal/ws`, `readLimit`), sized
+for a full drawing.
 # server
 
 The session server. An HTTP service that speaks the wire protocol
@@ -37,7 +43,8 @@ rely on CI for `-race`.
 cmd/server/         wiring and startup only
 internal/ws/        WebSocket handling: read/write pumps, heartbeat
 internal/room/      room manager + per-room goroutine, join/leave lifecycle
-internal/game/      Game interface + registry (no games yet)
+internal/game/      Game interface + registry
+internal/games/     one package per game: imposter, wavelength, fibblash, shirts, meltdown
 internal/protocol/  generated wire types (do not edit; see ../schema)
 ```
 

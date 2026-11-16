@@ -314,7 +314,14 @@ export async function settled(page: Page) {
   await page.evaluate(
     (limit) =>
       Promise.race([
-        Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+        // An endless animation (a floating seat, a throbbing clock) never
+        // finishes, so it is ambience to photograph mid-way, not a wait.
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => undefined)),
+        ),
         new Promise((resolve) => setTimeout(resolve, limit)),
       ]),
     SETTLE_LIMIT_MS,

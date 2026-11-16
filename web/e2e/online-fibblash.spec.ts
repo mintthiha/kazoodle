@@ -126,8 +126,9 @@ test("a whole match on a main screen and three phones", async ({ browser }) => {
       await expect(tvMain).not.toHaveAttribute("data-clock", clock, { timeout: 10_000 });
     } else if (stage === "vote") {
       // Answers are anonymous until the votes are in: the screen's ballot
-      // names nobody.
-      const ballot = tv.page.locator(".fb-tv-stage");
+      // names nobody. Only the ballot: the prompt above it is fair game, and
+      // one is about Cleopatra.
+      const ballot = tv.page.locator(".fb-board");
       for (const p of phones) await expect(ballot).not.toContainText(p.name);
       await voteAll(phones);
       await expect(tvMain).not.toHaveAttribute("data-clock", clock, { timeout: 25_000 });

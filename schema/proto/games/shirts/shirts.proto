@@ -1,0 +1,371 @@
+syntax = "proto3";
+
+package shirts.v1;
+
+option go_package = "github.com/mintthiha/party-games/server/internal/games/shirts/pb;pb";
+
+// Wire messages for Shirt Showdown, played on phones with an optional main
+// screen. Carried inside the core protocol's GameEvent / GameAction envelopes
+// as proto3 JSON.
+//
+// A match is one or two creation rounds and, with two, a final:
+//
+//   1. Draw: every player draws a few pictures on their phone.
+//   2. Slogans: every player writes a few short slogans.
+//   3. Design: the server pools every drawing and slogan, deals each player a
+//      hand of other people's work, and each player puts one drawing and one
+//      slogan on a shirt.
+//   4. Showdown: the shirts meet in a gauntlet. Two are on stage at a time,
+//      everyone votes (their own shirt included), the winner stays on stage
+//      and meets the next challenger. A tie gets one rematch vote; a second
+//      tie keeps the shirt already on stage. The last shirt standing wins the
+//      round.
+//
+// After the last round, the round winners meet in the final, and its winner is
+// the champion. With one round, the round winner is the champion.
+//
+// Drawings travel as strokes, not images: each stroke is a colour, a width and
+// a list of points on a 1000 x 1000 square. Clients draw them; the server only
+// checks their size and stores them.
+//
+// Broadcasts go to the whole room, main screen included, and never say who made
+// a shirt still in play. Private messages ("Your...") go to one player.
+
+// Sent as StartGame.options (proto3-JSON). The zero value is the default.
+message StartOptions {
+  // How many creation rounds: 1 (a shorter game) or 2. 0 means the default of
+  // 2. Anything else is clamped to 1..2.
+  int32 rounds = 1;
+}
+
+// Where the slogan sits on the shirt, relative to the drawing.
+enum TextPlacement {
+  TEXT_PLACEMENT_UNSPECIFIED = 0; // treated as BOTTOM
+  TEXT_PLACEMENT_TOP = 1;
+  TEXT_PLACEMENT_MIDDLE = 2; // over the drawing
+  TEXT_PLACEMENT_BOTTOM = 3;
+}
+
+// One line drawn without lifting the finger.
+message Stroke {
+  // An ink colour from the fixed palette, as "#rrggbb". Ignored for an eraser
+  // stroke.
+  string color = 1;
+  // The line width on the 1000-wide square, from the fixed set of sizes.
+  int32 width = 2;
+  // True for the eraser: it clears whatever is under it, showing the shirt.
+  bool erase = 3;
+  // x0, y0, x1, y1, ... each in 0..1000. One point is a dot.
+  repeated int32 points = 4;
+}
+
+// A picture, in the order its strokes were drawn.
+message Drawing {
+  repeated Stroke strokes = 1;
+}
+
+// How a shirt is put together.
+message Layout {
+  // A shirt colour from the fixed palette, as "#rrggbb".
+  string shirt_color = 1;
+  // The centre of the drawing on the print area, each 0..1000.
+  int32 art_x = 2;
+  int32 art_y = 3;
+  // The drawing's width as a share of the print area's, 250..1000.
+  int32 art_size = 4;
+  TextPlacement text = 5;
+  // An ink colour from the fixed palette, as "#rrggbb".
+  string text_color = 6;
+}
+
+// A drawing in a player's hand. Who drew it is not said until a shirt using it
+// is out of play.
+message DrawingCard {
+  string id = 1;
+  Drawing drawing = 2;
+}
+
+// A slogan in a player's hand.
+message SloganCard {
+  string id = 1;
+  string text = 2;
+}
+
+// A finished shirt, as voters see it: no names.
+message Shirt {
+  string id = 1;
+  Drawing drawing = 2;
+  string slogan = 3;
+  Layout layout = 4;
+}
+
+// Who made a shirt. Several may be the same player.
+message Credits {
+  string shirt_id = 1;
+  // Put the shirt together.
+  string designer_id = 2;
+  // Drew the picture.
+  string artist_id = 3;
+  // Wrote the slogan.
+  string writer_id = 4;
+}
+
+// How far one player has got in the current creation phase.
+message Progress {
+  string player_id = 1;
+  // Drawings or slogans handed in so far.
+  int32 count = 2;
+  // Has nothing left to do in this phase.
+  bool done = 3;
+}
+
+// ── Server → Client ───────────────────────────────────────────────────────
+
+message ShirtsServerMessage {
+  oneof body {
+    RoundIntro round_intro = 1;
+    DrawPhase draw_phase = 2;
+    YourDrawing your_drawing = 3;
+    SloganPhase slogan_phase = 4;
+    YourSlogan your_slogan = 5;
+    PhaseProgress phase_progress = 6;
+    DesignPhase design_phase = 7;
+    YourHand your_hand = 8;
+    YourShirt your_shirt = 9;
+    Gallery gallery = 10;
+    BattlePhase battle_phase = 11;
+    VoteProgress vote_progress = 12;
+    YourVote your_vote = 13;
+    BattleResult battle_result = 14;
+    RoundWinner round_winner = 15;
+    FinalResult final_result = 16;
+  }
+}
+
+// Broadcast as each round, and the final, begins. A client clears everything
+// it knew about the previous round when this arrives.
+message RoundIntro {
+  // 1-based. The final is numbered after the creation rounds.
+  int32 round = 1;
+  // How many creation rounds this match has.
+  int32 rounds = 2;
+  bool final = 3;
+  int32 seconds = 4;
+  // The players taking part, in join order.
+  repeated string player_ids = 5;
+}
+
+// Broadcast when drawing opens.
+message DrawPhase {
+  int32 round = 1;
+  // How many drawings each player hands in this round.
+  int32 count = 2;
+  // The whole phase: count times the time per drawing.
+  int32 seconds = 3;
+  int32 seconds_each = 4;
+}
+
+// Sent privately to each player as drawing opens, and again whenever one of
+// their drawings is accepted: what is in, and an idea for each one still to
+// draw.
+message YourDrawing {
+  // How many of this round's drawings are accepted.
+  int32 done = 1;
+  // An idea for each drawing, in order, as a key such as "cat".
+  // Optional to follow. The client translates them.
+  repeated string ideas = 2;
+  // The drawing just accepted, for a phone that wants to show it. Empty on the
+  // message that opens the phase.
+  Drawing drawing = 3;
+}
+
+// Broadcast when slogans open.
+message SloganPhase {
+  int32 round = 1;
+  // At least this many before a player can say they are done.
+  int32 min = 2;
+  // At most this many.
+  int32 max = 3;
+  int32 seconds = 4;
+  // The longest slogan accepted, in characters.
+  int32 max_length = 5;
+}
+
+// Sent privately when a slogan is accepted or a player says they are done.
+message YourSlogan {
+  // Every slogan this player has handed in this round, in order.
+  repeated string texts = 1;
+  bool done = 2;
+}
+
+// Broadcast as drawings, slogans and shirts come in: how far each player has
+// got, never what they made.
+message PhaseProgress {
+  repeated Progress players = 1;
+}
+
+// Broadcast when design opens.
+message DesignPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+  // The longest slogan, in characters, so a phone can size its text.
+  int32 max_length = 3;
+}
+
+// Sent privately as design opens: the cards this player was dealt. Empty when
+// there was nothing to deal; that player sits this design out.
+message YourHand {
+  repeated DrawingCard drawings = 1;
+  repeated SloganCard slogans = 2;
+}
+
+// Sent privately when a player's shirt is accepted. It cannot be changed.
+message YourShirt {
+  Shirt shirt = 1;
+}
+
+// Broadcast as a showdown begins: every shirt in it, in no telling order, so
+// later messages can refer to shirts by id.
+message Gallery {
+  int32 round = 1;
+  bool final = 2;
+  repeated Shirt shirts = 3;
+}
+
+// Broadcast when a vote opens between the shirt on stage and its challenger.
+message BattlePhase {
+  // 1-based, of how many in this showdown.
+  int32 battle = 1;
+  int32 battles = 2;
+  // The shirt on stage, and how many battles in a row it has won.
+  string champion_id = 3;
+  int32 streak = 4;
+  string challenger_id = 5;
+  // True for the one rematch after a tie.
+  bool rematch = 6;
+  int32 seconds = 7;
+  bool final = 8;
+}
+
+// Broadcast as votes come in. Counts only.
+message VoteProgress {
+  int32 voted = 1;
+  int32 total = 2;
+}
+
+// Sent privately when a vote is accepted. Votes cannot be changed.
+message YourVote {
+  string shirt_id = 1;
+}
+
+// Broadcast when a battle's votes are in.
+message BattleResult {
+  int32 battle = 1;
+  int32 battles = 2;
+  string champion_id = 3;
+  int32 champion_votes = 4;
+  string challenger_id = 5;
+  int32 challenger_votes = 6;
+  // Empty when the vote tied and a rematch follows.
+  string winner_id = 7;
+  // True when the vote tied and a rematch follows.
+  bool tied = 8;
+  // True when the rematch tied too and the shirt on stage kept its place.
+  bool kept_on_tie = 9;
+  // The winner's streak after this battle.
+  int32 streak = 10;
+  // Who made the shirt that is out of play. Empty on a tie.
+  Credits loser = 11;
+  int32 seconds = 12;
+}
+
+// Broadcast when a showdown is over.
+message RoundWinner {
+  int32 round = 1;
+  bool final = 2;
+  // Empty when the round had no shirts at all.
+  string shirt_id = 3;
+  Credits credits = 4;
+  // Battles this shirt won in this showdown.
+  int32 wins = 5;
+  int32 seconds = 6;
+}
+
+// One round's winner, for the final screen.
+message RoundRecord {
+  int32 round = 1;
+  string shirt_id = 2;
+  int32 wins = 3;
+}
+
+// Broadcast when the match is over. It stays up until the host sends Finish.
+message FinalResult {
+  // Empty when nobody made a shirt.
+  string champion_id = 1;
+  // Every shirt made in the match, with who made it.
+  repeated Shirt shirts = 2;
+  repeated Credits credits = 3;
+  repeated RoundRecord rounds = 4;
+  // The longest run of battle wins any shirt had, and which shirt.
+  string best_streak_id = 5;
+  int32 best_streak = 6;
+  // True when the match stopped before the end: the host ended it, or too few
+  // players were left.
+  bool ended_early = 7;
+}
+
+// ── Client → Server ───────────────────────────────────────────────────────
+
+message ShirtsClientMessage {
+  oneof body {
+    SubmitDrawing submit_drawing = 1;
+    SubmitSlogan submit_slogan = 2;
+    FinishSlogans finish_slogans = 3;
+    SubmitShirt submit_shirt = 4;
+    CastVote cast_vote = 5;
+    HostNext host_next = 6;
+    HostEnd host_end = 7;
+    Finish finish = 8;
+  }
+}
+
+// One drawing. index is which of this round's drawings it is, 0-based, and
+// must be the next one due, so a message sent twice is refused rather than
+// counted twice. Refused when empty or too big.
+message SubmitDrawing {
+  int32 index = 1;
+  Drawing drawing = 2;
+}
+
+// One slogan. index works as for SubmitDrawing.
+message SubmitSlogan {
+  int32 index = 1;
+  string text = 2;
+}
+
+// This player has written all the slogans they want to. Needs the round's
+// minimum first.
+message FinishSlogans {}
+
+// This player's shirt: one drawing and one slogan from their hand. One per
+// round.
+message SubmitShirt {
+  string drawing_id = 1;
+  string slogan_id = 2;
+  Layout layout = 3;
+}
+
+// A vote in the open battle, for either shirt — your own included. One per
+// vote.
+message CastVote {
+  string shirt_id = 1;
+}
+
+// Host only: end the current phase now, as if its clock had run out.
+message HostNext {}
+
+// Host only: end the match now and show the final screen.
+message HostEnd {}
+
+// Host only, on the final screen: back to the lobby.
+message Finish {}

@@ -1,0 +1,16 @@
+version: v2
+clean: true
+inputs:
+  - directory: proto/games/meltdown
+plugins:
+  # Go types -> server/internal/games/meltdown/pb/meltdown.pb.go
+  - local: protoc-gen-go
+    out: ../server/internal/games/meltdown/pb
+    opt: paths=source_relative
+
+  # TypeScript types -> web/src/games/meltdown/gen/meltdown_pb.ts
+  - local: protoc-gen-es
+    out: ../web/src/games/meltdown/gen
+    opt:
+      - target=ts
+      - import_extension=none

@@ -2,6 +2,8 @@ import type { ComponentType } from "react";
 import type { MessageKey } from "../i18n";
 import { ImposterGame, ImposterLobbySetup, IMPOSTER_RULES, LocalImposter, imposterDefaultOptions } from "./imposter";
 import { FibblashGame, FibblashLobbySetup, FibblashScreen, fibblashDefaultOptions, fibblashRules } from "./fibblash";
+import { MeltdownGame, MeltdownLobbySetup, MeltdownScreen, meltdownDefaultOptions, meltdownRules } from "./meltdown";
+import { ShirtsGame, ShirtsLobbySetup, ShirtsScreen, shirtsDefaultOptions, shirtsRules } from "./shirts";
 import { LocalWavelength, WavelengthGame, WavelengthLobbySetup, wavelengthDefaultOptions, wavelengthRules } from "./wavelength";
 
 /** Every game view gets the same props: who this player is, the roster, and
@@ -127,6 +129,40 @@ export const GAMES: GameListing[] = [
     lengthKey: "game.fibblash.length",
     minPlayers: 3,
     cover: "#ff8fc2",
+  },
+  {
+    id: "shirts",
+    online: {
+      view: ShirtsGame,
+      screen: ShirtsScreen,
+      Setup: ShirtsLobbySetup,
+      defaultOptions: shirtsDefaultOptions,
+      rules: shirtsRules,
+      startKey: "lobby.startShirts",
+      maxPlayers: 12,
+    },
+    nameKey: "game.shirts.name",
+    hookKey: "game.shirts.hook",
+    lengthKey: "game.shirts.length",
+    minPlayers: 3,
+    cover: "#7ee0b0",
+  },
+  {
+    id: "meltdown",
+    online: {
+      view: MeltdownGame,
+      screen: MeltdownScreen,
+      Setup: MeltdownLobbySetup,
+      defaultOptions: meltdownDefaultOptions,
+      rules: meltdownRules,
+      startKey: "lobby.startMeltdown",
+      maxPlayers: 12,
+    },
+    nameKey: "game.meltdown.name",
+    hookKey: "game.meltdown.hook",
+    lengthKey: "game.meltdown.length",
+    minPlayers: 3,
+    cover: "#5b6cff",
   },
 ];
 

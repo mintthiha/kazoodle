@@ -27,6 +27,14 @@ const (
 	pingTimeout  = 10 * time.Second
 
 	writeTimeout = 10 * time.Second
+
+	// readLimit is the biggest frame a client may send, in bytes. The library
+	// default is 32 KiB and it closes the connection on anything bigger, which
+	// a phone would see as a random disconnect. A Shirt Showdown drawing is the
+	// largest thing a client sends: at its cap (see shirts.maxPoints) it comes
+	// to about 110 KiB of JSON, so this leaves headroom without letting one
+	// client make the server buffer megabytes.
+	readLimit = 256 << 10
 )
 
 // Messages are proto3 canonical JSON on the wire. DiscardUnknown lets an older

@@ -1,0 +1,16 @@
+version: v2
+clean: true
+inputs:
+  - directory: proto/games/shirts
+plugins:
+  # Go types -> server/internal/games/shirts/pb/shirts.pb.go
+  - local: protoc-gen-go
+    out: ../server/internal/games/shirts/pb
+    opt: paths=source_relative
+
+  # TypeScript types -> web/src/games/shirts/gen/shirts_pb.ts
+  - local: protoc-gen-es
+    out: ../web/src/games/shirts/gen
+    opt:
+      - target=ts
+      - import_extension=none

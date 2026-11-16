@@ -31,6 +31,37 @@ export function GameCover({ gameId, name }: Props) {
     );
   }
 
+  if (gameId === "shirts") {
+    // Two plain tees squaring up: the showdown is the game.
+    return (
+      <span className="tile-cover" aria-hidden="true">
+        <span className="cover-shirts">
+          <CoverShirt fill="#f5f5f5" />
+          <span className="cover-vs">VS</span>
+          <CoverShirt fill="#1a1a1a" />
+        </span>
+      </span>
+    );
+  }
+
+  if (gameId === "meltdown") {
+    // The whole game in one post: innocent words, and the hashtag someone
+    // else added to them.
+    return (
+      <span className="tile-cover" aria-hidden="true">
+        <span className="cover-post">
+          <span className="cover-post-head">
+            <span className="cover-post-avatar" />
+            <span className="cover-post-name" />
+          </span>
+          <span className="cover-post-text">
+            {t("game.meltdown.coverWords")} <b>{t("game.meltdown.coverTag")}</b>
+          </span>
+        </span>
+      </span>
+    );
+  }
+
   if (gameId === "imposter") {
     const word = t("game.imposter.coverWord");
     return (
@@ -49,5 +80,17 @@ export function GameCover({ gameId, name }: Props) {
     <span className="tile-cover" aria-hidden="true">
       <span className="cover-letter">{name.slice(0, 1)}</span>
     </span>
+  );
+}
+
+/** A blank tee, the same outline the game prints on. */
+function CoverShirt({ fill }: { fill: string }) {
+  return (
+    <svg className="cover-shirt" viewBox="0 0 100 100">
+      <path
+        d="M35 6 C39 11 61 11 65 6 L84 13 L96 33 L83 40 L78 34 L78 95 Q50 98 22 95 L22 34 L17 40 L4 33 L16 13 Z"
+        fill={fill}
+      />
+    </svg>
   );
 }
