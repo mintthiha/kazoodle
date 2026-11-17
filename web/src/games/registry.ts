@@ -1,5 +1,12 @@
 import type { ComponentType } from "react";
 import type { MessageKey } from "../i18n";
+import {
+  FriendprintGame,
+  FriendprintLobbySetup,
+  FriendprintScreen,
+  friendprintDefaultOptions,
+  friendprintRules,
+} from "./friendprint";
 import { ImposterGame, ImposterLobbySetup, IMPOSTER_RULES, LocalImposter, imposterDefaultOptions } from "./imposter";
 import { FibblashGame, FibblashLobbySetup, FibblashScreen, fibblashDefaultOptions, fibblashRules } from "./fibblash";
 import { MeltdownGame, MeltdownLobbySetup, MeltdownScreen, meltdownDefaultOptions, meltdownRules } from "./meltdown";
@@ -163,6 +170,23 @@ export const GAMES: GameListing[] = [
     lengthKey: "game.meltdown.length",
     minPlayers: 3,
     cover: "#5b6cff",
+  },
+  {
+    id: "friendprint",
+    online: {
+      view: FriendprintGame,
+      screen: FriendprintScreen,
+      Setup: FriendprintLobbySetup,
+      defaultOptions: friendprintDefaultOptions,
+      rules: friendprintRules,
+      startKey: "lobby.startFriendprint",
+      maxPlayers: 12,
+    },
+    nameKey: "game.friendprint.name",
+    hookKey: "game.friendprint.hook",
+    lengthKey: "game.friendprint.length",
+    minPlayers: 3,
+    cover: "#ff7a59",
   },
 ];
 

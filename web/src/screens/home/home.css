@@ -193,6 +193,51 @@
   color: #1d6ff2;
 }
 
+/* Friendprint: a role card on a slight tilt, and three faces under it with
+   one picked. */
+.cover-role {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 14rem;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #1a0b12;
+  color: #ffffff;
+  transform: rotate(3deg);
+  box-shadow: -6px 6px 0 #a8391c;
+}
+
+.cover-role-name {
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.cover-role-line {
+  font-size: 0.9rem;
+  color: #ffb9a6;
+}
+
+.cover-role-faces {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cover-role-faces span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #4a2a35;
+}
+
+.cover-role-faces .cover-role-pick {
+  background: #ffd60a;
+  box-shadow: 0 0 0 3px #1a0b12, 0 0 0 5px #ffd60a;
+}
+
 .cover-letter {
   font-family: var(--display);
   font-size: 6rem;

@@ -8,6 +8,7 @@ modules:
   - path: proto/games/fibblash
   - path: proto/games/shirts
   - path: proto/games/meltdown
+  - path: proto/games/friendprint
 lint:
   use:
     - STANDARD

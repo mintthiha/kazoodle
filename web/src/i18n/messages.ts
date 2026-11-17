@@ -1,6 +1,7 @@
 // The message catalogue and the pure lookup function. No React here, so it can
 // be imported and tested on its own. The provider/hook live in ./index.
 
+import { friendprintEn, friendprintFr } from "./friendprint";
 import { meltdownEn, meltdownFr } from "./meltdown";
 import { shirtsEn, shirtsFr } from "./shirts";
 
@@ -518,6 +519,7 @@ const en = {
   "fb.error.generic": "That didn’t go through. Try again.",
   ...shirtsEn,
   ...meltdownEn,
+  ...friendprintEn,
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
@@ -1032,6 +1034,7 @@ const fr: Record<MessageKey, string> = {
   "fb.error.generic": "Ça n’est pas passé. Réessayez.",
   ...shirtsFr,
   ...meltdownFr,
+  ...friendprintFr,
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, fr };

@@ -27,6 +27,12 @@ review) and everyone votes for the worst look. The last round is a picture
 round with double points (main screen at `/meltdown/screen`). Its questions,
 posts and pictures live in `server/internal/games/meltdown` (`bank.go`,
 `scenarios.go`, `pictures.go`), so adding content needs no engine change.
+**Friendprint** is the sixth: the room votes for a theme, everyone privately
+matches each of its roles to a different person, and whoever most ballots
+picked takes the role. Ties go to a one-word tie-break, and everyone ends with
+a title built from the roles they earned (main screen at
+`/friendprint/screen`). Its themes and roles are data, in
+`server/internal/games/friendprint/themes.json`.
 Most of this README is still architecture direction that the code is growing
 into.
 

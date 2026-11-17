@@ -1,0 +1,16 @@
+version: v2
+clean: true
+inputs:
+  - directory: proto/games/friendprint
+plugins:
+  # Go types -> server/internal/games/friendprint/pb/friendprint.pb.go
+  - local: protoc-gen-go
+    out: ../server/internal/games/friendprint/pb
+    opt: paths=source_relative
+
+  # TypeScript types -> web/src/games/friendprint/gen/friendprint_pb.ts
+  - local: protoc-gen-es
+    out: ../web/src/games/friendprint/gen
+    opt:
+      - target=ts
+      - import_extension=none

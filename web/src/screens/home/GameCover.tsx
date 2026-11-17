@@ -62,6 +62,24 @@ export function GameCover({ gameId, name }: Props) {
     );
   }
 
+  if (gameId === "friendprint") {
+    // One role card and the three friends it could go to, one of them
+    // already picked: the whole game is that choice.
+    return (
+      <span className="tile-cover" aria-hidden="true">
+        <span className="cover-role">
+          <span className="cover-role-name">{t("game.friendprint.coverRole")}</span>
+          <span className="cover-role-line">{t("game.friendprint.coverLine")}</span>
+          <span className="cover-role-faces">
+            <span />
+            <span className="cover-role-pick" />
+            <span />
+          </span>
+        </span>
+      </span>
+    );
+  }
+
   if (gameId === "imposter") {
     const word = t("game.imposter.coverWord");
     return (

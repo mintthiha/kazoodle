@@ -1,0 +1,1336 @@
+/* Friendprint.
+
+   Phones keep the app's true-black flat style: surfaces are told apart by
+   lightness, and colour is spent on game state only (marker yellow for your
+   pick, the leader, and points).
+
+   The main screen is the exception, as in the other games: a lit stage whose
+   colour follows the mood of the phase. See "Main screen" below. */
+
+.fp-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fp-lead {
+  margin: 0;
+  font-size: var(--fs-lead);
+  color: var(--text);
+}
+
+.fp-kicker,
+.fp-small-head {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fp-picked {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* ── Themes ── */
+
+.fp-themes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The app's buttons are pills; a theme is a card with two lines on it. */
+.fp-theme {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-align: left;
+}
+
+.fp-theme[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.fp-theme-name {
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.fp-theme-desc {
+  font-size: var(--fs-body);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.fp-theme-title {
+  font-size: clamp(2rem, 10vw, 3rem);
+  line-height: 1;
+}
+
+/* ── Roles ── */
+
+.fp-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-role {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.fp-role-name {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.fp-role-desc {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+/* ── The ballot ── */
+
+.fp-count {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fp-ballot {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-slot {
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.fp-slot[data-open="true"] {
+  background: var(--raised);
+}
+
+/* A role's row: its name on the left, who has it on the right. */
+.fp-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px 8px 16px;
+  border-radius: 16px;
+  background: transparent;
+  text-align: left;
+}
+
+.fp-slot-role {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fp-slot-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 55%;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fp-slot-who .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-small);
+}
+
+.fp-slot-empty {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.fp-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+
+.fp-picker .fp-role-desc {
+  margin: 0 4px;
+}
+
+.fp-people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fp-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 14px;
+  background: var(--control);
+  text-align: left;
+}
+
+.fp-person[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-colour);
+}
+
+.fp-person[aria-pressed="true"] .you {
+  color: inherit;
+}
+
+/* Already on another role: still tappable (that is how you move someone),
+   but stepped back, with the role they hold written under the name. */
+.fp-person[data-used="true"] {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.fp-person-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.fp-person-name {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fp-person-role {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.fp-person-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fp-person-chip .avatar {
+  width: 30px;
+  height: 30px;
+  font-size: var(--fs-small);
+}
+
+.fp-person-chip .fp-person-name {
+  font-size: var(--fs-lead);
+  font-weight: 500;
+}
+
+/* ── Waiting ── */
+
+.fp-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 6px;
+}
+
+.fp-seat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.fp-seat-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.fp-seat-state {
+  font-size: var(--fs-small);
+  color: var(--faint);
+}
+
+.fp-seat[data-done="true"] .fp-seat-state {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ── Reveals ── */
+
+.fp-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fp-reveal-role {
+  font-size: clamp(2rem, 10vw, 3rem);
+  line-height: 1;
+}
+
+.fp-bars {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-bar-row {
+  display: grid;
+  grid-template-columns: auto minmax(4.5rem, 30%) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.fp-bar-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.fp-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.fp-bar-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--share) * 100%);
+  border-radius: 999px;
+  background: var(--muted);
+  transform-origin: left;
+}
+
+.fp-bar-row[data-lead="true"] .fp-bar-fill {
+  background: var(--accent);
+}
+
+.fp-bar-n {
+  min-width: 2ch;
+  text-align: right;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.fp-outcome {
+  margin: 6px 0 0;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.fp-reveal[data-outcome="winner"] .fp-outcome {
+  color: var(--accent);
+}
+
+.fp-how,
+.fp-scorers {
+  margin: 0;
+  color: var(--muted);
+}
+
+.fp-you-scored {
+  align-self: flex-start;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-colour);
+  font-weight: 700;
+}
+
+/* ── Tie-breaks ── */
+
+.fp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Your own word, as a slip of paper. */
+.fp-mine-word {
+  align-self: flex-start;
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.fp-defences {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fp-defence {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-defence-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  text-align: left;
+}
+
+button.fp-defence-body {
+  background: var(--raised);
+}
+
+.fp-defence[data-picked="true"] .fp-defence-body {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.fp-defence-body .avatar {
+  grid-row: span 2;
+}
+
+.fp-defence-name {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.fp-defence-word {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.fp-defence-none {
+  color: var(--faint);
+}
+
+/* ── Recap ── */
+
+.fp-recap {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-recap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px 8px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.fp-recap-row[data-self="true"] {
+  background: var(--raised);
+}
+
+.fp-recap-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.fp-recap-nobody {
+  color: var(--faint);
+}
+
+/* ── Leaderboard ── */
+
+.fp-standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-standing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.fp-standing[data-lead="true"] {
+  background: var(--raised);
+}
+
+.fp-standing[data-self="true"] .fp-standing-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.fp-rank {
+  width: 1.6em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+[data-lead="true"] > .fp-rank {
+  color: var(--accent);
+}
+
+.fp-standing-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-lead);
+  font-weight: 500;
+}
+
+.fp-delta {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.fp-score {
+  min-width: 2.5ch;
+  text-align: right;
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+/* ── The end ── */
+
+.fp-final {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.fp-final-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-final-title {
+  font-size: clamp(2rem, 9vw, 3rem);
+}
+
+/* Your own title, the one thing on the phone that is paper. */
+.fp-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+.fp-mine .fp-kicker,
+.fp-mine .fp-title-roles {
+  color: var(--paper-muted);
+}
+
+.fp-mine-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 8vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.fp-final-all {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fp-titles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-title-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.fp-title-card[data-lead="true"] {
+  background: var(--raised);
+}
+
+.fp-title-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fp-title-name {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.fp-title-card[data-self="true"] .fp-title-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fp-title-text {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.fp-title-roles {
+  font-size: var(--fs-small);
+  color: var(--faint);
+}
+
+/* ── Host controls ── */
+
+.fp-host {
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.fp-host summary {
+  min-height: var(--tap-small);
+  padding: 12px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fp-host-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.fp-host-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ── Main screen ─────────────────────────────────────────────────────────
+
+   A lit stage instead of the phones' flat black: a dark ground in the
+   scene's colour, a soft spotlight in the middle, and faint concentric
+   rings behind everything, like the ridges of a fingerprint. Surfaces are
+   glass (white at a few percent) so the colour shows through them.
+
+   Scenes: "room" (coral) while people choose and match, "tie" (hot pink)
+   for a tie-break, "crown" (gold) for scores and the end. */
+
+.fp-tv {
+  --fp-ground: #1c0c16;
+  --fp-glow: #ff7a59;
+  --surface: rgb(255 255 255 / 0.07);
+  --raised: rgb(255 255 255 / 0.14);
+  --rule: rgb(255 255 255 / 0.12);
+  --muted: rgb(255 255 255 / 0.76);
+  --faint: rgb(255 255 255 / 0.56);
+
+  position: fixed;
+  inset: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.8vh, 22px);
+  padding: clamp(14px, 2.4vh, 30px) clamp(16px, 3.5vw, 60px);
+  font-size: clamp(1rem, 1.3vw, 1.5rem);
+  background-color: var(--fp-ground);
+  background-image:
+    radial-gradient(ellipse 60% 55% at 50% 50%, color-mix(in oklab, var(--fp-glow) 26%, transparent), transparent 72%),
+    repeating-radial-gradient(ellipse 120% 90% at 50% 54%, transparent 0 26px, rgb(255 255 255 / 0.03) 26px 28px);
+}
+
+.fp-tv[data-scene="tie"] {
+  --fp-ground: #270714;
+  --fp-glow: #ff3d6e;
+}
+
+.fp-tv[data-scene="crown"] {
+  --fp-ground: #221803;
+  --fp-glow: #ffd60a;
+}
+
+.fp-tv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 28px;
+}
+
+.fp-tv-brand {
+  font-family: var(--display);
+  font-size: 1.5em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--fp-glow);
+}
+
+.fp-tv-round {
+  color: var(--muted);
+}
+
+.fp-tv-code {
+  margin-left: auto;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.fp-tv-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 2vh, 24px);
+  width: min(100%, 78rem);
+  margin: 0 auto;
+}
+
+.fp-tv-heading {
+  font-size: clamp(2rem, 4.6vw, 4.4rem);
+  line-height: 1.02;
+}
+
+.fp-tv-sub {
+  margin: 0;
+  font-size: 1.25em;
+  color: var(--muted);
+}
+
+.fp-tv-note {
+  margin: 0;
+  color: var(--faint);
+}
+
+.fp-tv .fp-kicker {
+  font-size: 0.95em;
+  color: var(--fp-glow);
+}
+
+/* ── Stage: the theme vote ── */
+
+.fp-tv-theme,
+.fp-tv-roles,
+.fp-tv-tie,
+.fp-tv-recap,
+.fp-tv-scores {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.4vh, 28px);
+}
+
+.fp-tv-themes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: clamp(10px, 1.4vw, 22px);
+}
+
+.fp-tv-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(18px, 2.4vw, 36px);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.fp-tv-theme-card h2 {
+  font-family: var(--display);
+  font-size: 1.9em;
+  line-height: 1.05;
+}
+
+.fp-tv-theme-card p {
+  margin: 0;
+  font-size: 1.1em;
+  color: var(--muted);
+}
+
+/* ── Stage: the roles ── */
+
+.fp-tv-roles-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fp-tv-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: clamp(8px, 1vw, 16px);
+}
+
+.fp-tv-role-grid[data-many="true"] {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  font-size: 0.86em;
+}
+
+.fp-tv .fp-role {
+  padding: 0.8em 1em;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.fp-tv .fp-role-name {
+  font-size: 1.25em;
+}
+
+.fp-tv .fp-role-desc {
+  font-size: 0.95em;
+}
+
+/* ── Stage: a reveal ── */
+
+.fp-tv .fp-reveal {
+  align-items: center;
+  gap: clamp(8px, 1.6vh, 18px);
+  text-align: center;
+}
+
+.fp-tv .fp-reveal-role {
+  font-size: clamp(2.6rem, 6.4vw, 6rem);
+}
+
+.fp-tv .fp-reveal .fp-role-desc {
+  font-size: 1.3em;
+}
+
+.fp-tv .fp-bars {
+  width: min(100%, 46rem);
+  gap: 8px;
+  text-align: left;
+}
+
+.fp-tv .fp-bar-row {
+  min-height: 2.9em;
+  padding: 0.35em 0.9em;
+  border-radius: 999px;
+}
+
+.fp-tv .fp-bar-track {
+  height: 0.7em;
+}
+
+.fp-tv .fp-bar-fill {
+  background: rgb(255 255 255 / 0.5);
+}
+
+.fp-tv .fp-bar-row[data-lead="true"] {
+  background: var(--raised);
+  box-shadow: 0 0 28px color-mix(in oklab, var(--fp-glow) 45%, transparent);
+}
+
+.fp-tv .fp-bar-row[data-lead="true"] .fp-bar-fill {
+  background: var(--fp-glow);
+}
+
+.fp-tv .fp-bar-n {
+  font-size: 1.5em;
+}
+
+.fp-tv .fp-outcome {
+  font-size: clamp(1.8rem, 3.8vw, 3.6rem);
+}
+
+.fp-tv .fp-reveal[data-outcome="winner"] .fp-outcome {
+  color: var(--fp-glow);
+}
+
+.fp-tv .fp-how,
+.fp-tv .fp-scorers {
+  font-size: 1.15em;
+}
+
+/* ── Stage: a tie-break ── */
+
+.fp-tv-tie {
+  align-items: center;
+  text-align: center;
+}
+
+.fp-tv-alarm {
+  margin: 0;
+  padding: 0.3em 1.1em;
+  border-radius: 999px;
+  background: var(--fp-glow);
+  color: #1a0008;
+  font-family: var(--display);
+  font-size: 1.2em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fp-tv-duel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 32px);
+}
+
+.fp-tv-duellist {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 9em;
+  padding: 1em 1.2em;
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.fp-tv-duellist .avatar {
+  width: 3.4em;
+  height: 3.4em;
+  font-size: 1.4em;
+  background: hsl(var(--hue) 45% 26%);
+}
+
+.fp-tv-duellist[data-done="true"] {
+  background: var(--raised);
+  box-shadow: 0 0 34px hsl(var(--hue) 90% 60% / 0.55);
+}
+
+.fp-tv-duel-name {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.fp-tv-duel-state {
+  color: var(--faint);
+}
+
+.fp-tv-duellist[data-done="true"] .fp-tv-duel-state {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.fp-tv .fp-defences {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(10px, 1.6vw, 24px);
+}
+
+.fp-tv .fp-defence-body {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 8px;
+  min-width: 11em;
+  padding: 1em 1.4em;
+  border-radius: 28px;
+  box-shadow: 0 0 30px hsl(var(--hue) 90% 60% / 0.35);
+  text-align: center;
+}
+
+.fp-tv .fp-defence-body .avatar {
+  grid-row: auto;
+  width: 2.6em;
+  height: 2.6em;
+  font-size: 1.2em;
+}
+
+.fp-tv .fp-defence-name {
+  font-size: 1em;
+}
+
+.fp-tv .fp-defence-word {
+  font-size: 2.2em;
+}
+
+/* ── Stage: the recap and the scores ── */
+
+.fp-tv .fp-recap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: clamp(6px, 0.9vw, 14px);
+}
+
+.fp-tv .fp-recap-row {
+  min-height: 3.2em;
+  padding: 0.5em 1em;
+  border-radius: 20px;
+}
+
+.fp-tv .fp-recap-role {
+  font-size: 1.1em;
+}
+
+.fp-tv .fp-person-chip .fp-person-name {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.fp-tv-scores {
+  width: min(100%, 46rem);
+  margin: 0 auto;
+}
+
+.fp-tv .fp-standing {
+  min-height: 3.1em;
+  padding: 0.4em 1.1em;
+  border-radius: 999px;
+}
+
+.fp-tv .fp-standing[data-lead="true"] {
+  box-shadow: 0 0 30px color-mix(in oklab, var(--fp-glow) 45%, transparent);
+}
+
+.fp-tv .fp-standing-name {
+  font-size: 1.25em;
+}
+
+.fp-tv .fp-score {
+  font-size: 1.7em;
+}
+
+/* ── Stage: the end ── */
+
+.fp-tv .fp-final {
+  gap: clamp(12px, 2.4vh, 28px);
+}
+
+.fp-tv .fp-final-title {
+  font-size: clamp(2.6rem, 6vw, 5.6rem);
+  color: var(--fp-glow);
+  text-align: center;
+}
+
+.fp-tv .fp-final-all h2 {
+  font-size: 1.1em;
+  color: var(--muted);
+}
+
+.fp-tv .fp-titles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: clamp(8px, 1vw, 16px);
+}
+
+.fp-tv .fp-title-card {
+  padding: 0.8em 1em;
+  border-radius: 24px;
+}
+
+.fp-tv .fp-title-card[data-lead="true"] {
+  box-shadow: 0 0 30px color-mix(in oklab, var(--fp-glow) 45%, transparent);
+}
+
+.fp-tv .fp-title-name {
+  font-size: 0.95em;
+}
+
+.fp-tv .fp-title-text {
+  font-size: 1.45em;
+}
+
+.fp-tv .fp-title-roles {
+  font-size: 0.85em;
+}
+
+.fp-tv-finish {
+  align-self: center;
+  width: auto;
+  padding: 0 2.4em;
+}
+
+/* ── The foot: everyone as bulbs, and the clock ── */
+
+.fp-tv-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The host button is pinned to the bottom-right corner; the clock stops
+   short of it instead of running underneath. */
+.fp-tv:has(.fp-host) .fp-tv-foot .countdown {
+  margin-right: 10.5rem;
+}
+
+.fp-tv-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px clamp(8px, 1.2vw, 18px);
+}
+
+.fp-tv-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--faint);
+  transition:
+    background var(--t-state) ease,
+    box-shadow var(--t-state) ease,
+    color var(--t-state) ease;
+}
+
+.fp-tv-seat .avatar {
+  background: hsl(var(--hue) 30% 20%);
+  color: hsl(var(--hue) 50% 70%);
+}
+
+/* Being waited on: awake, not yet lit. */
+.fp-tv-seat[data-waited="true"] {
+  color: var(--text);
+}
+
+/* Done: the bulb comes on in the player's own colour. */
+.fp-tv-seat[data-done="true"] {
+  background: hsl(var(--hue) 70% 30% / 0.55);
+  box-shadow: 0 0 22px hsl(var(--hue) 90% 60% / 0.6);
+  color: #ffffff;
+}
+
+.fp-tv-seat[data-done="true"] .avatar {
+  background: hsl(var(--hue) 85% 62%);
+  color: #10060a;
+}
+
+.fp-tv-seat-name {
+  font-weight: 600;
+}
+
+/* Host controls are one small button in the corner, opening upwards over
+   the stage only when the host wants them. */
+.fp-tv .fp-host {
+  position: fixed;
+  right: clamp(12px, 2vw, 28px);
+  bottom: clamp(12px, 2vh, 24px);
+  z-index: 4;
+  font-size: 1rem;
+  background: transparent;
+}
+
+.fp-tv .fp-host summary {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.45);
+  list-style: none;
+  font-size: var(--fs-small);
+}
+
+.fp-tv .fp-host-body {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(24rem, 90vw);
+  max-height: 70vh;
+  overflow: auto;
+  padding-top: 16px;
+  border-radius: var(--radius-card);
+  background: #17101a;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────
+
+   A reveal is paced: the bars arrive one after another, then the result,
+   then who scored. --i is a bar's position and --n how many there are, so
+   the result always lands just after the last bar, on every screen at once.
+   Everything is fill-mode backwards: hidden before its turn, and no
+   transform left behind afterwards. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .fp-roles .fp-role,
+  .fp-recap-row,
+  .fp-standing,
+  .fp-title-card,
+  .fp-defence,
+  .fp-tv-theme-card,
+  .fp-tv-role-grid .fp-role {
+    animation: row-in var(--t-arrive) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  .fp-bar-row {
+    animation: row-in 360ms var(--ease-out) backwards;
+    animation-delay: calc(600ms + var(--i, 0) * 250ms);
+  }
+
+  .fp-bar-fill {
+    animation: fp-grow 700ms var(--ease-out) backwards;
+    animation-delay: calc(700ms + var(--i, 0) * 250ms);
+  }
+
+  .fp-outcome,
+  .fp-how,
+  .fp-late {
+    animation: fp-land 420ms var(--ease-out) backwards;
+    animation-delay: calc(1100ms + var(--n, 0) * 250ms);
+  }
+
+  .fp-scorers,
+  .fp-verdict ~ .fp-you-scored {
+    animation: fp-land 420ms var(--ease-out) backwards;
+    animation-delay: calc(1700ms + var(--n, 0) * 250ms);
+  }
+
+  .fp-person[aria-pressed="true"],
+  .fp-theme[aria-pressed="true"] {
+    animation: pick var(--t-state) var(--ease-out);
+  }
+
+  .fp-tv-alarm {
+    animation: fp-alarm 1.1s ease-in-out infinite;
+  }
+
+  @keyframes fp-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes fp-land {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+  }
+
+  @keyframes fp-alarm {
+    50% {
+      opacity: 0.72;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fp-theme:not(:disabled):hover,
+  button.fp-defence-body:not(:disabled):hover {
+    background: var(--raised-hover);
+  }
+
+  .fp-slot-head:hover {
+    background: var(--surface-hover);
+  }
+
+  .fp-person:not([aria-pressed="true"]):hover {
+    background: var(--raised-hover);
+    color: var(--text);
+  }
+}
+
+@media (max-width: 900px) {
+  .fp-tv {
+    font-size: 1rem;
+  }
+
+  .fp-tv-code {
+    margin-left: 0;
+  }
+}

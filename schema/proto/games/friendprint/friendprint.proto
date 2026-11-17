@@ -1,0 +1,345 @@
+syntax = "proto3";
+
+package friendprint.v1;
+
+option go_package = "github.com/mintthiha/party-games/server/internal/games/friendprint/pb;pb";
+
+// Wire messages for Friendprint, played on phones with an optional main
+// screen. Carried inside the core protocol's GameEvent / GameAction envelopes
+// as proto3 JSON.
+//
+// A match is a few rounds. A round goes:
+//
+//   1. Theme vote: three themes are offered and everyone votes for one.
+//   2. Roles: the winning theme's roles are shown, one role per player.
+//   3. Assign: every player privately matches each role to a different person
+//      in the room, themselves included, and locks the ballot in.
+//   4. Reveal, one role at a time: how many ballots gave the role to whom. A
+//      single leader takes the role.
+//   5. Tie-break, only when a role's lead is shared: the tied players each
+//      defend themselves in one word, and the others vote. Still tied means
+//      one sudden-death rerun, then chance.
+//   6. Recap: the roles everyone earned this round.
+//   7. Standings.
+//
+// After the last round every player gets a title built from the roles they
+// earned.
+//
+// Broadcasts go to the whole room, main screen included, and never carry a
+// ballot. Private messages ("Your...") go to one player.
+
+// Sent as StartGame.options (proto3-JSON). The zero value is the default.
+message StartOptions {
+  // 2, 3 or 4. 0 means the default of 3. Anything else is clamped.
+  int32 rounds = 1;
+  // The matching clock is 30 seconds plus this many per role. 0 means the
+  // default of 10; anything else is clamped to the range the game allows.
+  int32 seconds_per_role = 2;
+}
+
+// A theme: a set of roles. Strings are already in the match's language.
+message Theme {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+// One role of the round's theme.
+message Role {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+// Someone the game is waiting on in the current phase: done or not, never
+// what they did.
+message PlayerProgress {
+  string player_id = 1;
+  bool done = 2;
+}
+
+// How many votes one player got, for a role or in a tie-break.
+message Tally {
+  string player_id = 1;
+  int32 votes = 2;
+}
+
+// One player on the leaderboard.
+message Standing {
+  string player_id = 1;
+  int32 score = 2;
+  // Points from the round just played.
+  int32 delta = 3;
+  // 1-based. Players on the same score share a rank.
+  int32 rank = 4;
+}
+
+// How a tie-break ended.
+enum TieOutcome {
+  TIE_OUTCOME_UNSPECIFIED = 0;
+  // The voters picked one of the tied players. The winner earns the bonus.
+  TIE_OUTCOME_VOTE = 1;
+  // Still tied after sudden death, so the game drew one at random. No bonus.
+  TIE_OUTCOME_CHANCE = 2;
+  // Only one of the tied players was still in the room. No bonus.
+  TIE_OUTCOME_DEFAULT = 3;
+}
+
+// ── Server → Client ───────────────────────────────────────────────────────
+
+message FriendprintServerMessage {
+  oneof body {
+    ThemeVotePhase theme_vote_phase = 1;
+    YourThemeVote your_theme_vote = 2;
+    Progress progress = 3;
+    RolesPhase roles_phase = 4;
+    AssignPhase assign_phase = 5;
+    YourBallot your_ballot = 6;
+    RoleReveal role_reveal = 7;
+    DefencePhase defence_phase = 8;
+    YourDefence your_defence = 9;
+    TieVotePhase tie_vote_phase = 10;
+    YourTieVote your_tie_vote = 11;
+    TieResult tie_result = 12;
+    RoundRecap round_recap = 13;
+    Leaderboard leaderboard = 14;
+    FinalResult final_result = 15;
+  }
+}
+
+// Broadcast as each round begins. A client clears everything it knew about
+// the previous round when this arrives.
+message ThemeVotePhase {
+  // 1-based.
+  int32 round = 1;
+  int32 rounds = 2;
+  int32 seconds = 3;
+  // The themes on offer.
+  repeated Theme themes = 4;
+  // The players taking part in this round, in join order. They are both the
+  // voters and the people the roles are handed to.
+  repeated string player_ids = 5;
+}
+
+// Sent privately when a theme vote is accepted. It cannot be changed.
+message YourThemeVote {
+  string theme_id = 1;
+}
+
+// Broadcast whenever someone the current phase waits on finishes, and as the
+// phase opens: the theme vote, the matching, a defence, a tie-break vote.
+message Progress {
+  repeated PlayerProgress players = 1;
+}
+
+// Broadcast when the theme is chosen: its roles, one per player.
+message RolesPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+  Theme theme = 3;
+  repeated Role roles = 4;
+  // Votes each offered theme got, in the order they were offered.
+  repeated int32 theme_votes = 5;
+  // The vote was tied (or empty), so the theme was drawn from the leaders.
+  bool drawn = 6;
+}
+
+// Broadcast when matching opens.
+message AssignPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+}
+
+// Sent privately each time the server stores this player's ballot: what it
+// holds now. The server's copy is the one that counts, so a phone that
+// reconnects picks its ballot up from the latest of these.
+message YourBallot {
+  // role id -> player id. Roles not matched yet are absent.
+  map<string, string> assignments = 1;
+  // Locked ballots cannot be changed.
+  bool locked = 2;
+}
+
+// Broadcast for each role in turn: who the room gave it to.
+message RoleReveal {
+  int32 round = 1;
+  int32 seconds = 2;
+  // 1-based position of this role in the round's reveal, and how many
+  // there are.
+  int32 index = 3;
+  int32 total = 4;
+  string role_id = 5;
+  // Everyone who got at least one vote for this role, most votes first.
+  repeated Tally tallies = 6;
+  // The single leader. Empty when the lead is shared (a tie-break follows)
+  // or when nobody voted on this role at all.
+  string winner_id = 7;
+  // The players sharing the lead, when it is shared.
+  repeated string tied_ids = 8;
+  // Who matched the winner to this role, and so scored a point. Empty until
+  // there is a winner.
+  repeated string scorer_ids = 9;
+}
+
+// Broadcast when a tie-break opens: the tied players each write one word.
+message DefencePhase {
+  int32 seconds = 1;
+  string role_id = 2;
+  repeated string candidate_ids = 3;
+  // The first tie-break vote was tied too; this is the rerun.
+  bool sudden_death = 4;
+  // The longest word accepted, in characters.
+  int32 max_length = 5;
+}
+
+// Sent privately when a defence is accepted. It cannot be changed.
+message YourDefence {
+  string word = 1;
+}
+
+// One tied player's defence. word is empty when they wrote nothing in time.
+message Defence {
+  string player_id = 1;
+  string word = 2;
+}
+
+// Broadcast when the tie-break vote opens.
+message TieVotePhase {
+  int32 seconds = 1;
+  string role_id = 2;
+  repeated Defence defences = 3;
+  // Who may vote: everyone who is not tied. When the whole room is tied,
+  // everyone votes, for anyone but themselves.
+  repeated string voter_ids = 4;
+  bool sudden_death = 5;
+}
+
+// Sent privately when a tie-break vote is accepted. It cannot be changed.
+message YourTieVote {
+  string player_id = 1;
+}
+
+// Broadcast when a tie-break is settled.
+message TieResult {
+  int32 seconds = 1;
+  string role_id = 2;
+  string winner_id = 3;
+  TieOutcome outcome = 4;
+  // The tie-break votes, most first. Empty unless there was a vote.
+  repeated Tally tallies = 5;
+  // Points the winner earned for winning the tie-break.
+  int32 bonus = 6;
+  // Who matched the winner to this role, and so scored a point.
+  repeated string scorer_ids = 7;
+}
+
+// One role's outcome, for the recap.
+message RoleResult {
+  string role_id = 1;
+  // Empty when nobody voted on the role.
+  string winner_id = 2;
+  // Ballots that matched the winner to this role.
+  int32 votes = 3;
+  // The role went to a tie-break.
+  bool tie_break = 4;
+}
+
+// Broadcast after the last role of a round: who earned what.
+message RoundRecap {
+  int32 round = 1;
+  int32 seconds = 2;
+  // In the order the roles were revealed.
+  repeated RoleResult results = 3;
+}
+
+// Broadcast after each round's recap.
+message Leaderboard {
+  int32 round = 1;
+  int32 rounds = 2;
+  int32 seconds = 3;
+  // Best first.
+  repeated Standing standings = 4;
+}
+
+// A role as the final screen names it: it may be from any round, so it
+// carries its own words.
+message EarnedRole {
+  // 1-based.
+  int32 round = 1;
+  string theme = 2;
+  string name = 3;
+}
+
+// One player's title, built from the roles they earned.
+message Title {
+  string player_id = 1;
+  string title = 2;
+  // The player earned no role, so this is one of the stand-in titles and
+  // roles is empty.
+  bool fallback = 3;
+  repeated EarnedRole roles = 4;
+}
+
+// Broadcast when the match is over. It stays up until the host sends Finish.
+message FinalResult {
+  // Best first.
+  repeated Standing standings = 1;
+  // Everyone tied on the top score. Empty when nobody scored.
+  repeated string winner_ids = 2;
+  // In the standings' order.
+  repeated Title titles = 3;
+  // True when the match stopped before the end: the host ended it, or too few
+  // players were left.
+  bool ended_early = 4;
+}
+
+// ── Client → Server ───────────────────────────────────────────────────────
+
+message FriendprintClientMessage {
+  oneof body {
+    VoteTheme vote_theme = 1;
+    SaveBallot save_ballot = 2;
+    LockIn lock_in = 3;
+    SubmitDefence submit_defence = 4;
+    VoteTie vote_tie = 5;
+    HostNext host_next = 6;
+    HostEnd host_end = 7;
+    Finish finish = 8;
+  }
+}
+
+// A vote for one of the themes on offer. One per round.
+message VoteTheme {
+  string theme_id = 1;
+}
+
+// This player's ballot as it stands, complete or not. It replaces whatever
+// the server held. A phone sends it after every change, so the server always
+// has the latest: if the clock runs out, or the phone drops, what was saved
+// is what counts.
+message SaveBallot {
+  // role id -> player id. No player may appear twice.
+  map<string, string> assignments = 1;
+}
+
+// Locks the saved ballot. It must be complete: every role matched.
+message LockIn {}
+
+// A tied player's one-word defence. One per tie-break.
+message SubmitDefence {
+  string word = 1;
+}
+
+// A tie-break vote for one of the tied players.
+message VoteTie {
+  string player_id = 1;
+}
+
+// Host only: end the current phase now, as if its clock had run out.
+message HostNext {}
+
+// Host only: end the match now and show the final screen.
+message HostEnd {}
+
+// Host only, on the final screen: back to the lobby.
+message Finish {}

@@ -63,6 +63,8 @@ src/
                          undo history, drafts), a phone view and a TV view
   games/meltdown/        Internet Meltdown: view.ts (pure fold), parts/PostCard.tsx
                          (one post per fake platform), a phone view and a TV view
+  games/friendprint/     Friendprint: view.ts (pure fold), ballot.ts (editing a
+                         ballot), a phone view and a TV view
   clock/                 the shared server-clock countdown
   games/imposter/local/  Imposter on one phone: no server, no socket
     localGame.ts           the rules, as pure functions
