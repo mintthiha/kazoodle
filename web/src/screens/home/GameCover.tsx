@@ -80,6 +80,26 @@ export function GameCover({ gameId, name }: Props) {
     );
   }
 
+  if (gameId === "encore") {
+    // The whole twist on one card: the old name struck out, the new one
+    // walking straight back in.
+    return (
+      <span className="tile-cover" aria-hidden="true">
+        <span className="cover-recast">
+          <span className="cover-recast-old">
+            <s>{t("game.encore.coverOld")}</s>
+            <span className="cover-recast-stamp">{t("game.encore.coverOut")}</span>
+          </span>
+          <span className="cover-recast-new">
+            <span className="cover-recast-look">🕶️</span>
+            {t("game.encore.coverNew")}
+          </span>
+          <span className="cover-recast-back">{t("game.encore.coverBack")}</span>
+        </span>
+      </span>
+    );
+  }
+
   if (gameId === "imposter") {
     const word = t("game.imposter.coverWord");
     return (

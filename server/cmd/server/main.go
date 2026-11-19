@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/mintthiha/party-games/server/internal/game"
+	"github.com/mintthiha/party-games/server/internal/games/encore"
 	"github.com/mintthiha/party-games/server/internal/games/fibblash"
 	"github.com/mintthiha/party-games/server/internal/games/friendprint"
 	"github.com/mintthiha/party-games/server/internal/games/imposter"
@@ -43,6 +44,7 @@ func main() {
 	games.Register("shirts", shirts.New())
 	games.Register("meltdown", meltdown.New())
 	games.Register("friendprint", friendprint.New())
+	games.Register("encore", encore.New())
 
 	mgr := room.NewManager(ctx, games)
 

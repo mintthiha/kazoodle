@@ -33,6 +33,13 @@ picked takes the role. Ties go to a one-word tie-break, and everyone ends with
 a title built from the roles they earned (main screen at
 `/friendprint/screen`). Its themes and roles are data, in
 `server/internal/games/friendprint/themes.json`.
+**Encore House** is the seventh: a reality show in five challenges. Answer
+the prompt, vote for the best answer, and the winner gets an advantage
+(immunity, a bodyguard, a point swap…) before everyone secretly votes someone
+out. Nobody really leaves: the contestant voted out says goodbye and walks
+straight back in as somebody new. Scores stay secret until the finale (main
+screen at `/encore/screen`). Its prompts, casting details and recast pieces
+are data, in `server/internal/games/encore/content.json`.
 Most of this README is still architecture direction that the code is growing
 into.
 

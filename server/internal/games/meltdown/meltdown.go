@@ -133,7 +133,7 @@ func advanceAnswer(st *state, playerID, raw string) (game.State, []game.Effect, 
 	if _, done := st.entries[playerID]; done {
 		return st, nil, game.Reject(codeAlreadyDone, "%s has already answered", playerID)
 	}
-	text := cleanText(raw)
+	text := game.CleanText(raw)
 	if err := checkText(text, maxAnswerLength); err != nil {
 		return st, nil, err
 	}
@@ -184,7 +184,7 @@ func advanceTwist(st *state, playerID, raw string) (game.State, []game.Effect, e
 		return st, nil, game.Reject(codeAlreadyDone, "%s has already sent their twist", playerID)
 	}
 	sc, _ := scenarioByID(task.scenario) // set by shuffle, from the list
-	text := cleanText(raw)
+	text := game.CleanText(raw)
 	if err := checkText(text, sc.maxLength); err != nil {
 		return st, nil, err
 	}

@@ -1,6 +1,7 @@
 // The message catalogue and the pure lookup function. No React here, so it can
 // be imported and tested on its own. The provider/hook live in ./index.
 
+import { encoreEn, encoreFr } from "./encore";
 import { friendprintEn, friendprintFr } from "./friendprint";
 import { meltdownEn, meltdownFr } from "./meltdown";
 import { shirtsEn, shirtsFr } from "./shirts";
@@ -520,6 +521,7 @@ const en = {
   ...shirtsEn,
   ...meltdownEn,
   ...friendprintEn,
+  ...encoreEn,
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
@@ -1035,6 +1037,7 @@ const fr: Record<MessageKey, string> = {
   ...shirtsFr,
   ...meltdownFr,
   ...friendprintFr,
+  ...encoreFr,
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, fr };

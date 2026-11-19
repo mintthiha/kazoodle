@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mintthiha/party-games/server/internal/game"
 	"github.com/mintthiha/party-games/server/internal/games/friendprint/pb"
 )
 
@@ -279,9 +280,9 @@ func TestCleanTextAndCheckWord(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := cleanText(tt.raw)
+			got := game.CleanText(tt.raw)
 			if got != tt.want {
-				t.Errorf("cleanText = %q, want %q", got, tt.want)
+				t.Errorf("CleanText = %q, want %q", got, tt.want)
 			}
 			if code := rejectCode(checkWord(got)); code != tt.wantCode {
 				t.Errorf("checkWord = %q, want %q", code, tt.wantCode)

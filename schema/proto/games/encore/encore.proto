@@ -1,0 +1,452 @@
+syntax = "proto3";
+
+package encore.v1;
+
+option go_package = "github.com/mintthiha/party-games/server/internal/games/encore/pb;pb";
+
+// Wire messages for Encore House, played on phones with an optional main
+// screen. Carried inside the core protocol's GameEvent / GameAction envelopes
+// as proto3 JSON.
+//
+// Everyone is a contestant on a reality show. A season opens with casting
+// (each player picks a look and a defining detail), then plays five rounds.
+// A round goes:
+//
+//   1. Intro: the round's challenge and its prompt.
+//   2. Write: everyone answers the prompt.
+//   3. Answers: the answers are shown.
+//   4. Vote: everyone votes for a favourite answer, never their own.
+//   5. Result: a point per vote; the most-voted answer wins an advantage.
+//   6. Advantage: a winner whose advantage needs a target picks one.
+//   7. Elimination vote: everyone secretly votes someone out, with a runoff
+//      if the lead is shared.
+//   8. Elimination result, then the goodbye: the contestant voted out writes
+//      a parting line.
+//   9. Re-entry: the same player comes straight back as a new contestant.
+//
+// After round five the scores, secret until then, are shown.
+//
+// Two rules decide what goes in which message:
+//
+//   - Scores are private. Only YourScore (to one player) and FinalResult
+//     carry a score.
+//   - In the anonymous round an answer's author is left out of every
+//     broadcast until the vote has closed.
+
+// Sent as StartGame.options (proto3-JSON). The zero value is the default.
+message StartOptions {
+  // How long the writing clocks run, as a percentage of each prompt's own
+  // time. 0 means 100. Anything else is clamped to the range the game allows.
+  int32 pace_percent = 1;
+}
+
+// The five challenges of a season, in the order they are played.
+enum RoundKind {
+  ROUND_KIND_UNSPECIFIED = 0;
+  // One shared prompt; introduce yourself.
+  ROUND_KIND_PREMIERE = 1;
+  // Contestants are paired and write about their partner.
+  ROUND_KIND_CONNECTIONS = 2;
+  // A quick prompt, judged without knowing who wrote what.
+  ROUND_KIND_ANONYMOUS = 3;
+  // A big open scenario.
+  ROUND_KIND_OPEN = 4;
+  // The closing pitch.
+  ROUND_KIND_FINALE = 5;
+}
+
+// What winning a challenge gives you for the elimination that follows.
+enum Advantage {
+  ADVANTAGE_UNSPECIFIED = 0;
+  // You cannot be voted out this round. Needs no target.
+  ADVANTAGE_IMMUNITY = 1;
+  // Another contestant of your choice cannot be voted out this round.
+  ADVANTAGE_BODYGUARD = 2;
+  // Swap scores with another contestant.
+  ADVANTAGE_POINT_SWAP = 3;
+  // One vote against the contestant you choose (it can be you) is thrown out.
+  ADVANTAGE_VOTE_CANCEL = 4;
+  // Two points to the contestant you choose (it can be you).
+  ADVANTAGE_BONUS = 5;
+  // Another contestant of your choice cannot vote in the elimination.
+  ADVANTAGE_VOTE_BLOCK = 6;
+}
+
+// Why a player's score changed.
+enum ScoreReason {
+  SCORE_REASON_UNSPECIFIED = 0;
+  // The score every contestant starts the season with.
+  SCORE_REASON_START = 1;
+  // Votes for your challenge answer.
+  SCORE_REASON_CHALLENGE = 2;
+  // You voted for the contestant who was eliminated.
+  SCORE_REASON_CORRECT_VOTE = 3;
+  // You were voted out and recast.
+  SCORE_REASON_RECAST = 4;
+  // A Point Swap you made, or that was made with you.
+  SCORE_REASON_SWAP = 5;
+  // Bonus points from an advantage.
+  SCORE_REASON_BONUS = 6;
+}
+
+// A contestant as the show currently presents them. The player behind it
+// never changes; everything else here does when they are recast.
+message Contestant {
+  string player_id = 1;
+  // How to write their stage name: a pattern holding "{name}", which the
+  // client replaces with the player's display name. "{name}" alone to begin
+  // with; something like "Turbo {name}" after a recast.
+  string name_format = 2;
+  // Their defining detail, as typed or picked.
+  string tag = 3;
+  // Their look: one emoji.
+  string look = 4;
+  // 1 for the contestant a player was cast as, one more for every recast.
+  int32 version = 5;
+}
+
+// A look on offer during casting.
+message Look {
+  string id = 1;
+  // The emoji itself.
+  string emoji = 2;
+}
+
+// Someone the game is waiting on in the current phase: done or not, never
+// what they did.
+message PlayerProgress {
+  string player_id = 1;
+  bool done = 2;
+}
+
+// Who a player writes about in the connections round.
+message Pair {
+  string player_id = 1;
+  string partner_id = 2;
+}
+
+// One challenge answer.
+message Answer {
+  // Says nothing about who wrote it: ids are handed out in display order.
+  string id = 1;
+  // Empty when the author did not answer in time. Such an answer cannot be
+  // voted for.
+  string text = 2;
+  // Empty in the anonymous round until the result.
+  string author_id = 3;
+}
+
+// How one answer did, sent once the vote has closed.
+message AnswerResult {
+  string answer_id = 1;
+  string author_id = 2;
+  int32 votes = 3;
+}
+
+// An advantage as it was played.
+message AdvantagePlay {
+  string player_id = 1;
+  Advantage advantage = 2;
+  // Who it was used on. For immunity, the player themselves.
+  string target_id = 3;
+}
+
+// Elimination votes against one contestant.
+message Tally {
+  string player_id = 1;
+  int32 votes = 2;
+}
+
+// One row of the final leaderboard.
+message Standing {
+  string player_id = 1;
+  int32 score = 2;
+  // 1-based. Players on the same score share a rank.
+  int32 rank = 3;
+  // How many times this player was voted out and recast.
+  int32 recasts = 4;
+}
+
+// ── Server → Client ───────────────────────────────────────────────────────
+
+message EncoreServerMessage {
+  oneof body {
+    CastingPhase casting_phase = 1;
+    YourProfile your_profile = 2;
+    Progress progress = 3;
+    CastReveal cast_reveal = 4;
+    RoundIntro round_intro = 5;
+    WritePhase write_phase = 6;
+    YourAnswer your_answer = 7;
+    AnswersPhase answers_phase = 8;
+    YourEntry your_entry = 9;
+    VotePhase vote_phase = 10;
+    YourVote your_vote = 11;
+    ChallengeResult challenge_result = 12;
+    YourScore your_score = 13;
+    AdvantagePhase advantage_phase = 14;
+    YourAdvantage your_advantage = 15;
+    EliminationVotePhase elimination_vote_phase = 16;
+    YourEliminationVote your_elimination_vote = 17;
+    EliminationResult elimination_result = 18;
+    GoodbyePhase goodbye_phase = 19;
+    YourGoodbye your_goodbye = 20;
+    Reentry reentry = 21;
+    FinalResult final_result = 22;
+  }
+}
+
+// Broadcast as a season begins. A client clears everything it knew about any
+// earlier season when this arrives.
+message CastingPhase {
+  int32 seconds = 1;
+  // The players taking part, in join order.
+  repeated string player_ids = 2;
+  // Defining details to pick from, already in the match's language. A player
+  // may also write their own.
+  repeated string tags = 3;
+  repeated Look looks = 4;
+  // The longest defining detail a player may write, in characters.
+  int32 max_tag_length = 5;
+  // How many rounds the season has.
+  int32 rounds = 6;
+}
+
+// Private: the profile the server holds for you.
+message YourProfile {
+  string tag = 1;
+  string look_id = 2;
+}
+
+// Broadcast whenever someone the phase is waiting on finishes, and when a
+// phase that waits on people opens.
+message Progress {
+  repeated PlayerProgress players = 1;
+}
+
+// Broadcast when casting closes: the cast, in join order.
+message CastReveal {
+  int32 seconds = 1;
+  repeated Contestant contestants = 2;
+}
+
+// Broadcast as each round begins. A client clears everything it knew about
+// the previous round when this arrives.
+message RoundIntro {
+  // 1-based.
+  int32 round = 1;
+  int32 rounds = 2;
+  RoundKind kind = 3;
+  int32 seconds = 4;
+  // The prompt, in the match's language. In the connections round it holds
+  // "{partner}", which the client replaces with the stage name of the reader's
+  // partner.
+  string prompt = 5;
+  // The longest answer, in characters.
+  int32 max_length = 6;
+  // Who writes about whom. Connections round only.
+  repeated Pair pairs = 7;
+  // The players taking part in this round, in join order.
+  repeated string player_ids = 8;
+}
+
+// Broadcast when writing opens.
+message WritePhase {
+  int32 seconds = 1;
+}
+
+// Private: your answer as the server holds it.
+message YourAnswer {
+  string text = 1;
+}
+
+// Broadcast when writing closes: every answer, in display order.
+message AnswersPhase {
+  int32 seconds = 1;
+  repeated Answer answers = 2;
+}
+
+// Private, with AnswersPhase: which of the answers is yours. Empty if you did
+// not answer.
+message YourEntry {
+  string answer_id = 1;
+}
+
+// Broadcast when the vote for the best answer opens.
+message VotePhase {
+  int32 seconds = 1;
+}
+
+// Private: the answer you voted for.
+message YourVote {
+  string answer_id = 1;
+}
+
+// Broadcast when the challenge vote closes.
+message ChallengeResult {
+  int32 seconds = 1;
+  // One per answer, in display order, authors included.
+  repeated AnswerResult results = 2;
+  // The author of the most-voted answer, the one who wins the advantage.
+  // None when nobody got a vote. A list so that a future rule can name
+  // several; today it holds at most one.
+  repeated string winner_ids = 3;
+  // What the winners get. Unspecified when there is no winner.
+  Advantage advantage = 4;
+  // There were too few answers to vote on, so the vote did not happen.
+  bool vote_skipped = 5;
+  // The top answers were tied, so the show drew the winner from among them.
+  bool drawn = 6;
+}
+
+// Private: your score, whenever it changes. Nobody else is told.
+message YourScore {
+  int32 score = 1;
+  // The change that led to it. Can be negative, and can be zero when a
+  // penalty met a score already at zero.
+  int32 delta = 2;
+  ScoreReason reason = 3;
+}
+
+// Broadcast when at least one winner has an advantage to aim.
+message AdvantagePhase {
+  int32 seconds = 1;
+  Advantage advantage = 2;
+  // The winners who are choosing.
+  repeated string holder_ids = 3;
+}
+
+// Private: the advantage you hold this round. target_id is empty until you
+// have used it.
+message YourAdvantage {
+  Advantage advantage = 1;
+  string target_id = 2;
+}
+
+// Broadcast when the elimination vote opens, and again with runoff set if
+// the lead was shared.
+message EliminationVotePhase {
+  int32 seconds = 1;
+  // Who can be voted for. In a runoff, only the tied contestants.
+  repeated string candidate_ids = 2;
+  // The advantages played this round, now public.
+  repeated AdvantagePlay plays = 3;
+  // Contestants who cannot be voted out this round. Votes for them are
+  // accepted and do not count.
+  repeated string protected_ids = 4;
+  // Contestants who cannot vote this round.
+  repeated string blocked_ids = 5;
+  bool runoff = 6;
+}
+
+// Private: who you voted to eliminate.
+message YourEliminationVote {
+  string player_id = 1;
+}
+
+// Broadcast when the elimination is decided. It carries how many votes each
+// contestant got, never who cast them.
+message EliminationResult {
+  int32 seconds = 1;
+  // Votes as cast in the first vote, most first.
+  repeated Tally tallies = 2;
+  string eliminated_id = 3;
+  // The vote could not separate them, so the show drew one of the tied.
+  bool drawn = 4;
+  repeated string protected_ids = 5;
+  // There was a runoff, and these are its votes.
+  repeated Tally runoff_tallies = 6;
+}
+
+// Broadcast while the eliminated contestant writes their goodbye.
+message GoodbyePhase {
+  int32 seconds = 1;
+  string player_id = 2;
+  int32 max_length = 3;
+}
+
+// Private: the goodbye the server holds for you.
+message YourGoodbye {
+  string text = 1;
+}
+
+// Broadcast when the eliminated player comes back as someone new.
+message Reentry {
+  int32 seconds = 1;
+  string player_id = 2;
+  // Their parting line. Empty when they wrote none; the client then shows a
+  // stock line in the reader's language.
+  string goodbye = 3;
+  // Who they were, and who they are now.
+  Contestant before = 4;
+  Contestant after = 5;
+}
+
+// Broadcast when the season is over. The only broadcast that carries scores.
+message FinalResult {
+  // Highest score first.
+  repeated Standing standings = 1;
+  repeated string winner_ids = 2;
+  // The season was stopped before its last round finished.
+  bool ended_early = 3;
+  // Every contestant as they ended the season.
+  repeated Contestant contestants = 4;
+}
+
+// ── Client → Server ───────────────────────────────────────────────────────
+
+message EncoreClientMessage {
+  oneof body {
+    SetProfile set_profile = 1;
+    SubmitAnswer submit_answer = 2;
+    VoteAnswer vote_answer = 3;
+    UseAdvantage use_advantage = 4;
+    VoteEliminate vote_eliminate = 5;
+    SubmitGoodbye submit_goodbye = 6;
+    HostNext host_next = 7;
+    HostEnd host_end = 8;
+    Finish finish = 9;
+  }
+}
+
+// Casting: this player's defining detail and look. Can be sent again until
+// casting closes; the last one counts.
+message SetProfile {
+  string tag = 1;
+  string look_id = 2;
+}
+
+// This player's answer. Can be sent again until writing closes; the last one
+// counts.
+message SubmitAnswer {
+  string text = 1;
+}
+
+// One vote for an answer. It cannot be changed.
+message VoteAnswer {
+  string answer_id = 1;
+}
+
+// Use the advantage this player holds on someone. It cannot be changed.
+message UseAdvantage {
+  string target_id = 1;
+}
+
+// One vote to eliminate a contestant. It cannot be changed.
+message VoteEliminate {
+  string player_id = 1;
+}
+
+// The eliminated contestant's parting line.
+message SubmitGoodbye {
+  string text = 1;
+}
+
+// Host only: end the current phase now.
+message HostNext {}
+
+// Host only: end the season now and show the scores.
+message HostEnd {}
+
+// Host only, on the final screen: back to the lobby.
+message Finish {}

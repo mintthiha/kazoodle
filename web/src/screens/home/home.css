@@ -238,6 +238,65 @@
   box-shadow: 0 0 0 3px #1a0b12, 0 0 0 5px #ffd60a;
 }
 
+/* Encore House: a contestant card, the old name struck out and stamped,
+   the new one underneath, already back. */
+.cover-recast {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 14rem;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #170b26;
+  color: #ffffff;
+  transform: rotate(-2deg);
+  box-shadow: 6px 6px 0 #6b3fb0;
+}
+
+.cover-recast-old {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  color: #a99bc2;
+}
+
+.cover-recast-stamp {
+  padding: 1px 8px;
+  border: 2px solid #ff5d73;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff5d73;
+  transform: rotate(-6deg);
+}
+
+.cover-recast-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.cover-recast-look {
+  font-size: 1.3rem;
+}
+
+.cover-recast-back {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #ffd60a;
+  color: #000000;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
 .cover-letter {
   font-family: var(--display);
   font-size: 6rem;

@@ -214,7 +214,7 @@ func advanceDefence(st *state, playerID, raw string) (game.State, []game.Effect,
 	if _, done := st.tie.words[playerID]; done {
 		return st, nil, game.Reject(codeAlreadyDone, "%s has already defended themselves", playerID)
 	}
-	word := cleanText(raw)
+	word := game.CleanText(raw)
 	if err := checkWord(word); err != nil {
 		return st, nil, err
 	}

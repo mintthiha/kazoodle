@@ -7,6 +7,7 @@ import {
   friendprintDefaultOptions,
   friendprintRules,
 } from "./friendprint";
+import { EncoreGame, EncoreLobbySetup, EncoreScreen, encoreDefaultOptions, encoreRules } from "./encore";
 import { ImposterGame, ImposterLobbySetup, IMPOSTER_RULES, LocalImposter, imposterDefaultOptions } from "./imposter";
 import { FibblashGame, FibblashLobbySetup, FibblashScreen, fibblashDefaultOptions, fibblashRules } from "./fibblash";
 import { MeltdownGame, MeltdownLobbySetup, MeltdownScreen, meltdownDefaultOptions, meltdownRules } from "./meltdown";
@@ -187,6 +188,23 @@ export const GAMES: GameListing[] = [
     lengthKey: "game.friendprint.length",
     minPlayers: 3,
     cover: "#ff7a59",
+  },
+  {
+    id: "encore",
+    online: {
+      view: EncoreGame,
+      screen: EncoreScreen,
+      Setup: EncoreLobbySetup,
+      defaultOptions: encoreDefaultOptions,
+      rules: encoreRules,
+      startKey: "lobby.startEncore",
+      maxPlayers: 12,
+    },
+    nameKey: "game.encore.name",
+    hookKey: "game.encore.hook",
+    lengthKey: "game.encore.length",
+    minPlayers: 3,
+    cover: "#c9a0ff",
   },
 ];
 
