@@ -6,6 +6,7 @@ import type { GameListing, OnlineGame } from "../../games/registry";
 import type { RoomState } from "../../net/connection";
 import { Avatar } from "../../players/Avatar";
 import { makeHueFor } from "../../players/hues";
+import { JoinQr } from "../JoinQr";
 import { RulesCard } from "../RulesCard";
 import { TwoTapButton } from "../TwoTapButton";
 
@@ -46,7 +47,7 @@ export function ScreenLobby({ room, gameId, game, listing, lastError, onStart, o
 
   // The address a phone types. The host part only, plus the game's page: a
   // phone on the same network reaches the same server the screen did.
-  const joinUrl = `${window.location.host}/${gameId}`;
+  const joinHost = window.location.host;
 
   function pick(next: string) {
     setOpts(next);
@@ -64,9 +65,26 @@ export function ScreenLobby({ room, gameId, game, listing, lastError, onStart, o
 
       <div className="big-grid">
         <section className="big-join">
-          <p className="big-join-line">{t("screen.joinAt")}</p>
-          <p className="big-url">{joinUrl}</p>
-          <p className="big-join-line">{t("screen.enterCode")}</p>
+          {/* The QR code sits beside the typed route rather than under the
+              code, so all of it fits a TV without scrolling. Shown whoever
+              holds the host role: the screen is what the room looks at
+              either way. */}
+          <div className="big-join-row">
+            <figure className="big-qr-wrap">
+              <JoinQr className="big-qr" gameId={gameId} code={room.code} />
+              <figcaption className="big-join-line">{t("lobby.scanToJoin")}</figcaption>
+            </figure>
+            <div className="big-join-text">
+              <p className="big-join-line">{t("screen.joinAt")}</p>
+              {/* <wbr> lets a long address break after the host rather than
+                  mid-word. */}
+              <p className="big-url">
+                {joinHost}
+                <wbr />/{gameId}
+              </p>
+              <p className="big-join-line">{t("screen.enterCode")}</p>
+            </div>
+          </div>
           <p className="big-code" aria-label={t("lobby.roomCode")}>
             {room.code}
           </p>

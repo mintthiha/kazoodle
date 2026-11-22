@@ -85,6 +85,25 @@
   display: none;
 }
 
+/* The host's QR code, under the code it carries. Big enough to scan from
+   arm's length across a table; the white tile is part of the code. */
+.room-qr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.room-qr .join-qr {
+  width: 9.5rem;
+}
+
+.room-qr-caption {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .roster-seat {
   background: transparent;
   outline: 1px dashed var(--raised);

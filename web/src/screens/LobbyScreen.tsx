@@ -5,6 +5,7 @@ import { errorKey } from "../errorKey";
 import { Avatar } from "../players/Avatar";
 import { makeHueFor } from "../players/hues";
 import { ChatPanel } from "./ChatPanel";
+import { JoinQr } from "./JoinQr";
 import { RulesCard } from "./RulesCard";
 import { TwoTapButton } from "./TwoTapButton";
 import type { RoomState } from "../net/connection";
@@ -144,6 +145,14 @@ export function LobbyScreen({
             <p className="copy-status" aria-live="polite">
               {copy.state === "failed" && t("lobby.copyFailed")}
             </p>
+            {/* The host is the one holding a phone up for others to scan.
+                Scanning opens the join screen with this code filled in. */}
+            {isHost && (
+              <div className="room-qr">
+                <JoinQr gameId={gameId} code={room.code} />
+                <span className="room-qr-caption">{t("lobby.scanToJoin")}</span>
+              </div>
+            )}
           </section>
 
           <section>

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { truthFor } from "./support/fibblashBank";
 import { dropConnection, newPlayer, restoreConnection, type Player } from "./support/table";
 
 // Fibblash against the real server: a main screen hosting, phones playing. The
@@ -157,6 +158,53 @@ test("a whole match on a main screen and three phones", async ({ browser }) => {
   await button(tv.page, "Back to the lobby").click();
   await expect(tv.page.locator(".big-code")).toBeVisible();
   for (const p of phones) await expect(p.page.locator(".room-code-value")).toBeVisible();
+});
+
+test("a lie that is secretly the truth can be rewritten and locked in", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { tv, phones } = await table(browser, ["Ana", "Ben", "Cleo"]);
+  const [ana] = phones;
+  await button(tv.page, "Start Fibblash").click();
+  const tvMain = tv.page.locator("main.fb-tv");
+  await expect(tvMain).toBeVisible();
+
+  // Play on until a question with a truth (REAL = 1, HYBRID = 3) asks for answers.
+  for (let step = 0; ; step++) {
+    const stage = await tvMain.getAttribute("data-stage");
+    const kind = await tvMain.getAttribute("data-kind");
+    const clock = (await tvMain.getAttribute("data-clock")) ?? "";
+    if (stage === "final" || step > 200) throw new Error("no question with a truth came up");
+    if (stage === "answer" && (kind === "1" || kind === "3")) break;
+
+    if (stage === "answer") {
+      await answerAll(phones, step);
+      await expect(tvMain).not.toHaveAttribute("data-clock", clock, { timeout: 10_000 });
+    } else if (stage === "vote") {
+      await voteAll(phones);
+      await expect(tvMain).not.toHaveAttribute("data-clock", clock, { timeout: 25_000 });
+    } else {
+      await hostNext(tv);
+      await expect(tvMain).not.toHaveAttribute("data-clock", clock);
+    }
+  }
+
+  await expect(stageOf(ana)).toHaveAttribute("data-stage", "answer");
+  const truth = truthFor(await ana.page.locator(".fb-prompt").innerText());
+  const box = ana.page.getByRole("textbox", { name: "Your lie" });
+  const lock = button(ana.page, "Lock it in");
+
+  await box.fill(truth);
+  await lock.click();
+  await expect(ana.page.getByText("That’s the real answer! Write a lie instead.")).toBeVisible();
+
+  // The bug this guards: the first edit after that warning cleared it, and the
+  // button went back to "sending" and stayed greyed out for the whole phase.
+  await box.fill("definitely a lie");
+  await expect(ana.page.getByText("That’s the real answer!")).toHaveCount(0);
+  await expect(lock).toBeEnabled();
+  await lock.click();
+  await expect(ana.page.getByText("Locked in")).toBeVisible();
+  await expect(ana.page.locator(".fb-locked-text")).toHaveText("definitely a lie");
 });
 
 test("the screen's host can remove a player", async ({ browser }) => {

@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useConnection } from "../net/useConnection";
+import { codeFromSearch } from "../nav/joinLink";
 import { useT } from "../i18n";
 import { GAMES, onlineGames } from "../games/registry";
 import { BackNav } from "./BackNav";
@@ -23,6 +24,10 @@ interface Props {
 export function GameSession({ gameId, onExit }: Props) {
   const { snapshot, actions } = useConnection();
   const { locale, t } = useT();
+  // Read once, when the session opens: a scanned QR code lands here as
+  // /<game>?code=ABCD. Kept for the session, so leaving a room returns to a
+  // join screen still holding that code.
+  const [linkCode] = useState(() => codeFromSearch(window.location.search));
 
   // Leaving this screen while still in a room — browser Back, mostly — has to
   // tell the server, or that player stays on the roster as a phantom nobody
@@ -75,6 +80,7 @@ export function GameSession({ gameId, onExit }: Props) {
     content = (
       <JoinScreen
         snapshot={snapshot}
+        initialCode={linkCode}
         onCreate={(name) => actions.createRoom(name, locale)}
         onJoin={(code, name) => actions.joinRoom(code, name, locale)}
       />

@@ -82,6 +82,15 @@ export function EncoreGame(props: GameViewProps) {
 
   if (!view) return null;
 
+  // Editing after a refusal hands the form back for good. Clearing the error
+  // alone is not enough: sentFor still matches this step, so with the error
+  // gone `sending` turns true again and the button stays disabled until the
+  // phase ends. Guarded, so editing during an ordinary send can't re-arm it.
+  function clearRefusal() {
+    if (serverError) setSentFor("");
+    actions.clearError();
+  }
+
   const playing = isPlaying(view, selfId);
   const watching = <p className="status">{t("eh.watching")}</p>;
   const pending = (key: Parameters<typeof t>[0]) => <Seats view={view} people={people} pending={t(key)} />;
@@ -104,7 +113,7 @@ export function EncoreGame(props: GameViewProps) {
                 sending={sending}
                 serverError={serverError}
                 onSave={(tag, lookId) => submit(encodeSetProfile(tag, lookId))}
-                onEdit={actions.clearError}
+                onEdit={clearRefusal}
               />
             </>
           )}
@@ -164,7 +173,7 @@ export function EncoreGame(props: GameViewProps) {
               sending={sending}
               serverError={serverError}
               onSubmit={(text) => submit(encodeSubmitAnswer(text))}
-              onEdit={actions.clearError}
+              onEdit={clearRefusal}
             />
           </>
         );
@@ -314,7 +323,7 @@ export function EncoreGame(props: GameViewProps) {
               sending={sending}
               serverError={serverError}
               onSubmit={(text) => submit(encodeSubmitGoodbye(text))}
-              onEdit={actions.clearError}
+              onEdit={clearRefusal}
             />
           </>
         );

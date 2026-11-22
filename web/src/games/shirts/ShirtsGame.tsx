@@ -52,6 +52,15 @@ export function ShirtsGame(props: GameViewProps) {
     send(payload);
   }
 
+  // Editing after a refusal hands the control back for good. Clearing the
+  // error alone is not enough: sentFor still matches this step, so with the
+  // error gone `sending` turns true again and the button stays disabled until
+  // the phase ends. Guarded, so editing during an ordinary send can't re-arm it.
+  function clearRefusal() {
+    if (serverError) setSentFor("");
+    actions.clearError();
+  }
+
   const waiting = (
     <>
       <p className="ss-lead">{t("ss.waitOthers")}</p>
@@ -87,7 +96,7 @@ export function ShirtsGame(props: GameViewProps) {
           serverError={serverError}
           onAdd={(i, text) => submit(encodeSubmitSlogan(i, text))}
           onDone={() => submit(encodeFinishSlogans())}
-          onEdit={actions.clearError}
+          onEdit={clearRefusal}
         />
       ) : (
         <p className="status">{t("ss.watching")}</p>

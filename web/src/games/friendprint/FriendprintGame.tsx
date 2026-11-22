@@ -63,6 +63,15 @@ export function FriendprintGame(props: GameViewProps) {
 
   if (!view) return null;
 
+  // Editing after a refusal hands the form back for good. Clearing the error
+  // alone is not enough: sentFor still matches this step, so with the error
+  // gone `sending` turns true again and the button stays disabled until the
+  // phase ends. Guarded, so editing during an ordinary send can't re-arm it.
+  function clearRefusal() {
+    if (serverError) setSentFor("");
+    actions.clearError();
+  }
+
   const playing = isPlaying(view, selfId);
   const watching = <p className="status">{t("fp.watching")}</p>;
 
@@ -193,7 +202,7 @@ export function FriendprintGame(props: GameViewProps) {
                 sending={sending}
                 serverError={serverError}
                 onSubmit={(word) => submit(encodeSubmitDefence(word))}
-                onEdit={actions.clearError}
+                onEdit={clearRefusal}
               />
             </>
           )}

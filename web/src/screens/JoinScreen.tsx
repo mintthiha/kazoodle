@@ -5,6 +5,9 @@ import type { Snapshot } from "../net/connection";
 
 interface Props {
   snapshot: Snapshot;
+  /** A code that arrived in the link (a scanned QR code), or "". It only
+   * fills the field: the player still picks a name and presses Join. */
+  initialCode?: string;
   onCreate: (displayName: string) => void;
   onJoin: (code: string, displayName: string) => void;
 }
@@ -13,10 +16,12 @@ interface Props {
 // by code. Leaving the name empty is a normal way in — the server names the
 // player "Guest 2" and the round plays the same. Nothing here enforces a name,
 // so the only thing standing between someone and a game is the room code.
-export function JoinScreen({ snapshot, onCreate, onJoin }: Props) {
+export function JoinScreen({ snapshot, initialCode = "", onCreate, onJoin }: Props) {
   const { t } = useT();
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
+  // A filled-in code also makes Join the primary button (see `joining`), so
+  // someone arriving from a QR code sees the one button they want.
+  const [code, setCode] = useState(initialCode);
   const [hint, setHint] = useState<string | null>(null);
 
   const trimmedName = name.trim();

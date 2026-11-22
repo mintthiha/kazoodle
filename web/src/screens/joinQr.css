@@ -1,0 +1,9 @@
+/* The QR code itself. The SVG scales to whatever width its container gives
+   it; the white background drawn inside the SVG is the scanner's margin. */
+.join-qr {
+  display: block;
+  flex: none;
+  width: 10rem;
+  height: auto;
+  border-radius: 10px;
+}

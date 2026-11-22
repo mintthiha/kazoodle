@@ -55,6 +55,15 @@ export function FibblashGame(props: GameViewProps) {
     send(payload);
   }
 
+  // Editing after a refusal hands the form back for good. Clearing the error
+  // alone is not enough: sentFor still matches this clock, so with the error
+  // gone `sending` turns true again and the button stays disabled until the
+  // phase ends. Guarded, so typing during an ordinary send can't re-arm it.
+  function clearRefusal() {
+    if (serverError) setSentFor("");
+    actions.clearError();
+  }
+
   let body: ReactNode;
   switch (view.stage) {
     case "intro":
@@ -83,7 +92,7 @@ export function FibblashGame(props: GameViewProps) {
               sending={sending}
               serverError={serverError}
               onSubmit={(text) => submit(encodeSubmitAnswer(text))}
-              onEdit={actions.clearError}
+              onEdit={clearRefusal}
             />
           ) : (
             <section className="fb-locked">
