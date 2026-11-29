@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/mintthiha/party-games/server/internal/game"
 	"github.com/mintthiha/party-games/server/internal/games/encore/pb"
@@ -15,7 +16,7 @@ func TestTableSize(t *testing.T) {
 	tests := []struct {
 		n       int
 		wantErr bool
-	}{{2, true}, {3, false}, {12, false}, {13, true}}
+	}{{3, true}, {4, false}, {9, false}, {10, true}}
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%d players", tt.n), func(t *testing.T) {
 			_, _, err := newTestGame().Init(players(tt.n), nil)
@@ -68,7 +69,9 @@ func TestCasting(t *testing.T) {
 		t.Fatalf("cast reveal: %s, %v", st.phase, cr)
 	}
 	for _, c := range cr.GetContestants() {
-		if c.GetNameFormat() != "{name}" || c.GetTag() == "" || c.GetLook() == "" || c.GetVersion() != 1 {
+		// Everyone starts under the name they joined with.
+		if c.GetName() != st.names[c.GetPlayerId()] || c.GetName() == "" || c.GetTag() == "" || c.GetLook() == "" ||
+			c.GetVersion() != 1 || len(c.GetPreviousNames()) != 0 {
 			t.Errorf("contestant %v", c)
 		}
 		if c.GetPlayerId() != "p1" && !slices.Contains(st.tagOffers, c.GetTag()) {
@@ -92,7 +95,7 @@ func TestTheWritingClockFollowsThePace(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.options, func(t *testing.T) {
-			g, st, _ := start(t, 3, tt.options)
+			g, st, _ := start(t, 4, tt.options)
 			st = autoplay(t, g, st, phaseWrite, &recorder{})
 			if got := st.shown(); got != tt.want {
 				t.Errorf("premiere writing clock = %v, want %v", got, tt.want)
@@ -104,12 +107,29 @@ func TestTheWritingClockFollowsThePace(t *testing.T) {
 // TestAWholeSeason plays every round at several table sizes and checks the
 // promises the brief makes about a season as a whole.
 func TestAWholeSeason(t *testing.T) {
-	for _, n := range []int{3, 4, 5, 9, 12} {
+	for _, n := range []int{4, 5, 9} {
 		t.Run(fmt.Sprintf("%d players", n), func(t *testing.T) {
 			g, st, effects := start(t, n, "")
 			rec := &recorder{}
 			rec.add(effects)
 			st = autoplay(t, g, st, phaseFinal, rec)
+
+			// Every recast name is new: no two contestants ever share one, and
+			// nobody gets a name back they had before.
+			seen := make(map[string]string) // lower-cased name → player
+			for _, id := range st.roster {
+				c := st.cast[id]
+				for _, name := range append(slices.Clone(c.previous), c.name) {
+					key := strings.ToLower(name)
+					if owner, ok := seen[key]; ok && owner != id {
+						t.Errorf("%s and %s both went by %q", owner, id, name)
+					}
+					seen[key] = id
+				}
+				if len(c.previous) != st.recasts[id] {
+					t.Errorf("%s was recast %d times with %d earlier names", id, st.recasts[id], len(c.previous))
+				}
+			}
 
 			// Five rounds, five eliminations, nobody actually gone.
 			recasts := 0
@@ -120,7 +140,7 @@ func TestAWholeSeason(t *testing.T) {
 				t.Errorf("%d recasts and %d players at the end", recasts, len(st.present))
 			}
 
-			intros, reentries := 0, 0
+			intros, reentries, finales := 0, 0, 0
 			last := make(map[string]int32) // the last score each phone was told
 			for _, e := range rec.effects {
 				s, ok := e.(game.Send)
@@ -134,11 +154,13 @@ func TestAWholeSeason(t *testing.T) {
 					switch m.GetBody().(type) {
 					case *pb.EncoreServerMessage_YourScore, *pb.EncoreServerMessage_YourAdvantage,
 						*pb.EncoreServerMessage_YourEntry, *pb.EncoreServerMessage_YourVote,
-						*pb.EncoreServerMessage_YourEliminationVote, *pb.EncoreServerMessage_YourAnswer:
+						*pb.EncoreServerMessage_YourEliminationVote, *pb.EncoreServerMessage_YourAnswer,
+						*pb.EncoreServerMessage_YourFinaleVote:
 						t.Fatalf("a private message was broadcast: %v", m)
 					}
 					intros += btoi(m.GetRoundIntro() != nil)
 					reentries += btoi(m.GetReentry() != nil)
+					finales += btoi(m.GetFinaleVotePhase() != nil)
 					continue
 				}
 				if len(s.To) != 1 {
@@ -151,13 +173,21 @@ func TestAWholeSeason(t *testing.T) {
 					last[s.To[0]] = ys.GetScore()
 				}
 			}
-			if intros != len(season) || reentries != len(season) {
-				t.Errorf("%d intros and %d re-entries", intros, reentries)
+			if intros != len(season) || reentries != len(season) || finales != 1 {
+				t.Errorf("%d intros, %d re-entries and %d finale votes", intros, reentries, finales)
 			}
 
 			fr := sent(enter(st), "")[0].GetFinalResult()
 			if len(fr.GetStandings()) != n || len(fr.GetWinnerIds()) == 0 || len(fr.GetContestants()) != n || fr.GetEndedEarly() {
 				t.Fatalf("final result %v", fr)
+			}
+			// Everyone voted in the finale, so the tallies add up to n.
+			votes := 0
+			for _, tl := range fr.GetFinaleVotes() {
+				votes += int(tl.GetVotes())
+			}
+			if votes != n {
+				t.Errorf("%d finale votes counted, want %d", votes, n)
 			}
 			for _, row := range fr.GetStandings() {
 				// What each phone was last told is exactly its final score.
@@ -165,8 +195,8 @@ func TestAWholeSeason(t *testing.T) {
 					t.Errorf("%s was last told %d, final says %d", row.GetPlayerId(), last[row.GetPlayerId()], row.GetScore())
 				}
 			}
-			// The finale is not the last word: the final result arrives only
-			// after the fifth re-entry.
+			// The last round is not the last word: the final result arrives
+			// only after the fifth re-entry and the finale vote.
 			if st.round != len(season)-1 {
 				t.Errorf("ended in round %d", st.round+1)
 			}
@@ -198,7 +228,7 @@ func TestTheRoundsComeInOrder(t *testing.T) {
 	}
 	want := []pb.RoundKind{
 		pb.RoundKind_ROUND_KIND_PREMIERE, pb.RoundKind_ROUND_KIND_CONNECTIONS, pb.RoundKind_ROUND_KIND_ANONYMOUS,
-		pb.RoundKind_ROUND_KIND_OPEN, pb.RoundKind_ROUND_KIND_FINALE,
+		pb.RoundKind_ROUND_KIND_ACCUSATION, pb.RoundKind_ROUND_KIND_FINALE,
 	}
 	if !slices.Equal(kinds, want) {
 		t.Errorf("rounds = %v", kinds)
@@ -206,7 +236,7 @@ func TestTheRoundsComeInOrder(t *testing.T) {
 }
 
 func TestTheConnectionsRoundPairsEveryone(t *testing.T) {
-	for _, n := range []int{3, 4, 5, 12} {
+	for _, n := range []int{4, 5, 9} {
 		t.Run(fmt.Sprintf("%d players", n), func(t *testing.T) {
 			g, st, _ := start(t, n, "")
 			rec := &recorder{}
@@ -283,21 +313,22 @@ func TestTheAnonymousRoundHidesAuthorsUntilTheVoteCloses(t *testing.T) {
 }
 
 func TestChallengeVoting(t *testing.T) {
-	g, st := begin(t, 3)
+	g, st := begin(t, 4)
 	st, _ = expire(t, g, st) // → write
 	refused(t, g, st, "p1", answerMsg(" \n "), codeAnswerEmpty)
 	refused(t, g, st, "p1", answerMsg(strings.Repeat("a", season[0].maxLength+1)), codeAnswerTooLong)
 	st, _ = act(t, g, st, "p1", answerMsg("first try"))
-	st, effects := act(t, g, st, "p1", answerMsg("second try"))
-	if got := sent(effects, "p1")[0].GetYourAnswer().GetText(); got != "second try" {
-		t.Errorf("YourAnswer = %q", got)
+	// A target outside the accusation round is ignored, not refused.
+	st, effects := act(t, g, st, "p1", accuseMsg("second try", "p2"))
+	if ya := sent(effects, "p1")[0].GetYourAnswer(); ya.GetText() != "second try" || ya.GetTargetId() != "" {
+		t.Errorf("YourAnswer = %v", ya)
 	}
 	st, _ = act(t, g, st, "p2", answerMsg("p2's answer"))
-	// p3 never answers.
+	// p3 and p4 never answer.
 
 	st, effects = expire(t, g, st) // → answers
 	ap := sent(effects, "")[0].GetAnswersPhase()
-	if len(ap.GetAnswers()) != 3 || ap.GetAnswers()[2].GetText() != "" || ap.GetAnswers()[0].GetText() != "second try" {
+	if len(ap.GetAnswers()) != 4 || ap.GetAnswers()[2].GetText() != "" || ap.GetAnswers()[0].GetText() != "second try" {
 		t.Fatalf("answers %v", ap.GetAnswers())
 	}
 	if got := sent(effects, "p1")[0].GetYourEntry().GetAnswerId(); got != "a1" {
@@ -310,20 +341,25 @@ func TestChallengeVoting(t *testing.T) {
 	st, _ = act(t, g, st, "p1", voteMsg("a2"))
 	refused(t, g, st, "p1", voteMsg("a2"), codeAlreadyDone)
 	st, _ = act(t, g, st, "p2", voteMsg("a1"))
-	st, effects = act(t, g, st, "p3", voteMsg("a1"))
+	st, _ = act(t, g, st, "p3", voteMsg("a1"))
+	st, effects = act(t, g, st, "p4", voteMsg("a1"))
 	if tm, _ := clock(effects); tm == nil || tm.After != defaultTimings.settle {
 		t.Errorf("all voted: clock = %v", tm)
 	}
 
 	st, effects = expire(t, g, st) // → result
 	cr := sent(effects, "")[0].GetChallengeResult()
-	if !slices.Equal(cr.GetWinnerIds(), []string{"p1"}) || cr.GetAdvantage() != pb.Advantage_ADVANTAGE_IMMUNITY {
+	if !slices.Equal(cr.GetWinnerIds(), []string{"p1"}) || cr.GetAdvantage() != pb.Advantage_ADVANTAGE_IMMUNITY ||
+		!slices.Equal(cr.GetBonusIds(), []string{"p1"}) {
 		t.Errorf("result %v", cr)
 	}
-	if ys := sent(effects, "p1"); first(ys, func(m *pb.EncoreServerMessage) bool { return m.GetYourScore() != nil }).GetYourScore().GetDelta() != 2 {
-		t.Errorf("p1 got %v", ys)
+	// p1 hears about the three votes, then the winner's bonus.
+	news := scoreNewsFor(effects, "p1")
+	if len(news) != 2 || news[0].GetDelta() != 3 || news[1].GetDelta() != int32(scoring.winnerBonus) ||
+		news[1].GetReason() != pb.ScoreReason_SCORE_REASON_WINNER {
+		t.Errorf("p1 was told %v", news)
 	}
-	if st.scores["p1"] != 7 || st.scores["p2"] != 6 || st.scores["p3"] != 5 {
+	if st.scores["p1"] != 5+3+2 || st.scores["p2"] != 6 || st.scores["p3"] != 5 {
 		t.Errorf("scores %v", st.scores)
 	}
 	if ya := first(sent(effects, "p1"), func(m *pb.EncoreServerMessage) bool { return m.GetYourAdvantage() != nil }); ya == nil {
@@ -333,7 +369,7 @@ func TestChallengeVoting(t *testing.T) {
 
 // TestATiedChallengeIsDrawn: a tie for the top answer is settled by the
 // show, so exactly one player holds the round's advantage. Both still keep
-// the points their votes earned.
+// the points their votes earned, and both get the winner's bonus.
 func TestATiedChallengeIsDrawn(t *testing.T) {
 	g, st := begin(t, 4)
 	st, effects := playChallenge(t, g, st, allWrite(st), map[string]string{"p1": "p2", "p2": "p1", "p3": "p1", "p4": "p2"})
@@ -344,7 +380,10 @@ func TestATiedChallengeIsDrawn(t *testing.T) {
 	if w := cr.GetWinnerIds()[0]; w != "p1" && w != "p2" {
 		t.Errorf("drew %s, who was not tied", w)
 	}
-	if st.scores["p1"] != 7 || st.scores["p2"] != 7 {
+	if !slices.Equal(cr.GetBonusIds(), []string{"p1", "p2"}) {
+		t.Errorf("bonus went to %v", cr.GetBonusIds())
+	}
+	if st.scores["p1"] != 5+2+2 || st.scores["p2"] != 5+2+2 {
 		t.Errorf("scores %v", st.scores)
 	}
 	if a := first(sent(effects, cr.GetWinnerIds()[0]), func(m *pb.EncoreServerMessage) bool { return m.GetYourAdvantage() != nil }); a == nil {
@@ -362,18 +401,20 @@ func TestAClearWinnerIsNotDrawn(t *testing.T) {
 
 func TestTooFewAnswersSkipTheVote(t *testing.T) {
 	t.Run("one answer wins by default", func(t *testing.T) {
-		g, st := begin(t, 3)
+		g, st := begin(t, 4)
 		st, effects := playChallenge(t, g, st, map[string]string{"p2": "alone"}, nil)
 		cr := sent(effects, "")[0].GetChallengeResult()
 		if st.phase != phaseResult || !cr.GetVoteSkipped() || !slices.Equal(cr.GetWinnerIds(), []string{"p2"}) {
 			t.Errorf("result %v", cr)
 		}
-		if st.scores["p2"] != scoring.start {
+		// Nobody judged it, so no votes and no winner's bonus: the spec's
+		// "skip voting and award no vote points".
+		if st.scores["p2"] != scoring.start || len(cr.GetBonusIds()) != 0 {
 			t.Errorf("a vote nobody cast paid %d", st.scores["p2"]-scoring.start)
 		}
 	})
 	t.Run("no answers, no winner", func(t *testing.T) {
-		g, st := begin(t, 3)
+		g, st := begin(t, 4)
 		st, effects := playChallenge(t, g, st, nil, nil)
 		cr := sent(effects, "")[0].GetChallengeResult()
 		if !cr.GetVoteSkipped() || len(cr.GetWinnerIds()) != 0 || cr.GetAdvantage() != pb.Advantage_ADVANTAGE_UNSPECIFIED {
@@ -385,9 +426,9 @@ func TestTooFewAnswersSkipTheVote(t *testing.T) {
 		}
 	})
 	t.Run("no votes, no winner", func(t *testing.T) {
-		g, st := begin(t, 3)
+		g, st := begin(t, 4)
 		st, effects := playChallenge(t, g, st, allWrite(st), nil)
-		if cr := sent(effects, "")[0].GetChallengeResult(); cr.GetVoteSkipped() || len(cr.GetWinnerIds()) != 0 {
+		if cr := sent(effects, "")[0].GetChallengeResult(); cr.GetVoteSkipped() || len(cr.GetWinnerIds()) != 0 || len(cr.GetBonusIds()) != 0 {
 			t.Errorf("result %v", cr)
 		}
 	})
@@ -414,8 +455,9 @@ func TestImmunity(t *testing.T) {
 	if er.GetTallies()[0].GetPlayerId() != "p1" || er.GetTallies()[0].GetVotes() != 3 {
 		t.Errorf("tallies %v", er.GetTallies())
 	}
-	// p1 voted for the contestant who went: a point. p2 lost two.
-	if st.scores["p1"] != 5+3+1 || st.scores["p2"] != 5+1-2 {
+	// p1 won (three votes and the bonus) and voted for the contestant who
+	// went: a point. p2 lost two.
+	if st.scores["p1"] != 5+3+2+1 || st.scores["p2"] != 5+1-2 {
 		t.Errorf("scores %v", st.scores)
 	}
 }
@@ -462,7 +504,7 @@ func TestATiedEliminationGoesToARunoff(t *testing.T) {
 }
 
 func TestAnEliminationNobodyVotesInIsDrawn(t *testing.T) {
-	g, st := begin(t, 3)
+	g, st := begin(t, 4)
 	st, _ = playChallenge(t, g, st, nil, nil)
 	st, _ = toElimVote(t, g, st)
 	st, effects := expire(t, g, st)
@@ -477,9 +519,12 @@ func TestAnEliminationNobodyVotesInIsDrawn(t *testing.T) {
 // been immune, which protects nobody; now one is drawn and the vote means
 // something.
 func TestAThreeWayTieStillProtectsOnlyOne(t *testing.T) {
-	g, st := begin(t, 3)
-	st, _ = playChallenge(t, g, st, allWrite(st), map[string]string{"p1": "p2", "p2": "p3", "p3": "p1"})
-	st, effects := toElimVote(t, g, st)
+	g, st := begin(t, 4)
+	st, effects := playChallenge(t, g, st, allWrite(st), map[string]string{"p1": "p2", "p2": "p3", "p3": "p1"})
+	if cr := sent(effects, "")[0].GetChallengeResult(); len(cr.GetBonusIds()) != 3 {
+		t.Errorf("the bonus went to %v, want all three tied", cr.GetBonusIds())
+	}
+	st, effects = toElimVote(t, g, st)
 	ev := sent(effects, "")[0].GetEliminationVotePhase()
 	if len(ev.GetPlays()) != 1 || len(ev.GetProtectedIds()) != 1 {
 		t.Fatalf("vote opened with %v", ev)
@@ -507,7 +552,8 @@ func withAdvantage(t *testing.T, a pb.Advantage) (*Game, *state) {
 }
 
 func TestAimedAdvantages(t *testing.T) {
-	// After round one p1 has 8 (three votes), p2 6, p3 and p4 5.
+	// After round one p1 has 10 (three votes and the winner's bonus), p2 6,
+	// p3 and p4 5.
 	tests := []struct {
 		name      string
 		adv       pb.Advantage
@@ -534,14 +580,21 @@ func TestAimedAdvantages(t *testing.T) {
 			target: "p3", badTarget: "p1",
 			votes:     map[string]string{"p1": "p4", "p2": "p4", "p3": "p4", "p4": "p1"},
 			wantOut:   "p4",
-			wantScore: map[string]int{"p1": 5, "p3": 8},
+			wantScore: map[string]int{"p1": 5, "p3": 10},
 		},
 		{
 			name: "bonus points, on yourself", adv: pb.Advantage_ADVANTAGE_BONUS,
 			target: "p1", badTarget: "nobody",
 			votes:     map[string]string{"p1": "p4", "p2": "p4", "p3": "p4", "p4": "p1"},
 			wantOut:   "p4",
-			wantScore: map[string]int{"p1": 10},
+			wantScore: map[string]int{"p1": 12},
+		},
+		{
+			// Two votes each for p3 and p4, but p4 starts with one more.
+			name: "nomination tips a tie", adv: pb.Advantage_ADVANTAGE_NOMINATION,
+			target: "p4", badTarget: "p1",
+			votes:   map[string]string{"p1": "p4", "p2": "p3", "p3": "p4", "p4": "p3"},
+			wantOut: "p4",
 		},
 		{
 			name: "vote block", adv: pb.Advantage_ADVANTAGE_VOTE_BLOCK,
@@ -611,10 +664,10 @@ func TestAnUnusedAdvantageIsLost(t *testing.T) {
 // TestTheRecast follows one elimination through the goodbye to the new
 // identity: same player, new everything else.
 func TestTheRecast(t *testing.T) {
-	g, st := begin(t, 3)
+	g, st := begin(t, 4)
 	st, _ = playChallenge(t, g, st, nil, nil)
 	st, _ = toElimVote(t, g, st)
-	st, _ = elimVotes(t, g, st, map[string]string{"p1": "p3", "p2": "p3", "p3": "p1"})
+	st, _ = elimVotes(t, g, st, map[string]string{"p1": "p3", "p2": "p3", "p3": "p1", "p4": "p3"})
 	if st.eliminated != "p3" || st.scores["p3"] != scoring.start-scoring.recastPenalty {
 		t.Fatalf("eliminated %q with %d", st.eliminated, st.scores["p3"])
 	}
@@ -639,29 +692,57 @@ func TestTheRecast(t *testing.T) {
 		t.Fatalf("re-entry %v", re)
 	}
 	after := st.cast["p3"]
-	if after.version != 2 || after.nameFormat == before.nameFormat || after.tag == before.tag || after.lookID == before.lookID {
+	if after.version != 2 || after.name == before.name || after.tag == before.tag || after.lookID == before.lookID {
 		t.Errorf("recast from %+v to %+v", before, after)
 	}
-	if !strings.Contains(after.nameFormat, "{name}") || re.GetAfter().GetNameFormat() != after.nameFormat {
-		t.Errorf("new name %q", after.nameFormat)
+	// "Ana" with one vowel changed: same length, one letter different, and
+	// that letter a vowel in both names.
+	if !oneVowelOff(before.name, after.name) {
+		t.Errorf("%q became %q, not one vowel off", before.name, after.name)
+	}
+	if re.GetAfter().GetName() != after.name || !slices.Equal(re.GetAfter().GetPreviousNames(), []string{"Ana"}) ||
+		re.GetBefore().GetName() != "Ana" {
+		t.Errorf("re-entry says %v → %v", re.GetBefore(), re.GetAfter())
 	}
 	if !st.isPresent("p3") {
 		t.Error("the recast player left the season")
 	}
 
-	// And straight on into round two, with the same three players.
+	// And straight on into round two, with the same four players.
 	st, _ = expire(t, g, st)
-	if st.phase != phaseIntro || st.round != 1 || len(st.players) != 3 {
+	if st.phase != phaseIntro || st.round != 1 || len(st.players) != 4 {
 		t.Errorf("after the re-entry: %s round %d, %d players", st.phase, st.round+1, len(st.players))
 	}
 }
 
+// oneVowelOff reports whether b is a with exactly one vowel swapped for
+// another, case kept.
+func oneVowelOff(a, b string) bool {
+	ra, rb := []rune(a), []rune(b)
+	if len(ra) != len(rb) {
+		return false
+	}
+	diffs := 0
+	for i := range ra {
+		if ra[i] == rb[i] {
+			continue
+		}
+		diffs++
+		la, lb := unicode.ToLower(ra[i]), unicode.ToLower(rb[i])
+		if !strings.ContainsRune(vowels, la) || !strings.ContainsRune(vowels, lb) ||
+			unicode.IsUpper(ra[i]) != unicode.IsUpper(rb[i]) {
+			return false
+		}
+	}
+	return diffs == 1
+}
+
 func TestScoresNeverGoBelowZero(t *testing.T) {
-	g, st := begin(t, 3)
-	st.scores = map[string]int{"p1": 1, "p2": 5, "p3": 5}
+	g, st := begin(t, 4)
+	st.scores = map[string]int{"p1": 1, "p2": 5, "p3": 5, "p4": 5}
 	st, _ = playChallenge(t, g, st, nil, nil)
 	st, _ = toElimVote(t, g, st)
-	st, effects := elimVotes(t, g, st, map[string]string{"p2": "p1", "p3": "p1", "p1": "p2"})
+	st, effects := elimVotes(t, g, st, map[string]string{"p2": "p1", "p3": "p1", "p4": "p1", "p1": "p2"})
 	ys := first(sent(effects, "p1"), func(m *pb.EncoreServerMessage) bool { return m.GetYourScore() != nil }).GetYourScore()
 	if st.scores["p1"] != 0 || ys.GetScore() != 0 || ys.GetDelta() != -1 {
 		t.Errorf("p1 has %d, told %v", st.scores["p1"], ys)
@@ -669,7 +750,7 @@ func TestScoresNeverGoBelowZero(t *testing.T) {
 }
 
 func TestAStaleClockIsIgnored(t *testing.T) {
-	g, st := begin(t, 3)
+	g, st := begin(t, 4)
 	next, effects, err := g.Advance(st, game.Event{Timer: &game.TimerFired{Tag: "r0:casting:false"}})
 	if err != nil || next != game.State(st) {
 		t.Fatalf("a stale clock moved the season: %v", err)
@@ -680,7 +761,7 @@ func TestAStaleClockIsIgnored(t *testing.T) {
 }
 
 func TestHostControls(t *testing.T) {
-	g, st := begin(t, 3)
+	g, st := begin(t, 4)
 	refused(t, g, st, "p1", nextMsg, codeNotHost)
 	refused(t, g, st, "p1", finishMsg, codeNotHost)
 	_, _, err := g.Advance(st, game.Event{PlayerID: "screen", FromHost: true, Data: encode(t, finishMsg)})
@@ -694,7 +775,7 @@ func TestHostControls(t *testing.T) {
 	}
 	st, effects := host(t, g, st, endMsg)
 	fr := sent(effects, "")[0].GetFinalResult()
-	if st.phase != phaseFinal || !fr.GetEndedEarly() || len(fr.GetStandings()) != 3 {
+	if st.phase != phaseFinal || !fr.GetEndedEarly() || len(fr.GetStandings()) != 4 || len(fr.GetFinaleVotes()) != 0 {
 		t.Fatalf("End: %s %v", st.phase, fr)
 	}
 	if _, _, err := g.Advance(st, game.Event{PlayerID: "screen", FromHost: true, Data: encode(t, nextMsg)}); rejectCode(err) != codeMatchOver {
@@ -723,7 +804,7 @@ func TestAdvanceLeavesTheOldStateAlone(t *testing.T) {
 }
 
 func TestBadPayloadsAreErrorsNotRejections(t *testing.T) {
-	g, st := begin(t, 3)
+	g, st := begin(t, 4)
 	_, _, err := g.Advance(st, game.Event{PlayerID: "p1", Data: []byte("{not json")})
 	if err == nil || rejectCode(err) != "<other>" {
 		t.Errorf("garbage: %v", err)

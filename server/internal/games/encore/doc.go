@@ -2,8 +2,12 @@
 // Over five rounds the house answers a writing challenge, votes for the best
 // answer, hands the winner an advantage, and then secretly votes someone out.
 // Nobody actually leaves: the contestant voted out says goodbye and walks
-// straight back in as somebody new, with the same score and the same phone.
-// Scores stay secret, each player seeing only their own, until the finale.
+// straight back in as somebody new — the same name with one vowel changed —
+// with the same score and the same phone. After the fifth round everyone
+// votes for who deserves to win, and only then are the scores, secret until
+// now, revealed. Round four is an accusation: each contestant picks someone
+// else to accuse. The rules follow the Comeback Club spec (2026-11-25),
+// which reworked the original Encore House brief.
 //
 // The package is pure game logic: it implements game.Game and game.Leaver and
 // never touches a socket or a goroutine. Time is the room's job: every phase

@@ -7,12 +7,19 @@ import "google.golang.org/protobuf/proto"
 // one call to the next.
 type State any
 
-// Player is what a game is told about a participant at Init: a stable id and
-// the locale to localize player-facing strings into. It is not room.Player —
-// the game package must not depend on the room package.
+// Player is what a game is told about a participant at Init: a stable id,
+// the locale to localize player-facing strings into, and the name they joined
+// with. It is not room.Player — the game package must not depend on the room
+// package.
+//
+// Name is for games that build on it (a nickname, a twisted version of it).
+// The room keeps names unique and does not change them mid-game, so a game
+// may rely on Name as it was at Init. Most games never read it: clients
+// already know every name from the room.
 type Player struct {
 	ID     string
 	Locale string
+	Name   string
 }
 
 // Event is one thing that happened, handed to the game by the room that owns

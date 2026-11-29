@@ -76,6 +76,9 @@ func endPhase(st *state) (*state, []game.Effect) {
 
 	case phaseReentry:
 		next.afterRound()
+
+	case phaseFinaleVote:
+		next.closeFinaleVote()
 	}
 	return next, enter(next)
 }
@@ -98,7 +101,7 @@ func (s *state) closeCasting() {
 				lookID: content.Looks[r.IntN(len(content.Looks))].ID,
 			}
 		}
-		s.cast[id] = contestant{nameFormat: firstNameFormat, tag: p.tag, lookID: p.lookID, version: 1}
+		s.cast[id] = contestant{name: s.names[id], tag: p.tag, lookID: p.lookID, version: 1}
 	}
 	s.phase = phaseCast
 }
@@ -111,14 +114,16 @@ func (s *state) startRound(i int) {
 	s.players = s.present
 
 	ch := season[i]
-	prompts := content.Prompts[ch.key]
-	s.prompt = prompts[s.rng(rngPrompt).IntN(len(prompts))].in(s.locale)
+	s.skips = 0
+	s.promptsUsed = nil
+	s.drawPrompt()
 	s.pairs, s.pairOrder = nil, nil
 	if ch.kind == pb.RoundKind_ROUND_KIND_CONNECTIONS {
 		s.pairs, s.pairOrder = pairUp(s.players, s.rng(rngPairs))
 	}
 
 	s.drafts = make(map[string]string)
+	s.targets = make(map[string]string)
 	s.answers = nil
 	s.voters = nil
 	s.votes = make(map[string]string)
@@ -126,16 +131,38 @@ func (s *state) startRound(i int) {
 	s.answerVotes = nil
 	s.winners = nil
 	s.winnerDrawn = false
+	s.bonus = nil
 	s.holders = make(map[string]string)
 	s.plays = nil
 	s.candidates, s.protected, s.blocked, s.elimVoters = nil, nil, nil, nil
-	s.cancels = nil
+	s.adjust, s.weights = nil, nil
 	s.runoff = false
 	s.elimVotes = make(map[string]string)
 	s.firstVotes, s.firstTally, s.runoffTally = nil, nil, nil
 	s.eliminated, s.drawn = "", false
 	s.goodbye, s.goodbyeSent = "", false
 	s.before, s.after = contestant{}, contestant{}
+}
+
+// drawPrompt deals the round a prompt it has not shown yet, and reports
+// whether there was one left. Each round kind has its own list, so no prompt
+// can come up twice in a season.
+func (s *state) drawPrompt() bool {
+	prompts := content.Prompts[season[s.round].key]
+	var fresh []int
+	for i := range prompts {
+		if !slices.Contains(s.promptsUsed, i) {
+			fresh = append(fresh, i)
+		}
+	}
+	if len(fresh) == 0 {
+		return false
+	}
+	i := fresh[s.rng(rngPrompt).IntN(len(fresh))]
+	// Concat makes a new slice: promptsUsed may be shared with an older state.
+	s.promptsUsed = slices.Concat(s.promptsUsed, []int{i})
+	s.prompt = prompts[i].in(s.locale)
+	return true
 }
 
 // closeWriting turns the drafts into the answers to show, in display order:
@@ -160,7 +187,12 @@ func (s *state) closeWriting() {
 		if text == "" && !s.isPresent(id) {
 			continue
 		}
-		s.answers = append(s.answers, answer{id: fmt.Sprintf("a%d", len(s.answers)+1), author: id, text: text})
+		s.answers = append(s.answers, answer{
+			id:     fmt.Sprintf("a%d", len(s.answers)+1),
+			author: id,
+			text:   text,
+			target: s.targets[id], // "" outside the accusation round
+		})
 	}
 
 	// Only someone with an answer to choose is asked to vote. A vote needs
@@ -175,9 +207,11 @@ func (s *state) closeWriting() {
 	s.phase = phaseAnswers
 }
 
-// closeVote counts the challenge vote, pays a point per vote, and hands the
-// round's advantage to the winner. A tie for the top is drawn by the show,
-// the same way a deadlocked elimination is.
+// closeVote counts the challenge vote, pays a point per vote, pays the
+// winner's bonus to every author of a top answer, and hands the round's
+// advantage to one of them. The bonus is shared on a tie, as the spec asks;
+// the advantage is not: a tie for it is drawn by the show, the same way a
+// deadlocked elimination is.
 //
 // Sharing the advantage among the tied was tried first and broke the game: a
 // small table often spreads its votes one each, and five-way Immunity
@@ -197,6 +231,10 @@ func (s *state) closeVote() {
 	switch {
 	case !s.voteSkipped:
 		s.winners = topAuthors(s.answers, s.answerVotes)
+		s.bonus = s.winners
+		for _, id := range s.bonus {
+			s.addScore(id, scoring.winnerBonus, pb.ScoreReason_SCORE_REASON_WINNER)
+		}
 		if len(s.winners) > 1 {
 			// Draw among the tied who are still here, so the advantage has
 			// someone to hold it; among all of them if none are.
@@ -244,7 +282,7 @@ func (s *state) openElimination() {
 		}
 	}
 
-	protected, blocked, cancels := shields(adv, s.plays)
+	protected, blocked, adjust, weights := shields(adv, s.plays)
 	s.candidates = s.present
 	s.protected = intersect(protected, s.present)
 	if len(s.protected) == len(s.candidates) {
@@ -252,7 +290,7 @@ func (s *state) openElimination() {
 		s.protected = nil
 	}
 	s.blocked = intersect(blocked, s.present)
-	s.cancels = cancels
+	s.adjust, s.weights = adjust, weights
 	s.elimVoters = nil
 	for _, id := range s.present {
 		if !slices.Contains(s.blocked, id) {
@@ -273,12 +311,13 @@ func (s *state) closeElimVote() {
 	var counts map[string]int
 	if !s.runoff {
 		s.firstVotes = s.elimVotes
-		s.firstTally = tally(s.elimVotes)
-		counts = countedVotes(s.elimVotes, eligible, s.cancels)
+		s.firstTally = weightedTally(s.elimVotes, s.weights)
+		counts = countedVotes(s.elimVotes, eligible, s.adjust, s.weights)
 	} else {
-		// A cancel is spent on the first vote; the runoff counts as cast.
-		s.runoffTally = tally(s.elimVotes)
-		counts = countedVotes(s.elimVotes, eligible, nil)
+		// A cancel or a nomination is spent on the first vote; a double vote
+		// counts in the runoff too.
+		s.runoffTally = weightedTally(s.elimVotes, s.weights)
+		counts = countedVotes(s.elimVotes, eligible, nil, s.weights)
 	}
 	top := leaders(counts, eligible)
 
@@ -312,15 +351,44 @@ func (s *state) eliminate(id string, drawn bool) {
 	s.addScore(id, -scoring.recastPenalty, pb.ScoreReason_SCORE_REASON_RECAST)
 	s.recasts[id]++
 	s.before = s.cast[id]
-	s.after = recastOf(s.before, s.locale, s.rng(rngRecast))
+	s.after = recastOf(s.before, s.names[id], s.takenNames(id), s.locale, s.rng(rngRecast))
 	s.phase = phaseElimResult
 }
 
-// afterRound starts the next round, or ends the season after the last.
+// takenNames is every name a recast of id must not take: each other
+// contestant's stage name, the names they went by before, and every
+// player's joined name, departed players included. Two cards on screen never
+// read the same, and "formerly Ena" only ever means one person.
+func (s *state) takenNames(id string) []string {
+	var out []string
+	for _, other := range s.roster {
+		out = append(out, s.names[other])
+		if c, ok := s.cast[other]; ok && other != id {
+			out = append(out, c.name)
+			out = append(out, c.previous...)
+		}
+	}
+	return out
+}
+
+// afterRound starts the next round, or opens the finale vote after the last.
 func (s *state) afterRound() {
 	if s.round+1 < len(season) {
 		s.startRound(s.round + 1)
 		return
+	}
+	s.finaleVotes = make(map[string]string)
+	s.phase = phaseFinaleVote
+}
+
+// closeFinaleVote pays every contestant for the finale votes they got and
+// goes to the final scores.
+func (s *state) closeFinaleVote() {
+	s.finaleTally = tally(s.finaleVotes)
+	for _, id := range s.roster {
+		if n := s.finaleTally[id]; n > 0 {
+			s.addScore(id, n*scoring.finaleVote, pb.ScoreReason_SCORE_REASON_FINALE_VOTE)
+		}
 	}
 	s.phase = phaseFinal
 }
@@ -361,6 +429,8 @@ func enter(s *state) []game.Effect {
 		out = []game.Effect{game.Send{Msg: goodbyePhase(s)}, game.Send{Msg: progress(s)}}
 	case phaseReentry:
 		out = []game.Effect{game.Send{Msg: reentry(s)}}
+	case phaseFinaleVote:
+		out = []game.Effect{game.Send{Msg: finaleVotePhase(s)}, game.Send{Msg: progress(s)}}
 	case phaseFinal:
 		// No clock: the final screen stays up until the host sends Finish.
 		return append([]game.Effect{game.Send{Msg: finalResult(s)}}, scoreSends(s)...)
@@ -406,6 +476,8 @@ func (s *state) waitedOn() []string {
 		return intersect(s.elimVoters, s.present)
 	case phaseGoodbye:
 		return intersect([]string{s.eliminated}, s.present)
+	case phaseFinaleVote:
+		return s.present
 	default:
 		return nil
 	}
@@ -429,6 +501,9 @@ func (s *state) doneWith(id string) bool {
 		return ok
 	case phaseGoodbye:
 		return s.goodbyeSent
+	case phaseFinaleVote:
+		_, ok := s.finaleVotes[id]
+		return ok
 	default:
 		return true
 	}
@@ -438,7 +513,7 @@ func (s *state) doneWith(id string) bool {
 // anything left to do, so it can end early.
 func (s *state) allDone() bool {
 	switch s.phase {
-	case phaseCasting, phaseWrite, phaseVote, phaseAdvantage, phaseElimVote, phaseGoodbye:
+	case phaseCasting, phaseWrite, phaseVote, phaseAdvantage, phaseElimVote, phaseGoodbye, phaseFinaleVote:
 		for _, id := range s.waitedOn() {
 			if !s.doneWith(id) {
 				return false
@@ -484,17 +559,20 @@ func (s *state) shown() time.Duration {
 		return t.goodbye
 	case phaseReentry:
 		return t.reentry
+	case phaseFinaleVote:
+		return t.finaleVote
 	default:
 		return 0
 	}
 }
 
 // tag names the clock of the phase the state is in. A runoff is the
-// elimination vote run a second time, so whether this is the runoff is part
+// elimination vote run a second time, and a swapped prompt reruns the intro,
+// so whether this is the runoff and how many swaps there have been are part
 // of the name. A timer that comes back with any other tag belongs to a phase
 // already over and is ignored.
 func (s *state) tag() string {
-	return fmt.Sprintf("r%d:%s:%t", s.round, s.phase, s.runoff)
+	return fmt.Sprintf("r%d.%d:%s:%t", s.round, s.skips, s.phase, s.runoff)
 }
 
 // phaseClock is the full clock for the phase s is in. Phases a player taps
@@ -503,7 +581,7 @@ func (s *state) tag() string {
 func phaseClock(s *state) game.Timer {
 	d := s.shown()
 	switch s.phase {
-	case phaseCasting, phaseWrite, phaseVote, phaseAdvantage, phaseElimVote, phaseGoodbye:
+	case phaseCasting, phaseWrite, phaseVote, phaseAdvantage, phaseElimVote, phaseGoodbye, phaseFinaleVote:
 		d += s.times.grace
 	}
 	return game.Timer{After: d, Tag: s.tag()}

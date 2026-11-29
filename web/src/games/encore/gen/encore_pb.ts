@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file encore.proto.
  */
 export const file_encore: GenFile = /*@__PURE__*/
-  fileDesc("CgxlbmNvcmUucHJvdG8SCWVuY29yZS52MSIkCgxTdGFydE9wdGlvbnMSFAoMcGFjZV9wZXJjZW50GAEgASgFImAKCkNvbnRlc3RhbnQSEQoJcGxheWVyX2lkGAEgASgJEhMKC25hbWVfZm9ybWF0GAIgASgJEgsKA3RhZxgDIAEoCRIMCgRsb29rGAQgASgJEg8KB3ZlcnNpb24YBSABKAUiIQoETG9vaxIKCgJpZBgBIAEoCRINCgVlbW9qaRgCIAEoCSIxCg5QbGF5ZXJQcm9ncmVzcxIRCglwbGF5ZXJfaWQYASABKAkSDAoEZG9uZRgCIAEoCCItCgRQYWlyEhEKCXBsYXllcl9pZBgBIAEoCRISCgpwYXJ0bmVyX2lkGAIgASgJIjUKBkFuc3dlchIKCgJpZBgBIAEoCRIMCgR0ZXh0GAIgASgJEhEKCWF1dGhvcl9pZBgDIAEoCSJDCgxBbnN3ZXJSZXN1bHQSEQoJYW5zd2VyX2lkGAEgASgJEhEKCWF1dGhvcl9pZBgCIAEoCRINCgV2b3RlcxgDIAEoBSJeCg1BZHZhbnRhZ2VQbGF5EhEKCXBsYXllcl9pZBgBIAEoCRInCglhZHZhbnRhZ2UYAiABKA4yFC5lbmNvcmUudjEuQWR2YW50YWdlEhEKCXRhcmdldF9pZBgDIAEoCSIpCgVUYWxseRIRCglwbGF5ZXJfaWQYASABKAkSDQoFdm90ZXMYAiABKAUiSwoIU3RhbmRpbmcSEQoJcGxheWVyX2lkGAEgASgJEg0KBXNjb3JlGAIgASgFEgwKBHJhbmsYAyABKAUSDwoHcmVjYXN0cxgEIAEoBSLbCAoTRW5jb3JlU2VydmVyTWVzc2FnZRIwCg1jYXN0aW5nX3BoYXNlGAEgASgLMhcuZW5jb3JlLnYxLkNhc3RpbmdQaGFzZUgAEi4KDHlvdXJfcHJvZmlsZRgCIAEoCzIWLmVuY29yZS52MS5Zb3VyUHJvZmlsZUgAEicKCHByb2dyZXNzGAMgASgLMhMuZW5jb3JlLnYxLlByb2dyZXNzSAASLAoLY2FzdF9yZXZlYWwYBCABKAsyFS5lbmNvcmUudjEuQ2FzdFJldmVhbEgAEiwKC3JvdW5kX2ludHJvGAUgASgLMhUuZW5jb3JlLnYxLlJvdW5kSW50cm9IABIsCgt3cml0ZV9waGFzZRgGIAEoCzIVLmVuY29yZS52MS5Xcml0ZVBoYXNlSAASLAoLeW91cl9hbnN3ZXIYByABKAsyFS5lbmNvcmUudjEuWW91ckFuc3dlckgAEjAKDWFuc3dlcnNfcGhhc2UYCCABKAsyFy5lbmNvcmUudjEuQW5zd2Vyc1BoYXNlSAASKgoKeW91cl9lbnRyeRgJIAEoCzIULmVuY29yZS52MS5Zb3VyRW50cnlIABIqCgp2b3RlX3BoYXNlGAogASgLMhQuZW5jb3JlLnYxLlZvdGVQaGFzZUgAEigKCXlvdXJfdm90ZRgLIAEoCzITLmVuY29yZS52MS5Zb3VyVm90ZUgAEjYKEGNoYWxsZW5nZV9yZXN1bHQYDCABKAsyGi5lbmNvcmUudjEuQ2hhbGxlbmdlUmVzdWx0SAASKgoKeW91cl9zY29yZRgNIAEoCzIULmVuY29yZS52MS5Zb3VyU2NvcmVIABI0Cg9hZHZhbnRhZ2VfcGhhc2UYDiABKAsyGS5lbmNvcmUudjEuQWR2YW50YWdlUGhhc2VIABIyCg55b3VyX2FkdmFudGFnZRgPIAEoCzIYLmVuY29yZS52MS5Zb3VyQWR2YW50YWdlSAASQQoWZWxpbWluYXRpb25fdm90ZV9waGFzZRgQIAEoCzIfLmVuY29yZS52MS5FbGltaW5hdGlvblZvdGVQaGFzZUgAEj8KFXlvdXJfZWxpbWluYXRpb25fdm90ZRgRIAEoCzIeLmVuY29yZS52MS5Zb3VyRWxpbWluYXRpb25Wb3RlSAASOgoSZWxpbWluYXRpb25fcmVzdWx0GBIgASgLMhwuZW5jb3JlLnYxLkVsaW1pbmF0aW9uUmVzdWx0SAASMAoNZ29vZGJ5ZV9waGFzZRgTIAEoCzIXLmVuY29yZS52MS5Hb29kYnllUGhhc2VIABIuCgx5b3VyX2dvb2RieWUYFCABKAsyFi5lbmNvcmUudjEuWW91ckdvb2RieWVIABIlCgdyZWVudHJ5GBUgASgLMhIuZW5jb3JlLnYxLlJlZW50cnlIABIuCgxmaW5hbF9yZXN1bHQYFiABKAsyFi5lbmNvcmUudjEuRmluYWxSZXN1bHRIAEIGCgRib2R5IokBCgxDYXN0aW5nUGhhc2USDwoHc2Vjb25kcxgBIAEoBRISCgpwbGF5ZXJfaWRzGAIgAygJEgwKBHRhZ3MYAyADKAkSHgoFbG9va3MYBCADKAsyDy5lbmNvcmUudjEuTG9vaxIWCg5tYXhfdGFnX2xlbmd0aBgFIAEoBRIOCgZyb3VuZHMYBiABKAUiKwoLWW91clByb2ZpbGUSCwoDdGFnGAEgASgJEg8KB2xvb2tfaWQYAiABKAkiNgoIUHJvZ3Jlc3MSKgoHcGxheWVycxgBIAMoCzIZLmVuY29yZS52MS5QbGF5ZXJQcm9ncmVzcyJJCgpDYXN0UmV2ZWFsEg8KB3NlY29uZHMYASABKAUSKgoLY29udGVzdGFudHMYAiADKAsyFS5lbmNvcmUudjEuQ29udGVzdGFudCK4AQoKUm91bmRJbnRybxINCgVyb3VuZBgBIAEoBRIOCgZyb3VuZHMYAiABKAUSIgoEa2luZBgDIAEoDjIULmVuY29yZS52MS5Sb3VuZEtpbmQSDwoHc2Vjb25kcxgEIAEoBRIOCgZwcm9tcHQYBSABKAkSEgoKbWF4X2xlbmd0aBgGIAEoBRIeCgVwYWlycxgHIAMoCzIPLmVuY29yZS52MS5QYWlyEhIKCnBsYXllcl9pZHMYCCADKAkiHQoKV3JpdGVQaGFzZRIPCgdzZWNvbmRzGAEgASgFIhoKCllvdXJBbnN3ZXISDAoEdGV4dBgBIAEoCSJDCgxBbnN3ZXJzUGhhc2USDwoHc2Vjb25kcxgBIAEoBRIiCgdhbnN3ZXJzGAIgAygLMhEuZW5jb3JlLnYxLkFuc3dlciIeCglZb3VyRW50cnkSEQoJYW5zd2VyX2lkGAEgASgJIhwKCVZvdGVQaGFzZRIPCgdzZWNvbmRzGAEgASgFIh0KCFlvdXJWb3RlEhEKCWFuc3dlcl9pZBgBIAEoCSKuAQoPQ2hhbGxlbmdlUmVzdWx0Eg8KB3NlY29uZHMYASABKAUSKAoHcmVzdWx0cxgCIAMoCzIXLmVuY29yZS52MS5BbnN3ZXJSZXN1bHQSEgoKd2lubmVyX2lkcxgDIAMoCRInCglhZHZhbnRhZ2UYBCABKA4yFC5lbmNvcmUudjEuQWR2YW50YWdlEhQKDHZvdGVfc2tpcHBlZBgFIAEoCBINCgVkcmF3bhgGIAEoCCJRCglZb3VyU2NvcmUSDQoFc2NvcmUYASABKAUSDQoFZGVsdGEYAiABKAUSJgoGcmVhc29uGAMgASgOMhYuZW5jb3JlLnYxLlNjb3JlUmVhc29uIl4KDkFkdmFudGFnZVBoYXNlEg8KB3NlY29uZHMYASABKAUSJwoJYWR2YW50YWdlGAIgASgOMhQuZW5jb3JlLnYxLkFkdmFudGFnZRISCgpob2xkZXJfaWRzGAMgAygJIksKDVlvdXJBZHZhbnRhZ2USJwoJYWR2YW50YWdlGAEgASgOMhQuZW5jb3JlLnYxLkFkdmFudGFnZRIRCgl0YXJnZXRfaWQYAiABKAkiowEKFEVsaW1pbmF0aW9uVm90ZVBoYXNlEg8KB3NlY29uZHMYASABKAUSFQoNY2FuZGlkYXRlX2lkcxgCIAMoCRInCgVwbGF5cxgDIAMoCzIYLmVuY29yZS52MS5BZHZhbnRhZ2VQbGF5EhUKDXByb3RlY3RlZF9pZHMYBCADKAkSEwoLYmxvY2tlZF9pZHMYBSADKAkSDgoGcnVub2ZmGAYgASgIIigKE1lvdXJFbGltaW5hdGlvblZvdGUSEQoJcGxheWVyX2lkGAEgASgJIq4BChFFbGltaW5hdGlvblJlc3VsdBIPCgdzZWNvbmRzGAEgASgFEiEKB3RhbGxpZXMYAiADKAsyEC5lbmNvcmUudjEuVGFsbHkSFQoNZWxpbWluYXRlZF9pZBgDIAEoCRINCgVkcmF3bhgEIAEoCBIVCg1wcm90ZWN0ZWRfaWRzGAUgAygJEigKDnJ1bm9mZl90YWxsaWVzGAYgAygLMhAuZW5jb3JlLnYxLlRhbGx5IkYKDEdvb2RieWVQaGFzZRIPCgdzZWNvbmRzGAEgASgFEhEKCXBsYXllcl9pZBgCIAEoCRISCgptYXhfbGVuZ3RoGAMgASgFIhsKC1lvdXJHb29kYnllEgwKBHRleHQYASABKAkiiwEKB1JlZW50cnkSDwoHc2Vjb25kcxgBIAEoBRIRCglwbGF5ZXJfaWQYAiABKAkSDwoHZ29vZGJ5ZRgDIAEoCRIlCgZiZWZvcmUYBCABKAsyFS5lbmNvcmUudjEuQ29udGVzdGFudBIkCgVhZnRlchgFIAEoCzIVLmVuY29yZS52MS5Db250ZXN0YW50IooBCgtGaW5hbFJlc3VsdBImCglzdGFuZGluZ3MYASADKAsyEy5lbmNvcmUudjEuU3RhbmRpbmcSEgoKd2lubmVyX2lkcxgCIAMoCRITCgtlbmRlZF9lYXJseRgDIAEoCBIqCgtjb250ZXN0YW50cxgEIAMoCzIVLmVuY29yZS52MS5Db250ZXN0YW50IrwDChNFbmNvcmVDbGllbnRNZXNzYWdlEiwKC3NldF9wcm9maWxlGAEgASgLMhUuZW5jb3JlLnYxLlNldFByb2ZpbGVIABIwCg1zdWJtaXRfYW5zd2VyGAIgASgLMhcuZW5jb3JlLnYxLlN1Ym1pdEFuc3dlckgAEiwKC3ZvdGVfYW5zd2VyGAMgASgLMhUuZW5jb3JlLnYxLlZvdGVBbnN3ZXJIABIwCg11c2VfYWR2YW50YWdlGAQgASgLMhcuZW5jb3JlLnYxLlVzZUFkdmFudGFnZUgAEjIKDnZvdGVfZWxpbWluYXRlGAUgASgLMhguZW5jb3JlLnYxLlZvdGVFbGltaW5hdGVIABIyCg5zdWJtaXRfZ29vZGJ5ZRgGIAEoCzIYLmVuY29yZS52MS5TdWJtaXRHb29kYnllSAASKAoJaG9zdF9uZXh0GAcgASgLMhMuZW5jb3JlLnYxLkhvc3ROZXh0SAASJgoIaG9zdF9lbmQYCCABKAsyEi5lbmNvcmUudjEuSG9zdEVuZEgAEiMKBmZpbmlzaBgJIAEoCzIRLmVuY29yZS52MS5GaW5pc2hIAEIGCgRib2R5IioKClNldFByb2ZpbGUSCwoDdGFnGAEgASgJEg8KB2xvb2tfaWQYAiABKAkiHAoMU3VibWl0QW5zd2VyEgwKBHRleHQYASABKAkiHwoKVm90ZUFuc3dlchIRCglhbnN3ZXJfaWQYASABKAkiIQoMVXNlQWR2YW50YWdlEhEKCXRhcmdldF9pZBgBIAEoCSIiCg1Wb3RlRWxpbWluYXRlEhEKCXBsYXllcl9pZBgBIAEoCSIdCg1TdWJtaXRHb29kYnllEgwKBHRleHQYASABKAkiCgoISG9zdE5leHQiCQoHSG9zdEVuZCIICgZGaW5pc2gqogEKCVJvdW5kS2luZBIaChZST1VORF9LSU5EX1VOU1BFQ0lGSUVEEAASFwoTUk9VTkRfS0lORF9QUkVNSUVSRRABEhoKFlJPVU5EX0tJTkRfQ09OTkVDVElPTlMQAhIYChRST1VORF9LSU5EX0FOT05ZTU9VUxADEhMKD1JPVU5EX0tJTkRfT1BFThAEEhUKEVJPVU5EX0tJTkRfRklOQUxFEAUquwEKCUFkdmFudGFnZRIZChVBRFZBTlRBR0VfVU5TUEVDSUZJRUQQABIWChJBRFZBTlRBR0VfSU1NVU5JVFkQARIXChNBRFZBTlRBR0VfQk9EWUdVQVJEEAISGAoUQURWQU5UQUdFX1BPSU5UX1NXQVAQAxIZChVBRFZBTlRBR0VfVk9URV9DQU5DRUwQBBITCg9BRFZBTlRBR0VfQk9OVVMQBRIYChRBRFZBTlRBR0VfVk9URV9CTE9DSxAGKsYBCgtTY29yZVJlYXNvbhIcChhTQ09SRV9SRUFTT05fVU5TUEVDSUZJRUQQABIWChJTQ09SRV9SRUFTT05fU1RBUlQQARIaChZTQ09SRV9SRUFTT05fQ0hBTExFTkdFEAISHQoZU0NPUkVfUkVBU09OX0NPUlJFQ1RfVk9URRADEhcKE1NDT1JFX1JFQVNPTl9SRUNBU1QQBBIVChFTQ09SRV9SRUFTT05fU1dBUBAFEhYKElNDT1JFX1JFQVNPTl9CT05VUxAGQkVaQ2dpdGh1Yi5jb20vbWludHRoaWhhL3BhcnR5LWdhbWVzL3NlcnZlci9pbnRlcm5hbC9nYW1lcy9lbmNvcmUvcGI7cGJiBnByb3RvMw");
+  fileDesc("CgxlbmNvcmUucHJvdG8SCWVuY29yZS52MSIkCgxTdGFydE9wdGlvbnMSFAoMcGFjZV9wZXJjZW50GAEgASgFInEKCkNvbnRlc3RhbnQSEQoJcGxheWVyX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSCwoDdGFnGAMgASgJEgwKBGxvb2sYBCABKAkSDwoHdmVyc2lvbhgFIAEoBRIWCg5wcmV2aW91c19uYW1lcxgGIAMoCSIhCgRMb29rEgoKAmlkGAEgASgJEg0KBWVtb2ppGAIgASgJIjEKDlBsYXllclByb2dyZXNzEhEKCXBsYXllcl9pZBgBIAEoCRIMCgRkb25lGAIgASgIIi0KBFBhaXISEQoJcGxheWVyX2lkGAEgASgJEhIKCnBhcnRuZXJfaWQYAiABKAkiSAoGQW5zd2VyEgoKAmlkGAEgASgJEgwKBHRleHQYAiABKAkSEQoJYXV0aG9yX2lkGAMgASgJEhEKCXRhcmdldF9pZBgEIAEoCSJDCgxBbnN3ZXJSZXN1bHQSEQoJYW5zd2VyX2lkGAEgASgJEhEKCWF1dGhvcl9pZBgCIAEoCRINCgV2b3RlcxgDIAEoBSJeCg1BZHZhbnRhZ2VQbGF5EhEKCXBsYXllcl9pZBgBIAEoCRInCglhZHZhbnRhZ2UYAiABKA4yFC5lbmNvcmUudjEuQWR2YW50YWdlEhEKCXRhcmdldF9pZBgDIAEoCSIpCgVUYWxseRIRCglwbGF5ZXJfaWQYASABKAkSDQoFdm90ZXMYAiABKAUiSwoIU3RhbmRpbmcSEQoJcGxheWVyX2lkGAEgASgJEg0KBXNjb3JlGAIgASgFEgwKBHJhbmsYAyABKAUSDwoHcmVjYXN0cxgEIAEoBSL/CQoTRW5jb3JlU2VydmVyTWVzc2FnZRIwCg1jYXN0aW5nX3BoYXNlGAEgASgLMhcuZW5jb3JlLnYxLkNhc3RpbmdQaGFzZUgAEi4KDHlvdXJfcHJvZmlsZRgCIAEoCzIWLmVuY29yZS52MS5Zb3VyUHJvZmlsZUgAEicKCHByb2dyZXNzGAMgASgLMhMuZW5jb3JlLnYxLlByb2dyZXNzSAASLAoLY2FzdF9yZXZlYWwYBCABKAsyFS5lbmNvcmUudjEuQ2FzdFJldmVhbEgAEiwKC3JvdW5kX2ludHJvGAUgASgLMhUuZW5jb3JlLnYxLlJvdW5kSW50cm9IABIsCgt3cml0ZV9waGFzZRgGIAEoCzIVLmVuY29yZS52MS5Xcml0ZVBoYXNlSAASLAoLeW91cl9hbnN3ZXIYByABKAsyFS5lbmNvcmUudjEuWW91ckFuc3dlckgAEjAKDWFuc3dlcnNfcGhhc2UYCCABKAsyFy5lbmNvcmUudjEuQW5zd2Vyc1BoYXNlSAASKgoKeW91cl9lbnRyeRgJIAEoCzIULmVuY29yZS52MS5Zb3VyRW50cnlIABIqCgp2b3RlX3BoYXNlGAogASgLMhQuZW5jb3JlLnYxLlZvdGVQaGFzZUgAEigKCXlvdXJfdm90ZRgLIAEoCzITLmVuY29yZS52MS5Zb3VyVm90ZUgAEjYKEGNoYWxsZW5nZV9yZXN1bHQYDCABKAsyGi5lbmNvcmUudjEuQ2hhbGxlbmdlUmVzdWx0SAASKgoKeW91cl9zY29yZRgNIAEoCzIULmVuY29yZS52MS5Zb3VyU2NvcmVIABI0Cg9hZHZhbnRhZ2VfcGhhc2UYDiABKAsyGS5lbmNvcmUudjEuQWR2YW50YWdlUGhhc2VIABIyCg55b3VyX2FkdmFudGFnZRgPIAEoCzIYLmVuY29yZS52MS5Zb3VyQWR2YW50YWdlSAASQQoWZWxpbWluYXRpb25fdm90ZV9waGFzZRgQIAEoCzIfLmVuY29yZS52MS5FbGltaW5hdGlvblZvdGVQaGFzZUgAEj8KFXlvdXJfZWxpbWluYXRpb25fdm90ZRgRIAEoCzIeLmVuY29yZS52MS5Zb3VyRWxpbWluYXRpb25Wb3RlSAASOgoSZWxpbWluYXRpb25fcmVzdWx0GBIgASgLMhwuZW5jb3JlLnYxLkVsaW1pbmF0aW9uUmVzdWx0SAASMAoNZ29vZGJ5ZV9waGFzZRgTIAEoCzIXLmVuY29yZS52MS5Hb29kYnllUGhhc2VIABIuCgx5b3VyX2dvb2RieWUYFCABKAsyFi5lbmNvcmUudjEuWW91ckdvb2RieWVIABIlCgdyZWVudHJ5GBUgASgLMhIuZW5jb3JlLnYxLlJlZW50cnlIABIuCgxmaW5hbF9yZXN1bHQYFiABKAsyFi5lbmNvcmUudjEuRmluYWxSZXN1bHRIABI3ChFmaW5hbGVfdm90ZV9waGFzZRgXIAEoCzIaLmVuY29yZS52MS5GaW5hbGVWb3RlUGhhc2VIABI1ChB5b3VyX2ZpbmFsZV92b3RlGBggASgLMhkuZW5jb3JlLnYxLllvdXJGaW5hbGVWb3RlSAASMgoOdmljdG9yeV9zcGVlY2gYGSABKAsyGC5lbmNvcmUudjEuVmljdG9yeVNwZWVjaEgAQgYKBGJvZHkiiQEKDENhc3RpbmdQaGFzZRIPCgdzZWNvbmRzGAEgASgFEhIKCnBsYXllcl9pZHMYAiADKAkSDAoEdGFncxgDIAMoCRIeCgVsb29rcxgEIAMoCzIPLmVuY29yZS52MS5Mb29rEhYKDm1heF90YWdfbGVuZ3RoGAUgASgFEg4KBnJvdW5kcxgGIAEoBSIrCgtZb3VyUHJvZmlsZRILCgN0YWcYASABKAkSDwoHbG9va19pZBgCIAEoCSI2CghQcm9ncmVzcxIqCgdwbGF5ZXJzGAEgAygLMhkuZW5jb3JlLnYxLlBsYXllclByb2dyZXNzIkkKCkNhc3RSZXZlYWwSDwoHc2Vjb25kcxgBIAEoBRIqCgtjb250ZXN0YW50cxgCIAMoCzIVLmVuY29yZS52MS5Db250ZXN0YW50IscBCgpSb3VuZEludHJvEg0KBXJvdW5kGAEgASgFEg4KBnJvdW5kcxgCIAEoBRIiCgRraW5kGAMgASgOMhQuZW5jb3JlLnYxLlJvdW5kS2luZBIPCgdzZWNvbmRzGAQgASgFEg4KBnByb21wdBgFIAEoCRISCgptYXhfbGVuZ3RoGAYgASgFEh4KBXBhaXJzGAcgAygLMg8uZW5jb3JlLnYxLlBhaXISEgoKcGxheWVyX2lkcxgIIAMoCRINCgVzd2FwcxgJIAEoBSIdCgpXcml0ZVBoYXNlEg8KB3NlY29uZHMYASABKAUiLQoKWW91ckFuc3dlchIMCgR0ZXh0GAEgASgJEhEKCXRhcmdldF9pZBgCIAEoCSJDCgxBbnN3ZXJzUGhhc2USDwoHc2Vjb25kcxgBIAEoBRIiCgdhbnN3ZXJzGAIgAygLMhEuZW5jb3JlLnYxLkFuc3dlciIeCglZb3VyRW50cnkSEQoJYW5zd2VyX2lkGAEgASgJIhwKCVZvdGVQaGFzZRIPCgdzZWNvbmRzGAEgASgFIh0KCFlvdXJWb3RlEhEKCWFuc3dlcl9pZBgBIAEoCSLBAQoPQ2hhbGxlbmdlUmVzdWx0Eg8KB3NlY29uZHMYASABKAUSKAoHcmVzdWx0cxgCIAMoCzIXLmVuY29yZS52MS5BbnN3ZXJSZXN1bHQSEgoKd2lubmVyX2lkcxgDIAMoCRInCglhZHZhbnRhZ2UYBCABKA4yFC5lbmNvcmUudjEuQWR2YW50YWdlEhQKDHZvdGVfc2tpcHBlZBgFIAEoCBINCgVkcmF3bhgGIAEoCBIRCglib251c19pZHMYByADKAkiUQoJWW91clNjb3JlEg0KBXNjb3JlGAEgASgFEg0KBWRlbHRhGAIgASgFEiYKBnJlYXNvbhgDIAEoDjIWLmVuY29yZS52MS5TY29yZVJlYXNvbiJeCg5BZHZhbnRhZ2VQaGFzZRIPCgdzZWNvbmRzGAEgASgFEicKCWFkdmFudGFnZRgCIAEoDjIULmVuY29yZS52MS5BZHZhbnRhZ2USEgoKaG9sZGVyX2lkcxgDIAMoCSJLCg1Zb3VyQWR2YW50YWdlEicKCWFkdmFudGFnZRgBIAEoDjIULmVuY29yZS52MS5BZHZhbnRhZ2USEQoJdGFyZ2V0X2lkGAIgASgJIqMBChRFbGltaW5hdGlvblZvdGVQaGFzZRIPCgdzZWNvbmRzGAEgASgFEhUKDWNhbmRpZGF0ZV9pZHMYAiADKAkSJwoFcGxheXMYAyADKAsyGC5lbmNvcmUudjEuQWR2YW50YWdlUGxheRIVCg1wcm90ZWN0ZWRfaWRzGAQgAygJEhMKC2Jsb2NrZWRfaWRzGAUgAygJEg4KBnJ1bm9mZhgGIAEoCCIoChNZb3VyRWxpbWluYXRpb25Wb3RlEhEKCXBsYXllcl9pZBgBIAEoCSKuAQoRRWxpbWluYXRpb25SZXN1bHQSDwoHc2Vjb25kcxgBIAEoBRIhCgd0YWxsaWVzGAIgAygLMhAuZW5jb3JlLnYxLlRhbGx5EhUKDWVsaW1pbmF0ZWRfaWQYAyABKAkSDQoFZHJhd24YBCABKAgSFQoNcHJvdGVjdGVkX2lkcxgFIAMoCRIoCg5ydW5vZmZfdGFsbGllcxgGIAMoCzIQLmVuY29yZS52MS5UYWxseSJGCgxHb29kYnllUGhhc2USDwoHc2Vjb25kcxgBIAEoBRIRCglwbGF5ZXJfaWQYAiABKAkSEgoKbWF4X2xlbmd0aBgDIAEoBSIbCgtZb3VyR29vZGJ5ZRIMCgR0ZXh0GAEgASgJIosBCgdSZWVudHJ5Eg8KB3NlY29uZHMYASABKAUSEQoJcGxheWVyX2lkGAIgASgJEg8KB2dvb2RieWUYAyABKAkSJQoGYmVmb3JlGAQgASgLMhUuZW5jb3JlLnYxLkNvbnRlc3RhbnQSJAoFYWZ0ZXIYBSABKAsyFS5lbmNvcmUudjEuQ29udGVzdGFudCLNAQoLRmluYWxSZXN1bHQSJgoJc3RhbmRpbmdzGAEgAygLMhMuZW5jb3JlLnYxLlN0YW5kaW5nEhIKCndpbm5lcl9pZHMYAiADKAkSEwoLZW5kZWRfZWFybHkYAyABKAgSKgoLY29udGVzdGFudHMYBCADKAsyFS5lbmNvcmUudjEuQ29udGVzdGFudBImCgxmaW5hbGVfdm90ZXMYBSADKAsyEC5lbmNvcmUudjEuVGFsbHkSGQoRbWF4X3NwZWVjaF9sZW5ndGgYBiABKAUiZwoPRmluYWxlVm90ZVBoYXNlEg8KB3NlY29uZHMYASABKAUSKgoLY29udGVzdGFudHMYAiADKAsyFS5lbmNvcmUudjEuQ29udGVzdGFudBIXCg9wb2ludHNfcGVyX3ZvdGUYAyABKAUiIwoOWW91ckZpbmFsZVZvdGUSEQoJcGxheWVyX2lkGAEgASgJIjAKDVZpY3RvcnlTcGVlY2gSEQoJcGxheWVyX2lkGAEgASgJEgwKBHRleHQYAiABKAki0QQKE0VuY29yZUNsaWVudE1lc3NhZ2USLAoLc2V0X3Byb2ZpbGUYASABKAsyFS5lbmNvcmUudjEuU2V0UHJvZmlsZUgAEjAKDXN1Ym1pdF9hbnN3ZXIYAiABKAsyFy5lbmNvcmUudjEuU3VibWl0QW5zd2VySAASLAoLdm90ZV9hbnN3ZXIYAyABKAsyFS5lbmNvcmUudjEuVm90ZUFuc3dlckgAEjAKDXVzZV9hZHZhbnRhZ2UYBCABKAsyFy5lbmNvcmUudjEuVXNlQWR2YW50YWdlSAASMgoOdm90ZV9lbGltaW5hdGUYBSABKAsyGC5lbmNvcmUudjEuVm90ZUVsaW1pbmF0ZUgAEjIKDnN1Ym1pdF9nb29kYnllGAYgASgLMhguZW5jb3JlLnYxLlN1Ym1pdEdvb2RieWVIABIoCglob3N0X25leHQYByABKAsyEy5lbmNvcmUudjEuSG9zdE5leHRIABImCghob3N0X2VuZBgIIAEoCzISLmVuY29yZS52MS5Ib3N0RW5kSAASIwoGZmluaXNoGAkgASgLMhEuZW5jb3JlLnYxLkZpbmlzaEgAEiwKC3ZvdGVfZmluYWxlGAogASgLMhUuZW5jb3JlLnYxLlZvdGVGaW5hbGVIABIwCg1zdWJtaXRfc3BlZWNoGAsgASgLMhcuZW5jb3JlLnYxLlN1Ym1pdFNwZWVjaEgAEjMKD2hvc3RfbmV3X3Byb21wdBgMIAEoCzIYLmVuY29yZS52MS5Ib3N0TmV3UHJvbXB0SABCBgoEYm9keSIqCgpTZXRQcm9maWxlEgsKA3RhZxgBIAEoCRIPCgdsb29rX2lkGAIgASgJIi8KDFN1Ym1pdEFuc3dlchIMCgR0ZXh0GAEgASgJEhEKCXRhcmdldF9pZBgCIAEoCSIfCgpWb3RlQW5zd2VyEhEKCWFuc3dlcl9pZBgBIAEoCSIhCgxVc2VBZHZhbnRhZ2USEQoJdGFyZ2V0X2lkGAEgASgJIiIKDVZvdGVFbGltaW5hdGUSEQoJcGxheWVyX2lkGAEgASgJIh0KDVN1Ym1pdEdvb2RieWUSDAoEdGV4dBgBIAEoCSIKCghIb3N0TmV4dCIJCgdIb3N0RW5kIggKBkZpbmlzaCIfCgpWb3RlRmluYWxlEhEKCXBsYXllcl9pZBgBIAEoCSIcCgxTdWJtaXRTcGVlY2gSDAoEdGV4dBgBIAEoCSIPCg1Ib3N0TmV3UHJvbXB0KqgBCglSb3VuZEtpbmQSGgoWUk9VTkRfS0lORF9VTlNQRUNJRklFRBAAEhcKE1JPVU5EX0tJTkRfUFJFTUlFUkUQARIaChZST1VORF9LSU5EX0NPTk5FQ1RJT05TEAISGAoUUk9VTkRfS0lORF9BTk9OWU1PVVMQAxIZChVST1VORF9LSU5EX0FDQ1VTQVRJT04QBBIVChFST1VORF9LSU5EX0ZJTkFMRRAFKvABCglBZHZhbnRhZ2USGQoVQURWQU5UQUdFX1VOU1BFQ0lGSUVEEAASFgoSQURWQU5UQUdFX0lNTVVOSVRZEAESFwoTQURWQU5UQUdFX0JPRFlHVUFSRBACEhgKFEFEVkFOVEFHRV9QT0lOVF9TV0FQEAMSGQoVQURWQU5UQUdFX1ZPVEVfQ0FOQ0VMEAQSEwoPQURWQU5UQUdFX0JPTlVTEAUSGAoUQURWQU5UQUdFX1ZPVEVfQkxPQ0sQBhIZChVBRFZBTlRBR0VfRE9VQkxFX1ZPVEUQBxIYChRBRFZBTlRBR0VfTk9NSU5BVElPThAIKv0BCgtTY29yZVJlYXNvbhIcChhTQ09SRV9SRUFTT05fVU5TUEVDSUZJRUQQABIWChJTQ09SRV9SRUFTT05fU1RBUlQQARIaChZTQ09SRV9SRUFTT05fQ0hBTExFTkdFEAISHQoZU0NPUkVfUkVBU09OX0NPUlJFQ1RfVk9URRADEhcKE1NDT1JFX1JFQVNPTl9SRUNBU1QQBBIVChFTQ09SRV9SRUFTT05fU1dBUBAFEhYKElNDT1JFX1JFQVNPTl9CT05VUxAGEhcKE1NDT1JFX1JFQVNPTl9XSU5ORVIQBxIcChhTQ09SRV9SRUFTT05fRklOQUxFX1ZPVEUQCEJFWkNnaXRodWIuY29tL21pbnR0aGloYS9wYXJ0eS1nYW1lcy9zZXJ2ZXIvaW50ZXJuYWwvZ2FtZXMvZW5jb3JlL3BiO3BiYgZwcm90bzM");
 
 /**
  * Sent as StartGame.options (proto3-JSON). The zero value is the default.
@@ -47,13 +47,14 @@ export type Contestant = Message<"encore.v1.Contestant"> & {
   playerId: string;
 
   /**
-   * How to write their stage name: a pattern holding "{name}", which the
-   * client replaces with the player's display name. "{name}" alone to begin
-   * with; something like "Turbo {name}" after a recast.
+   * Their stage name. Their display name to begin with; after a recast the
+   * last one with a vowel changed ("Maya" becomes "Moya"), or, with no vowel
+   * to change, a variation like "Turbo Bryn". Never the same as another
+   * contestant's name.
    *
-   * @generated from field: string name_format = 2;
+   * @generated from field: string name = 2;
    */
-  nameFormat: string;
+  name: string;
 
   /**
    * Their defining detail, as typed or picked.
@@ -75,6 +76,13 @@ export type Contestant = Message<"encore.v1.Contestant"> & {
    * @generated from field: int32 version = 5;
    */
   version: number;
+
+  /**
+   * The stage names they went by before, oldest first.
+   *
+   * @generated from field: repeated string previous_names = 6;
+   */
+  previousNames: string[];
 };
 
 /**
@@ -186,6 +194,13 @@ export type Answer = Message<"encore.v1.Answer"> & {
    * @generated from field: string author_id = 3;
    */
   authorId: string;
+
+  /**
+   * Who the answer accuses. Accusation round only.
+   *
+   * @generated from field: string target_id = 4;
+   */
+  targetId: string;
 };
 
 /**
@@ -456,6 +471,24 @@ export type EncoreServerMessage = Message<"encore.v1.EncoreServerMessage"> & {
      */
     value: FinalResult;
     case: "finalResult";
+  } | {
+    /**
+     * @generated from field: encore.v1.FinaleVotePhase finale_vote_phase = 23;
+     */
+    value: FinaleVotePhase;
+    case: "finaleVotePhase";
+  } | {
+    /**
+     * @generated from field: encore.v1.YourFinaleVote your_finale_vote = 24;
+     */
+    value: YourFinaleVote;
+    case: "yourFinaleVote";
+  } | {
+    /**
+     * @generated from field: encore.v1.VictorySpeech victory_speech = 25;
+     */
+    value: VictorySpeech;
+    case: "victorySpeech";
   } | { case: undefined; value?: undefined };
 };
 
@@ -646,6 +679,15 @@ export type RoundIntro = Message<"encore.v1.RoundIntro"> & {
    * @generated from field: repeated string player_ids = 8;
    */
   playerIds: string[];
+
+  /**
+   * How many times the host has swapped this round's prompt. A RoundIntro
+   * for a round already under way is a swap: the old prompt and any answers
+   * to it are gone.
+   *
+   * @generated from field: int32 swaps = 9;
+   */
+  swaps: number;
 };
 
 /**
@@ -684,6 +726,13 @@ export type YourAnswer = Message<"encore.v1.YourAnswer"> & {
    * @generated from field: string text = 1;
    */
   text: string;
+
+  /**
+   * Who it accuses. Accusation round only.
+   *
+   * @generated from field: string target_id = 2;
+   */
+  targetId: string;
 };
 
 /**
@@ -822,6 +871,15 @@ export type ChallengeResult = Message<"encore.v1.ChallengeResult"> & {
    * @generated from field: bool drawn = 6;
    */
   drawn: boolean;
+
+  /**
+   * The authors of the most-voted answers, every one of them on a tie, who
+   * each get the winner's bonus. Empty when the vote was skipped or nobody
+   * got a vote.
+   *
+   * @generated from field: repeated string bonus_ids = 7;
+   */
+  bonusIds: string[];
 };
 
 /**
@@ -1166,6 +1224,21 @@ export type FinalResult = Message<"encore.v1.FinalResult"> & {
    * @generated from field: repeated encore.v1.Contestant contestants = 4;
    */
   contestants: Contestant[];
+
+  /**
+   * The finale vote: how many votes each contestant got, most first. Empty
+   * when the season ended early.
+   *
+   * @generated from field: repeated encore.v1.Tally finale_votes = 5;
+   */
+  finaleVotes: Tally[];
+
+  /**
+   * The longest victory speech a winner may give, in characters.
+   *
+   * @generated from field: int32 max_speech_length = 6;
+   */
+  maxSpeechLength: number;
 };
 
 /**
@@ -1174,6 +1247,82 @@ export type FinalResult = Message<"encore.v1.FinalResult"> & {
  */
 export const FinalResultSchema: GenMessage<FinalResult> = /*@__PURE__*/
   messageDesc(file_encore, 32);
+
+/**
+ * Broadcast when the finale vote opens, after the last round.
+ *
+ * @generated from message encore.v1.FinaleVotePhase
+ */
+export type FinaleVotePhase = Message<"encore.v1.FinaleVotePhase"> & {
+  /**
+   * @generated from field: int32 seconds = 1;
+   */
+  seconds: number;
+
+  /**
+   * Who can be voted for: everyone still here, as they are now.
+   *
+   * @generated from field: repeated encore.v1.Contestant contestants = 2;
+   */
+  contestants: Contestant[];
+
+  /**
+   * What each vote is worth to the contestant who gets it.
+   *
+   * @generated from field: int32 points_per_vote = 3;
+   */
+  pointsPerVote: number;
+};
+
+/**
+ * Describes the message encore.v1.FinaleVotePhase.
+ * Use `create(FinaleVotePhaseSchema)` to create a new message.
+ */
+export const FinaleVotePhaseSchema: GenMessage<FinaleVotePhase> = /*@__PURE__*/
+  messageDesc(file_encore, 33);
+
+/**
+ * Private: who you voted for in the finale.
+ *
+ * @generated from message encore.v1.YourFinaleVote
+ */
+export type YourFinaleVote = Message<"encore.v1.YourFinaleVote"> & {
+  /**
+   * @generated from field: string player_id = 1;
+   */
+  playerId: string;
+};
+
+/**
+ * Describes the message encore.v1.YourFinaleVote.
+ * Use `create(YourFinaleVoteSchema)` to create a new message.
+ */
+export const YourFinaleVoteSchema: GenMessage<YourFinaleVote> = /*@__PURE__*/
+  messageDesc(file_encore, 34);
+
+/**
+ * Broadcast when a winner gives their victory speech.
+ *
+ * @generated from message encore.v1.VictorySpeech
+ */
+export type VictorySpeech = Message<"encore.v1.VictorySpeech"> & {
+  /**
+   * @generated from field: string player_id = 1;
+   */
+  playerId: string;
+
+  /**
+   * @generated from field: string text = 2;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message encore.v1.VictorySpeech.
+ * Use `create(VictorySpeechSchema)` to create a new message.
+ */
+export const VictorySpeechSchema: GenMessage<VictorySpeech> = /*@__PURE__*/
+  messageDesc(file_encore, 35);
 
 /**
  * @generated from message encore.v1.EncoreClientMessage
@@ -1236,6 +1385,24 @@ export type EncoreClientMessage = Message<"encore.v1.EncoreClientMessage"> & {
      */
     value: Finish;
     case: "finish";
+  } | {
+    /**
+     * @generated from field: encore.v1.VoteFinale vote_finale = 10;
+     */
+    value: VoteFinale;
+    case: "voteFinale";
+  } | {
+    /**
+     * @generated from field: encore.v1.SubmitSpeech submit_speech = 11;
+     */
+    value: SubmitSpeech;
+    case: "submitSpeech";
+  } | {
+    /**
+     * @generated from field: encore.v1.HostNewPrompt host_new_prompt = 12;
+     */
+    value: HostNewPrompt;
+    case: "hostNewPrompt";
   } | { case: undefined; value?: undefined };
 };
 
@@ -1244,7 +1411,7 @@ export type EncoreClientMessage = Message<"encore.v1.EncoreClientMessage"> & {
  * Use `create(EncoreClientMessageSchema)` to create a new message.
  */
 export const EncoreClientMessageSchema: GenMessage<EncoreClientMessage> = /*@__PURE__*/
-  messageDesc(file_encore, 33);
+  messageDesc(file_encore, 36);
 
 /**
  * Casting: this player's defining detail and look. Can be sent again until
@@ -1269,7 +1436,7 @@ export type SetProfile = Message<"encore.v1.SetProfile"> & {
  * Use `create(SetProfileSchema)` to create a new message.
  */
 export const SetProfileSchema: GenMessage<SetProfile> = /*@__PURE__*/
-  messageDesc(file_encore, 34);
+  messageDesc(file_encore, 37);
 
 /**
  * This player's answer. Can be sent again until writing closes; the last one
@@ -1282,6 +1449,14 @@ export type SubmitAnswer = Message<"encore.v1.SubmitAnswer"> & {
    * @generated from field: string text = 1;
    */
   text: string;
+
+  /**
+   * Who the answer accuses: required in the accusation round, ignored in any
+   * other. Never the writer.
+   *
+   * @generated from field: string target_id = 2;
+   */
+  targetId: string;
 };
 
 /**
@@ -1289,7 +1464,7 @@ export type SubmitAnswer = Message<"encore.v1.SubmitAnswer"> & {
  * Use `create(SubmitAnswerSchema)` to create a new message.
  */
 export const SubmitAnswerSchema: GenMessage<SubmitAnswer> = /*@__PURE__*/
-  messageDesc(file_encore, 35);
+  messageDesc(file_encore, 38);
 
 /**
  * One vote for an answer. It cannot be changed.
@@ -1308,7 +1483,7 @@ export type VoteAnswer = Message<"encore.v1.VoteAnswer"> & {
  * Use `create(VoteAnswerSchema)` to create a new message.
  */
 export const VoteAnswerSchema: GenMessage<VoteAnswer> = /*@__PURE__*/
-  messageDesc(file_encore, 36);
+  messageDesc(file_encore, 39);
 
 /**
  * Use the advantage this player holds on someone. It cannot be changed.
@@ -1327,7 +1502,7 @@ export type UseAdvantage = Message<"encore.v1.UseAdvantage"> & {
  * Use `create(UseAdvantageSchema)` to create a new message.
  */
 export const UseAdvantageSchema: GenMessage<UseAdvantage> = /*@__PURE__*/
-  messageDesc(file_encore, 37);
+  messageDesc(file_encore, 40);
 
 /**
  * One vote to eliminate a contestant. It cannot be changed.
@@ -1346,7 +1521,7 @@ export type VoteEliminate = Message<"encore.v1.VoteEliminate"> & {
  * Use `create(VoteEliminateSchema)` to create a new message.
  */
 export const VoteEliminateSchema: GenMessage<VoteEliminate> = /*@__PURE__*/
-  messageDesc(file_encore, 38);
+  messageDesc(file_encore, 41);
 
 /**
  * The eliminated contestant's parting line.
@@ -1365,7 +1540,7 @@ export type SubmitGoodbye = Message<"encore.v1.SubmitGoodbye"> & {
  * Use `create(SubmitGoodbyeSchema)` to create a new message.
  */
 export const SubmitGoodbyeSchema: GenMessage<SubmitGoodbye> = /*@__PURE__*/
-  messageDesc(file_encore, 39);
+  messageDesc(file_encore, 42);
 
 /**
  * Host only: end the current phase now.
@@ -1380,7 +1555,7 @@ export type HostNext = Message<"encore.v1.HostNext"> & {
  * Use `create(HostNextSchema)` to create a new message.
  */
 export const HostNextSchema: GenMessage<HostNext> = /*@__PURE__*/
-  messageDesc(file_encore, 40);
+  messageDesc(file_encore, 43);
 
 /**
  * Host only: end the season now and show the scores.
@@ -1395,7 +1570,7 @@ export type HostEnd = Message<"encore.v1.HostEnd"> & {
  * Use `create(HostEndSchema)` to create a new message.
  */
 export const HostEndSchema: GenMessage<HostEnd> = /*@__PURE__*/
-  messageDesc(file_encore, 41);
+  messageDesc(file_encore, 44);
 
 /**
  * Host only, on the final screen: back to the lobby.
@@ -1410,7 +1585,63 @@ export type Finish = Message<"encore.v1.Finish"> & {
  * Use `create(FinishSchema)` to create a new message.
  */
 export const FinishSchema: GenMessage<Finish> = /*@__PURE__*/
-  messageDesc(file_encore, 42);
+  messageDesc(file_encore, 45);
+
+/**
+ * The finale: one vote for the contestant who deserves to win, never
+ * yourself. It cannot be changed.
+ *
+ * @generated from message encore.v1.VoteFinale
+ */
+export type VoteFinale = Message<"encore.v1.VoteFinale"> & {
+  /**
+   * @generated from field: string player_id = 1;
+   */
+  playerId: string;
+};
+
+/**
+ * Describes the message encore.v1.VoteFinale.
+ * Use `create(VoteFinaleSchema)` to create a new message.
+ */
+export const VoteFinaleSchema: GenMessage<VoteFinale> = /*@__PURE__*/
+  messageDesc(file_encore, 46);
+
+/**
+ * A winner's victory speech, on the final screen. Once only.
+ *
+ * @generated from message encore.v1.SubmitSpeech
+ */
+export type SubmitSpeech = Message<"encore.v1.SubmitSpeech"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message encore.v1.SubmitSpeech.
+ * Use `create(SubmitSpeechSchema)` to create a new message.
+ */
+export const SubmitSpeechSchema: GenMessage<SubmitSpeech> = /*@__PURE__*/
+  messageDesc(file_encore, 47);
+
+/**
+ * Host only, while the prompt is up or being answered: swap the round's
+ * prompt for another one from the same round. Answers written so far are
+ * dropped and the round starts again from its intro.
+ *
+ * @generated from message encore.v1.HostNewPrompt
+ */
+export type HostNewPrompt = Message<"encore.v1.HostNewPrompt"> & {
+};
+
+/**
+ * Describes the message encore.v1.HostNewPrompt.
+ * Use `create(HostNewPromptSchema)` to create a new message.
+ */
+export const HostNewPromptSchema: GenMessage<HostNewPrompt> = /*@__PURE__*/
+  messageDesc(file_encore, 48);
 
 /**
  * The five challenges of a season, in the order they are played.
@@ -1445,11 +1676,11 @@ export enum RoundKind {
   ANONYMOUS = 3,
 
   /**
-   * A big open scenario.
+   * Each contestant picks someone else and writes an accusation about them.
    *
-   * @generated from enum value: ROUND_KIND_OPEN = 4;
+   * @generated from enum value: ROUND_KIND_ACCUSATION = 4;
    */
-  OPEN = 4,
+  ACCUSATION = 4,
 
   /**
    * The closing pitch.
@@ -1477,7 +1708,7 @@ export enum Advantage {
   UNSPECIFIED = 0,
 
   /**
-   * You cannot be voted out this round. Needs no target.
+   * House Shield: you cannot be voted out this round. Needs no target.
    *
    * @generated from enum value: ADVANTAGE_IMMUNITY = 1;
    */
@@ -1517,6 +1748,21 @@ export enum Advantage {
    * @generated from enum value: ADVANTAGE_VOTE_BLOCK = 6;
    */
   VOTE_BLOCK = 6,
+
+  /**
+   * Your elimination vote counts twice, in the runoff too. Needs no target.
+   *
+   * @generated from enum value: ADVANTAGE_DOUBLE_VOTE = 7;
+   */
+  DOUBLE_VOTE = 7,
+
+  /**
+   * Another contestant of your choice starts the elimination vote with one
+   * vote against them.
+   *
+   * @generated from enum value: ADVANTAGE_NOMINATION = 8;
+   */
+  NOMINATION = 8,
 }
 
 /**
@@ -1577,6 +1823,20 @@ export enum ScoreReason {
    * @generated from enum value: SCORE_REASON_BONUS = 6;
    */
   BONUS = 6,
+
+  /**
+   * Your answer was the most voted (alone or tied).
+   *
+   * @generated from enum value: SCORE_REASON_WINNER = 7;
+   */
+  WINNER = 7,
+
+  /**
+   * Votes for you in the finale.
+   *
+   * @generated from enum value: SCORE_REASON_FINALE_VOTE = 8;
+   */
+  FINALE_VOTE = 8,
 }
 
 /**

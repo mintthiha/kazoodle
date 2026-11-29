@@ -24,7 +24,7 @@ export function EncoreLobbySetup({ value, onChange, onlineCount }: LobbySetupPro
 
   // The estimate is for the table as it stands, or the smallest one that can
   // play while people are still joining.
-  const players = Math.min(Math.max(onlineCount, 3), 12);
+  const players = Math.min(Math.max(onlineCount, 4), 9);
   return (
     <div className="eh-setup">
       <Segmented<Pace>

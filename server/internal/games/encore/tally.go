@@ -56,15 +56,29 @@ func topAuthors(answers []answer, counts map[string]int) []string {
 	return out
 }
 
-// countedVotes is the elimination count that decides: votes for each
-// eligible contestant, less the votes against them an advantage cancelled
-// (never below zero). Votes for anyone not eligible — protected, or gone —
-// count for nothing.
-func countedVotes(votes map[string]string, eligible []string, cancels map[string]int) map[string]int {
-	raw := tally(votes)
+// weightedTally is an elimination tally: like tally, but a voter in weights
+// casts that many votes instead of one (Double Vote).
+func weightedTally(votes map[string]string, weights map[string]int) map[string]int {
+	counts := make(map[string]int, len(votes))
+	for voter, choice := range votes {
+		w := weights[voter] // a missing key reads as 0, the zero value
+		if w == 0 {
+			w = 1
+		}
+		counts[choice] += w
+	}
+	return counts
+}
+
+// countedVotes is the elimination count that decides: the weighted votes for
+// each eligible contestant, plus the adjustments advantages made (a
+// Nomination adds one, a Vote Cancel takes one away), never below zero.
+// Votes for anyone not eligible — protected, or gone — count for nothing.
+func countedVotes(votes map[string]string, eligible []string, adjust, weights map[string]int) map[string]int {
+	raw := weightedTally(votes, weights)
 	out := make(map[string]int, len(eligible))
 	for _, id := range eligible {
-		out[id] = max(0, raw[id]-cancels[id])
+		out[id] = max(0, raw[id]+adjust[id])
 	}
 	return out
 }

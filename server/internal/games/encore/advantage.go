@@ -9,31 +9,44 @@ import (
 
 // The advantages. The challenge winner gets the round's advantage (a tie is
 // drawn, so there is only ever one holder). They are resolved in a fixed
-// order, so two can never conflict: protection (Immunity, Bodyguard) and Vote Block when the
-// elimination vote opens, Bonus then Point Swap as the advantage phase
-// closes, and Vote Cancel when the votes are counted.
+// order, so two can never conflict: protection (Immunity, Bodyguard) and Vote
+// Block when the elimination vote opens, Bonus then Point Swap as the
+// advantage phase closes, and Vote Cancel, Nomination and Double Vote when the
+// votes are counted. One advantage per round means one contestant never holds
+// two at once, which is the spec's "do not stack" rule.
 
 // seasonAdvantages is the advantage for each round. Round one is always
-// Immunity, the easiest to explain; the other four are drawn from the rest
-// without repeats, so a season shows off most of the set and two seasons
-// differ.
+// Immunity (the House Shield), the easiest to explain; the other four are
+// drawn from the pool without repeats, so two seasons differ.
+//
+// advantagePool is the spec's "configurable pool": take one out of this list
+// and no season deals it. It must keep at least len(season)-1 entries.
+var advantagePool = []pb.Advantage{
+	pb.Advantage_ADVANTAGE_BODYGUARD,
+	pb.Advantage_ADVANTAGE_POINT_SWAP,
+	pb.Advantage_ADVANTAGE_VOTE_CANCEL,
+	pb.Advantage_ADVANTAGE_BONUS,
+	pb.Advantage_ADVANTAGE_VOTE_BLOCK,
+	pb.Advantage_ADVANTAGE_DOUBLE_VOTE,
+	pb.Advantage_ADVANTAGE_NOMINATION,
+}
+
 func seasonAdvantages(r *rand.Rand) []pb.Advantage {
-	rest := []pb.Advantage{
-		pb.Advantage_ADVANTAGE_BODYGUARD,
-		pb.Advantage_ADVANTAGE_POINT_SWAP,
-		pb.Advantage_ADVANTAGE_VOTE_CANCEL,
-		pb.Advantage_ADVANTAGE_BONUS,
-		pb.Advantage_ADVANTAGE_VOTE_BLOCK,
-	}
+	rest := slices.Clone(advantagePool)
 	r.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
 	out := []pb.Advantage{pb.Advantage_ADVANTAGE_IMMUNITY}
 	return append(out, rest[:len(season)-1]...)
 }
 
-// needsTarget reports whether an advantage is aimed at someone. Immunity is
-// the only one that is not: it protects its holder, so it plays itself.
+// needsTarget reports whether an advantage is aimed at someone. Immunity and
+// Double Vote are not: each works on its holder, so it plays itself.
 func needsTarget(a pb.Advantage) bool {
-	return a != pb.Advantage_ADVANTAGE_IMMUNITY
+	return !selfPlayed(a)
+}
+
+// selfPlayed reports whether an advantage always works on its own holder.
+func selfPlayed(a pb.Advantage) bool {
+	return a == pb.Advantage_ADVANTAGE_IMMUNITY || a == pb.Advantage_ADVANTAGE_DOUBLE_VOTE
 }
 
 // canTarget reports whether holder may use a on target. The target must be
@@ -46,7 +59,8 @@ func canTarget(a pb.Advantage, holder, target string, present []string) bool {
 	switch a {
 	case pb.Advantage_ADVANTAGE_BONUS, pb.Advantage_ADVANTAGE_VOTE_CANCEL:
 		return true
-	case pb.Advantage_ADVANTAGE_BODYGUARD, pb.Advantage_ADVANTAGE_POINT_SWAP, pb.Advantage_ADVANTAGE_VOTE_BLOCK:
+	case pb.Advantage_ADVANTAGE_BODYGUARD, pb.Advantage_ADVANTAGE_POINT_SWAP, pb.Advantage_ADVANTAGE_VOTE_BLOCK,
+		pb.Advantage_ADVANTAGE_NOMINATION:
 		return target != holder
 	default:
 		return false
@@ -60,8 +74,8 @@ type play struct {
 }
 
 // playsOf are the advantages actually used this round, in the holders'
-// order. Immunity counts as used on its holder; an aimed advantage nobody
-// aimed in time is simply lost.
+// order. Immunity and Double Vote count as used on their holder; an aimed
+// advantage nobody aimed in time is simply lost.
 func playsOf(a pb.Advantage, holders map[string]string, order []string) []play {
 	var out []play
 	for _, id := range order {
@@ -69,7 +83,7 @@ func playsOf(a pb.Advantage, holders map[string]string, order []string) []play {
 		if !ok {
 			continue
 		}
-		if a == pb.Advantage_ADVANTAGE_IMMUNITY {
+		if selfPlayed(a) {
 			target = id
 		}
 		if target != "" {
@@ -80,10 +94,12 @@ func playsOf(a pb.Advantage, holders map[string]string, order []string) []play {
 }
 
 // shields is what the round's plays do to the elimination vote: who cannot
-// be voted out, who cannot vote, and how many votes against each contestant
-// are thrown out.
-func shields(a pb.Advantage, plays []play) (protected, blocked []string, cancels map[string]int) {
-	cancels = make(map[string]int)
+// be voted out, who cannot vote, how many votes each contestant starts with
+// or has thrown out (adjust: +1 per Nomination, -1 per Vote Cancel), and whose
+// ballot counts for more than one (weights).
+func shields(a pb.Advantage, plays []play) (protected, blocked []string, adjust, weights map[string]int) {
+	adjust = make(map[string]int)
+	weights = make(map[string]int)
 	for _, p := range plays {
 		switch a {
 		case pb.Advantage_ADVANTAGE_IMMUNITY, pb.Advantage_ADVANTAGE_BODYGUARD:
@@ -95,8 +111,12 @@ func shields(a pb.Advantage, plays []play) (protected, blocked []string, cancels
 				blocked = append(blocked, p.target)
 			}
 		case pb.Advantage_ADVANTAGE_VOTE_CANCEL:
-			cancels[p.target]++
+			adjust[p.target]--
+		case pb.Advantage_ADVANTAGE_NOMINATION:
+			adjust[p.target]++
+		case pb.Advantage_ADVANTAGE_DOUBLE_VOTE:
+			weights[p.target] = 2
 		}
 	}
-	return protected, blocked, cancels
+	return protected, blocked, adjust, weights
 }

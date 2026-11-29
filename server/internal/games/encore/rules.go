@@ -6,15 +6,18 @@ import (
 	"github.com/mintthiha/party-games/server/internal/games/encore/pb"
 )
 
-// The table size. Three is the fewest for which "vote for someone else's
-// answer" and "vote someone else out" are both choices; twelve is as many
-// answers as a phone ballot stays readable for.
+// The table size: four to nine contestants, as the Comeback Club spec asks.
+// Four is the fewest at which the pairing round, the finale vote and an
+// elimination all leave real choices; nine keeps the answer ballot readable
+// on a phone.
 const (
-	minPlayers = 3
-	maxPlayers = 12
+	minPlayers = 4
+	maxPlayers = 9
 
 	// minToContinue is how few players a season carries on with once it has
-	// started.
+	// started. Lower than minPlayers on purpose: three is still a game (every
+	// vote still has a choice), and ending a season because one phone left
+	// would punish everyone else.
 	minToContinue = 3
 )
 
@@ -22,6 +25,7 @@ const (
 const (
 	maxTagLength     = 32 // a defining detail written in casting
 	maxGoodbyeLength = 80
+	maxSpeechLength  = 120
 
 	// tagsOffered is how many defining details casting offers to pick from.
 	tagsOffered = 6
@@ -36,6 +40,8 @@ type scoringRules struct {
 	correctVote    int // you voted for the contestant who was eliminated
 	recastPenalty  int // you were voted out (scores never go below zero)
 	advantageBonus int // what the Bonus Points advantage hands out
+	winnerBonus    int // your answer was the most voted, alone or tied
+	finaleVote     int // each finale vote for you
 }
 
 var scoring = scoringRules{
@@ -44,6 +50,8 @@ var scoring = scoringRules{
 	correctVote:    1,
 	recastPenalty:  2,
 	advantageBonus: 2,
+	winnerBonus:    2,
+	finaleVote:     2,
 }
 
 // challenge is one round of the season: what kind it is, where its prompts
@@ -61,7 +69,7 @@ var season = []challenge{
 	{pb.RoundKind_ROUND_KIND_PREMIERE, "premiere", 60 * time.Second, 100},
 	{pb.RoundKind_ROUND_KIND_CONNECTIONS, "connections", 60 * time.Second, 100},
 	{pb.RoundKind_ROUND_KIND_ANONYMOUS, "anonymous", 40 * time.Second, 70},
-	{pb.RoundKind_ROUND_KIND_OPEN, "open", 75 * time.Second, 140},
+	{pb.RoundKind_ROUND_KIND_ACCUSATION, "accusation", 75 * time.Second, 120},
 	{pb.RoundKind_ROUND_KIND_FINALE, "finale", 60 * time.Second, 120},
 }
 
@@ -106,6 +114,7 @@ type timings struct {
 	elimResult  time.Duration
 	goodbye     time.Duration
 	reentry     time.Duration
+	finaleVote  time.Duration
 	// grace is added to the clocks a player taps or types against, on top of
 	// the time shown, so a last-second message has a moment to arrive.
 	grace time.Duration
@@ -131,6 +140,7 @@ var defaultTimings = timings{
 	elimResult:  10 * time.Second,
 	goodbye:     20 * time.Second,
 	reentry:     12 * time.Second,
+	finaleVote:  30 * time.Second,
 	grace:       2 * time.Second,
 	settle:      1500 * time.Millisecond,
 }
@@ -158,4 +168,9 @@ const (
 	codeNotHost         = "encore.not_host"
 	codeMatchOver       = "encore.match_over"
 	codeNotOver         = "encore.not_over"
+	codeTargetNeeded    = "encore.target_needed"
+	codeNotWinner       = "encore.not_winner"
+	codeSpeechEmpty     = "encore.speech_empty"
+	codeSpeechTooLong   = "encore.speech_too_long"
+	codeNoMorePrompts   = "encore.no_more_prompts"
 )

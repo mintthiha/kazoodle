@@ -46,13 +46,21 @@ func (g *Game) Init(players []game.Player, options []byte) (game.State, []game.E
 	}
 
 	roster := make([]string, len(players))
+	names := make(map[string]string, len(players))
 	for i, p := range players {
 		roster[i] = p.ID
+		// The room always sends a name; the id stands in only so a stage name
+		// can never be blank.
+		names[p.ID] = p.Name
+		if p.Name == "" {
+			names[p.ID] = p.ID
+		}
 	}
 
 	st := &state{
 		roster:   roster,
 		present:  roster,
+		names:    names,
 		opts:     readOptions(&opts),
 		times:    g.times,
 		locale:   game.MatchLocale(players, locales),
@@ -107,7 +115,7 @@ func (g *Game) Advance(current game.State, ev game.Event) (game.State, []game.Ef
 	case *pb.EncoreClientMessage_SetProfile:
 		return advanceProfile(st, ev.PlayerID, body.SetProfile.GetTag(), body.SetProfile.GetLookId())
 	case *pb.EncoreClientMessage_SubmitAnswer:
-		return advanceAnswer(st, ev.PlayerID, body.SubmitAnswer.GetText())
+		return advanceAnswer(st, ev.PlayerID, body.SubmitAnswer.GetText(), body.SubmitAnswer.GetTargetId())
 	case *pb.EncoreClientMessage_VoteAnswer:
 		return advanceVote(st, ev.PlayerID, body.VoteAnswer.GetAnswerId())
 	case *pb.EncoreClientMessage_UseAdvantage:
@@ -116,6 +124,12 @@ func (g *Game) Advance(current game.State, ev game.Event) (game.State, []game.Ef
 		return advanceElimVote(st, ev.PlayerID, body.VoteEliminate.GetPlayerId())
 	case *pb.EncoreClientMessage_SubmitGoodbye:
 		return advanceGoodbye(st, ev.PlayerID, body.SubmitGoodbye.GetText())
+	case *pb.EncoreClientMessage_VoteFinale:
+		return advanceFinaleVote(st, ev.PlayerID, body.VoteFinale.GetPlayerId())
+	case *pb.EncoreClientMessage_SubmitSpeech:
+		return advanceSpeech(st, ev.PlayerID, body.SubmitSpeech.GetText())
+	case *pb.EncoreClientMessage_HostNewPrompt:
+		return hostOnly(ev, st, advanceNewPrompt)
 	case *pb.EncoreClientMessage_HostNext:
 		return hostOnly(ev, st, advanceNext)
 	case *pb.EncoreClientMessage_HostEnd:
@@ -175,7 +189,11 @@ func advanceProfile(st *state, playerID, rawTag, lookID string) (game.State, []g
 
 // advanceAnswer takes a player's challenge answer. They can change it until
 // writing closes; the last one counts.
-func advanceAnswer(st *state, playerID, raw string) (game.State, []game.Effect, error) {
+//
+// In the accusation round it also takes who the answer accuses: someone else
+// in this round who is still here. Any other round ignores a target, so a
+// stray one from an old client does no harm.
+func advanceAnswer(st *state, playerID, raw, target string) (game.State, []game.Effect, error) {
 	if err := inPhase(st, playerID, phaseWrite); err != nil {
 		return st, nil, err
 	}
@@ -189,10 +207,92 @@ func advanceAnswer(st *state, playerID, raw string) (game.State, []game.Effect, 
 	case utf8.RuneCountInString(text) > season[st.round].maxLength:
 		return st, nil, game.Reject(codeAnswerTooLong, "the answer is over %d characters", season[st.round].maxLength)
 	}
+	if !st.accusation() {
+		target = ""
+	} else {
+		switch {
+		case target == "":
+			return st, nil, game.Reject(codeTargetNeeded, "an accusation needs someone to accuse")
+		case target == playerID || !slices.Contains(st.players, target) || !st.isPresent(target):
+			return st, nil, game.Reject(codeBadTarget, "%s cannot accuse %q", playerID, target)
+		}
+	}
 
 	next := st.clone()
 	next.drafts[playerID] = text
-	return next, handedIn(next, playerID, yourAnswer(text)), nil
+	if target != "" {
+		next.targets[playerID] = target
+	}
+	return next, handedIn(next, playerID, yourAnswer(text, target)), nil
+}
+
+// advanceFinaleVote takes one vote for who deserves to win: anyone still here
+// but yourself. It cannot be changed.
+func advanceFinaleVote(st *state, playerID, target string) (game.State, []game.Effect, error) {
+	if err := inPhase(st, playerID, phaseFinaleVote); err != nil {
+		return st, nil, err
+	}
+	if _, done := st.finaleVotes[playerID]; done {
+		return st, nil, game.Reject(codeAlreadyDone, "%s has already voted", playerID)
+	}
+	if !st.isPresent(target) {
+		return st, nil, game.Reject(codeNoSuchCandidate, "%q cannot be voted for", target)
+	}
+	if target == playerID {
+		return st, nil, game.Reject(codeOwnVote, "%s voted for themselves", playerID)
+	}
+
+	next := st.clone()
+	next.finaleVotes[playerID] = target
+	return next, handedIn(next, playerID, yourFinaleVote(target)), nil
+}
+
+// advanceSpeech takes a winner's victory speech on the final screen, once.
+// The final screen has no clock, so the speech is simply shown to everyone.
+func advanceSpeech(st *state, playerID, raw string) (game.State, []game.Effect, error) {
+	if err := inPhase(st, playerID, phaseFinal); err != nil {
+		return st, nil, err
+	}
+	if !slices.Contains(winners(st.standings()), playerID) {
+		return st, nil, game.Reject(codeNotWinner, "%s did not win", playerID)
+	}
+	if _, done := st.speeches[playerID]; done {
+		return st, nil, game.Reject(codeAlreadyDone, "%s has already given their speech", playerID)
+	}
+	text := game.CleanText(raw)
+	switch {
+	case text == "":
+		return st, nil, game.Reject(codeSpeechEmpty, "the speech is empty")
+	case utf8.RuneCountInString(text) > maxSpeechLength:
+		return st, nil, game.Reject(codeSpeechTooLong, "the speech is over %d characters", maxSpeechLength)
+	}
+
+	next := st.clone()
+	if next.speeches == nil {
+		// A map field starts as nil, and writing to a nil map panics. The
+		// speeches map is only made here, when the first one arrives.
+		next.speeches = make(map[string]string)
+	}
+	next.speeches[playerID] = text
+	return next, []game.Effect{game.Send{Msg: victorySpeech(playerID, text)}}, nil
+}
+
+// advanceNewPrompt swaps the round's prompt for one it has not shown yet, and
+// starts the round again from its intro. Answers already written were for the
+// old prompt, so they are dropped.
+func advanceNewPrompt(st *state) (game.State, []game.Effect, error) {
+	if st.phase != phaseIntro && st.phase != phaseWrite {
+		return st, nil, game.Reject(codeTooLate, "the prompt can only be swapped before the answers are in (phase %s)", st.phase)
+	}
+	next := st.clone()
+	next.skips++
+	if !next.drawPrompt() {
+		return st, nil, game.Reject(codeNoMorePrompts, "every prompt for this round has been used")
+	}
+	next.drafts = make(map[string]string)
+	next.targets = make(map[string]string)
+	next.phase = phaseIntro
+	return next, enter(next), nil
 }
 
 // advanceVote takes one vote for an answer: one with words in it, and never

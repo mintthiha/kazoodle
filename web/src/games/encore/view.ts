@@ -19,6 +19,7 @@ import {
   type EliminationVotePhase,
   type EncoreServerMessage,
   type FinalResult,
+  type FinaleVotePhase,
   type GoodbyePhase,
   type PlayerProgress,
   type Reentry,
@@ -41,6 +42,7 @@ export type Stage =
   | "elimResult"
   | "goodbye"
   | "reentry"
+  | "finaleVote"
   | "final";
 
 export interface View {
@@ -62,6 +64,8 @@ export interface View {
 
   round: RoundIntro | null;
   myAnswer: string | null;
+  /** Who this phone's answer accuses, in the accusation round. */
+  myTarget: string | null;
   answers: Answer[];
   /** Which of the answers is this phone's. */
   myEntry: string | null;
@@ -76,7 +80,11 @@ export interface View {
   goodbye: GoodbyePhase | null;
   myGoodbye: string | null;
   reentry: Reentry | null;
+  finaleVote: FinaleVotePhase | null;
+  myFinaleVote: string | null;
   final: FinalResult | null;
+  /** Victory speeches given on the final screen, by winner. */
+  speeches: Record<string, string>;
 }
 
 /** The fresh view a season opens with. */
@@ -99,6 +107,7 @@ function freshRound(round: RoundIntro | null) {
   return {
     round,
     myAnswer: null,
+    myTarget: null,
     answers: [],
     myEntry: null,
     myVote: null,
@@ -111,7 +120,10 @@ function freshRound(round: RoundIntro | null) {
     goodbye: null,
     myGoodbye: null,
     reentry: null,
+    finaleVote: null,
+    myFinaleVote: null,
     final: null,
+    speeches: {},
   };
 }
 
@@ -122,7 +134,9 @@ export function fold(view: View | null, msg: EncoreServerMessage): View | null {
   if (body.case === "castingPhase") return opening(body.value);
   if (view === null) return null;
 
-  const r = view.round?.round ?? 0;
+  // The round, and how many times its prompt was swapped: a swap reruns the
+  // intro and the writing, and each rerun needs a clock key of its own.
+  const r = view.round ? `${view.round.round}.${view.round.swaps}` : "0";
   // The phases that open a clock all reset progress: the progress message for
   // the new phase follows right behind.
   const phase = (stage: Stage, seconds: number, key: string): View => ({
@@ -149,14 +163,14 @@ export function fold(view: View | null, msg: EncoreServerMessage): View | null {
 
     case "roundIntro":
       return {
-        ...phase("intro", body.value.seconds, `${body.value.round}:intro`),
+        ...phase("intro", body.value.seconds, `${body.value.round}.${body.value.swaps}:intro`),
         ...freshRound(body.value),
       };
 
     case "writePhase":
       return phase("write", body.value.seconds, `${r}:write`);
     case "yourAnswer":
-      return { ...view, myAnswer: body.value.text };
+      return { ...view, myAnswer: body.value.text, myTarget: body.value.targetId || null };
 
     case "answersPhase":
       return { ...phase("answers", body.value.seconds, `${r}:answers`), answers: body.value.answers };
@@ -200,19 +214,30 @@ export function fold(view: View | null, msg: EncoreServerMessage): View | null {
       return { ...phase("reentry", body.value.seconds, `${r}:reentry`), reentry: body.value, cast };
     }
 
+    case "finaleVotePhase": {
+      // The finale shows everyone as they are now; take the latest cards.
+      const cast = { ...view.cast };
+      for (const c of body.value.contestants) cast[c.playerId] = c;
+      return { ...phase("finaleVote", body.value.seconds, "finaleVote"), finaleVote: body.value, cast };
+    }
+    case "yourFinaleVote":
+      return { ...view, myFinaleVote: body.value.playerId };
+
     case "finalResult":
       return { ...phase("final", 0, "final"), final: body.value };
+    case "victorySpeech":
+      return { ...view, speeches: { ...view.speeches, [body.value.playerId]: body.value.text } };
 
     default:
       return view;
   }
 }
 
-/** A contestant's stage name: their pattern with their own name in it.
- * "Turbo {name}" and "Maya" make "Turbo Maya". Someone not cast yet goes by
- * their name. */
+/** A contestant's stage name: the server's, once they are cast ("Moya"
+ * after Maya's first recast). Someone not cast yet goes by the name they
+ * joined with. */
 export function stageName(c: Contestant | undefined, displayName: string): string {
-  return c ? c.nameFormat.replaceAll("{name}", displayName) : displayName;
+  return c?.name || displayName;
 }
 
 /** The round's prompt as one reader should see it. In the connections round
@@ -246,6 +271,12 @@ export function isDone(view: View, playerId: string): boolean {
 /** Whether the current phase is waiting on this player at all. */
 export function isWaitedOn(view: View, playerId: string): boolean {
   return view.progress.some((p) => p.playerId === playerId);
+}
+
+/** Who this phone can accuse in the accusation round: anyone else in the
+ * round who is still here. The server applies the same rule. */
+export function accusable(view: View, selfId: string, here: string[]): string[] {
+  return (view.round?.playerIds ?? []).filter((id) => id !== selfId && here.includes(id));
 }
 
 /** Who an advantage can be aimed at: the same rule the server applies. Bonus

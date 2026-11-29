@@ -58,6 +58,11 @@ func rankPlayers(players []string, scores, recasts map[string]int) []standing {
 	return rows
 }
 
+// standings is the leaderboard as it stands: the players still here.
+func (s *state) standings() []standing {
+	return rankPlayers(s.present, s.scores, s.recasts)
+}
+
 // winners are everyone ranked first.
 func winners(rows []standing) []string {
 	var out []string

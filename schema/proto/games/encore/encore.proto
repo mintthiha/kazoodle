@@ -22,9 +22,13 @@ option go_package = "github.com/mintthiha/party-games/server/internal/games/enco
 //      if the lead is shared.
 //   8. Elimination result, then the goodbye: the contestant voted out writes
 //      a parting line.
-//   9. Re-entry: the same player comes straight back as a new contestant.
+//   9. Re-entry: the same player comes straight back as a new contestant,
+//      under a name one vowel off from the last.
 //
-// After round five the scores, secret until then, are shown.
+// After round five comes the finale vote: everyone votes for the contestant
+// who deserves to win (never themselves), each vote worth two points. Then
+// the scores, secret until now, are revealed, and the winner may give a
+// victory speech.
 //
 // Two rules decide what goes in which message:
 //
@@ -49,8 +53,8 @@ enum RoundKind {
   ROUND_KIND_CONNECTIONS = 2;
   // A quick prompt, judged without knowing who wrote what.
   ROUND_KIND_ANONYMOUS = 3;
-  // A big open scenario.
-  ROUND_KIND_OPEN = 4;
+  // Each contestant picks someone else and writes an accusation about them.
+  ROUND_KIND_ACCUSATION = 4;
   // The closing pitch.
   ROUND_KIND_FINALE = 5;
 }
@@ -58,7 +62,7 @@ enum RoundKind {
 // What winning a challenge gives you for the elimination that follows.
 enum Advantage {
   ADVANTAGE_UNSPECIFIED = 0;
-  // You cannot be voted out this round. Needs no target.
+  // House Shield: you cannot be voted out this round. Needs no target.
   ADVANTAGE_IMMUNITY = 1;
   // Another contestant of your choice cannot be voted out this round.
   ADVANTAGE_BODYGUARD = 2;
@@ -70,6 +74,11 @@ enum Advantage {
   ADVANTAGE_BONUS = 5;
   // Another contestant of your choice cannot vote in the elimination.
   ADVANTAGE_VOTE_BLOCK = 6;
+  // Your elimination vote counts twice, in the runoff too. Needs no target.
+  ADVANTAGE_DOUBLE_VOTE = 7;
+  // Another contestant of your choice starts the elimination vote with one
+  // vote against them.
+  ADVANTAGE_NOMINATION = 8;
 }
 
 // Why a player's score changed.
@@ -87,22 +96,29 @@ enum ScoreReason {
   SCORE_REASON_SWAP = 5;
   // Bonus points from an advantage.
   SCORE_REASON_BONUS = 6;
+  // Your answer was the most voted (alone or tied).
+  SCORE_REASON_WINNER = 7;
+  // Votes for you in the finale.
+  SCORE_REASON_FINALE_VOTE = 8;
 }
 
 // A contestant as the show currently presents them. The player behind it
 // never changes; everything else here does when they are recast.
 message Contestant {
   string player_id = 1;
-  // How to write their stage name: a pattern holding "{name}", which the
-  // client replaces with the player's display name. "{name}" alone to begin
-  // with; something like "Turbo {name}" after a recast.
-  string name_format = 2;
+  // Their stage name. Their display name to begin with; after a recast the
+  // last one with a vowel changed ("Maya" becomes "Moya"), or, with no vowel
+  // to change, a variation like "Turbo Bryn". Never the same as another
+  // contestant's name.
+  string name = 2;
   // Their defining detail, as typed or picked.
   string tag = 3;
   // Their look: one emoji.
   string look = 4;
   // 1 for the contestant a player was cast as, one more for every recast.
   int32 version = 5;
+  // The stage names they went by before, oldest first.
+  repeated string previous_names = 6;
 }
 
 // A look on offer during casting.
@@ -134,6 +150,8 @@ message Answer {
   string text = 2;
   // Empty in the anonymous round until the result.
   string author_id = 3;
+  // Who the answer accuses. Accusation round only.
+  string target_id = 4;
 }
 
 // How one answer did, sent once the vote has closed.
@@ -193,6 +211,9 @@ message EncoreServerMessage {
     YourGoodbye your_goodbye = 20;
     Reentry reentry = 21;
     FinalResult final_result = 22;
+    FinaleVotePhase finale_vote_phase = 23;
+    YourFinaleVote your_finale_vote = 24;
+    VictorySpeech victory_speech = 25;
   }
 }
 
@@ -248,6 +269,10 @@ message RoundIntro {
   repeated Pair pairs = 7;
   // The players taking part in this round, in join order.
   repeated string player_ids = 8;
+  // How many times the host has swapped this round's prompt. A RoundIntro
+  // for a round already under way is a swap: the old prompt and any answers
+  // to it are gone.
+  int32 swaps = 9;
 }
 
 // Broadcast when writing opens.
@@ -258,6 +283,8 @@ message WritePhase {
 // Private: your answer as the server holds it.
 message YourAnswer {
   string text = 1;
+  // Who it accuses. Accusation round only.
+  string target_id = 2;
 }
 
 // Broadcast when writing closes: every answer, in display order.
@@ -297,6 +324,10 @@ message ChallengeResult {
   bool vote_skipped = 5;
   // The top answers were tied, so the show drew the winner from among them.
   bool drawn = 6;
+  // The authors of the most-voted answers, every one of them on a tie, who
+  // each get the winner's bonus. Empty when the vote was skipped or nobody
+  // got a vote.
+  repeated string bonus_ids = 7;
 }
 
 // Private: your score, whenever it changes. Nobody else is told.
@@ -391,6 +422,31 @@ message FinalResult {
   bool ended_early = 3;
   // Every contestant as they ended the season.
   repeated Contestant contestants = 4;
+  // The finale vote: how many votes each contestant got, most first. Empty
+  // when the season ended early.
+  repeated Tally finale_votes = 5;
+  // The longest victory speech a winner may give, in characters.
+  int32 max_speech_length = 6;
+}
+
+// Broadcast when the finale vote opens, after the last round.
+message FinaleVotePhase {
+  int32 seconds = 1;
+  // Who can be voted for: everyone still here, as they are now.
+  repeated Contestant contestants = 2;
+  // What each vote is worth to the contestant who gets it.
+  int32 points_per_vote = 3;
+}
+
+// Private: who you voted for in the finale.
+message YourFinaleVote {
+  string player_id = 1;
+}
+
+// Broadcast when a winner gives their victory speech.
+message VictorySpeech {
+  string player_id = 1;
+  string text = 2;
 }
 
 // ── Client → Server ───────────────────────────────────────────────────────
@@ -406,6 +462,9 @@ message EncoreClientMessage {
     HostNext host_next = 7;
     HostEnd host_end = 8;
     Finish finish = 9;
+    VoteFinale vote_finale = 10;
+    SubmitSpeech submit_speech = 11;
+    HostNewPrompt host_new_prompt = 12;
   }
 }
 
@@ -420,6 +479,9 @@ message SetProfile {
 // counts.
 message SubmitAnswer {
   string text = 1;
+  // Who the answer accuses: required in the accusation round, ignored in any
+  // other. Never the writer.
+  string target_id = 2;
 }
 
 // One vote for an answer. It cannot be changed.
@@ -450,3 +512,19 @@ message HostEnd {}
 
 // Host only, on the final screen: back to the lobby.
 message Finish {}
+
+// The finale: one vote for the contestant who deserves to win, never
+// yourself. It cannot be changed.
+message VoteFinale {
+  string player_id = 1;
+}
+
+// A winner's victory speech, on the final screen. Once only.
+message SubmitSpeech {
+  string text = 1;
+}
+
+// Host only, while the prompt is up or being answered: swap the round's
+// prompt for another one from the same round. Answers written so far are
+// dropped and the round starts again from its intro.
+message HostNewPrompt {}

@@ -36,7 +36,7 @@ export function Look({ c, id, people }: { c: Contestant | undefined; id: string;
 }
 
 /** One contestant as the show presents them: look, stage name, defining
- * detail. */
+ * detail, and the names they went by before a recast. */
 export function ContestantCard({
   c,
   people,
@@ -58,6 +58,9 @@ export function ContestantCard({
           {c.playerId === people.selfId && <span className="you"> {t("eh.you")}</span>}
         </span>
         <span className="eh-card-tag">{c.tag}</span>
+        {c.previousNames.length > 0 && (
+          <span className="eh-card-note">{t("eh.card.was", { names: people.list(c.previousNames) })}</span>
+        )}
         {note && <span className="eh-card-note">{note}</span>}
       </span>
     </div>
@@ -102,6 +105,8 @@ interface HostProps {
   offline: string[];
   people: People;
   canAdvance: boolean;
+  /** Set while the prompt can still be swapped. */
+  onNewPrompt?: () => void;
   onNext: () => void;
   onEnd: () => void;
   onRemove: (playerId: string) => void;
@@ -112,7 +117,7 @@ interface HostProps {
 /** The host's overrides, folded away so they never crowd the game.
  * Everything runs on its own clock; these are for a phone face down in a
  * pocket. */
-export function HostPanel({ playerIds, offline, people, canAdvance, onNext, onEnd, onRemove, open, onToggle }: HostProps) {
+export function HostPanel({ playerIds, offline, people, canAdvance, onNewPrompt, onNext, onEnd, onRemove, open, onToggle }: HostProps) {
   const { t } = useT();
   return (
     <details className="eh-host" open={open} onToggle={(e) => onToggle?.(e.currentTarget.open)}>
@@ -123,6 +128,11 @@ export function HostPanel({ playerIds, offline, people, canAdvance, onNext, onEn
             <button className="secondary" onClick={onNext}>
               {t("eh.host.next")}
             </button>
+            {onNewPrompt && (
+              <button className="secondary" onClick={onNewPrompt}>
+                {t("eh.host.newPrompt")}
+              </button>
+            )}
             <TwoTapButton label={t("eh.host.end")} confirmLabel={t("eh.host.endConfirm")} onConfirm={onEnd} />
           </div>
         )}

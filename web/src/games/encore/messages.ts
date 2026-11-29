@@ -58,8 +58,11 @@ function encode(body: ClientBody): string {
 /** Casting: this player's defining detail and look. */
 export const encodeSetProfile = (tag: string, lookId: string) => encode({ case: "setProfile", value: { tag, lookId } });
 
-/** This player's challenge answer; sending again replaces it. */
-export const encodeSubmitAnswer = (text: string) => encode({ case: "submitAnswer", value: { text } });
+/** This player's challenge answer; sending again replaces it. In the
+ * accusation round targetId is who it accuses; the server ignores it in any
+ * other round. */
+export const encodeSubmitAnswer = (text: string, targetId = "") =>
+  encode({ case: "submitAnswer", value: { text, targetId } });
 
 /** A vote for one answer. */
 export const encodeVoteAnswer = (answerId: string) => encode({ case: "voteAnswer", value: { answerId } });
@@ -72,6 +75,15 @@ export const encodeVoteEliminate = (playerId: string) => encode({ case: "voteEli
 
 /** The eliminated contestant's parting line. */
 export const encodeSubmitGoodbye = (text: string) => encode({ case: "submitGoodbye", value: { text } });
+
+/** The finale: a vote for who deserves to win. */
+export const encodeVoteFinale = (playerId: string) => encode({ case: "voteFinale", value: { playerId } });
+
+/** A winner's victory speech, on the final screen. */
+export const encodeSubmitSpeech = (text: string) => encode({ case: "submitSpeech", value: { text } });
+
+/** Host: swap the round's prompt for another one. */
+export const encodeHostNewPrompt = () => encode({ case: "hostNewPrompt", value: {} });
 
 /** Host: end the current phase now. */
 export const encodeHostNext = () => encode({ case: "hostNext", value: {} });

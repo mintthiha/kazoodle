@@ -96,7 +96,8 @@ func isPhase(m *pb.EncoreServerMessage) bool {
 		*pb.EncoreServerMessage_WritePhase, *pb.EncoreServerMessage_AnswersPhase, *pb.EncoreServerMessage_VotePhase,
 		*pb.EncoreServerMessage_ChallengeResult, *pb.EncoreServerMessage_AdvantagePhase,
 		*pb.EncoreServerMessage_EliminationVotePhase, *pb.EncoreServerMessage_EliminationResult,
-		*pb.EncoreServerMessage_GoodbyePhase, *pb.EncoreServerMessage_Reentry, *pb.EncoreServerMessage_FinalResult:
+		*pb.EncoreServerMessage_GoodbyePhase, *pb.EncoreServerMessage_Reentry, *pb.EncoreServerMessage_FinaleVotePhase,
+		*pb.EncoreServerMessage_FinalResult:
 		return true
 	}
 	return false
@@ -213,8 +214,14 @@ func (tb *table) playSeason(t *testing.T) *pb.FinalResult {
 			tb.allDoneOnTV(t)
 
 		case *pb.EncoreServerMessage_WritePhase:
+			ri := mustLatest(t, tb.tv, "the round", func(m *pb.EncoreServerMessage) bool { return m.GetRoundIntro() != nil }).GetRoundIntro()
 			tb.everyone(t, func(i int, id string, _ *inbox) error {
-				return tb.send(t, id, answerMsg(fmt.Sprintf("answer from phone %d", i)))
+				text := fmt.Sprintf("answer from phone %d", i)
+				if ri.GetKind() == pb.RoundKind_ROUND_KIND_ACCUSATION {
+					// Accuse the next phone round the table.
+					return tb.send(t, id, accuseMsg(text, tb.phones[(i+1)%len(tb.phones)].Self.ID))
+				}
+				return tb.send(t, id, answerMsg(text))
 			})
 			tb.allDoneOnTV(t)
 
@@ -266,6 +273,13 @@ func (tb *table) playSeason(t *testing.T) *pb.FinalResult {
 				t.Fatalf("goodbye: %v", err)
 			}
 
+		case *pb.EncoreServerMessage_FinaleVotePhase:
+			// Everyone votes for the next phone round the table.
+			tb.everyone(t, func(i int, id string, _ *inbox) error {
+				return tb.send(t, id, finaleMsg(tb.phones[(i+1)%len(tb.phones)].Self.ID))
+			})
+			tb.allDoneOnTV(t)
+
 		case *pb.EncoreServerMessage_FinalResult:
 			return body.FinalResult
 		}
@@ -295,7 +309,7 @@ func newManager(t *testing.T, times timings) *room.Manager {
 // side by side on one Manager.
 func TestWholeSeasonsInRealRooms(t *testing.T) {
 	m := slowManager(t)
-	for _, size := range []int{3, 4, 9, 12} {
+	for _, size := range []int{4, 6, 9} {
 		t.Run(fmt.Sprintf("%d players", size), func(t *testing.T) {
 			t.Parallel()
 			tb := seat(t, m, size)
@@ -308,7 +322,7 @@ func TestWholeSeasonsInRealRooms(t *testing.T) {
 			}
 
 			fr := tb.playSeason(t)
-			if len(fr.GetStandings()) != size || len(fr.GetWinnerIds()) == 0 || fr.GetEndedEarly() {
+			if len(fr.GetStandings()) != size || len(fr.GetWinnerIds()) == 0 || fr.GetEndedEarly() || len(fr.GetFinaleVotes()) == 0 {
 				t.Fatalf("final %v", fr)
 			}
 			recasts := 0
@@ -342,10 +356,28 @@ func TestWholeSeasonsInRealRooms(t *testing.T) {
 	}
 }
 
-func TestThirteenPlayersIsOneTooMany(t *testing.T) {
-	tb := seat(t, slowManager(t), 13)
-	if err := tb.m.StartGame(context.Background(), tb.code, tb.screen.Self.ID, "encore", nil); err == nil {
-		t.Fatal("a 13-player season started")
+func TestTheTableIsFourToNine(t *testing.T) {
+	for _, n := range []int{3, 10} {
+		tb := seat(t, slowManager(t), n)
+		if err := tb.m.StartGame(context.Background(), tb.code, tb.screen.Self.ID, "encore", nil); err == nil {
+			t.Errorf("a %d-player season started", n)
+		}
+	}
+}
+
+// TestNamesComeFromTheRoom: the cast goes by the names the phones joined
+// with, which only the room knew until the season started.
+func TestNamesComeFromTheRoom(t *testing.T) {
+	tb := seat(t, slowManager(t), 4)
+	if err := tb.m.StartGame(context.Background(), tb.code, tb.screen.Self.ID, "encore", nil); err != nil {
+		t.Fatal(err)
+	}
+	tb.next(t) // → cast
+	cr := mustLatest(t, tb.tv, "the cast", func(m *pb.EncoreServerMessage) bool { return m.GetCastReveal() != nil }).GetCastReveal()
+	for i, c := range cr.GetContestants() {
+		if want := fmt.Sprintf("P%d", i); c.GetName() != want {
+			t.Errorf("contestant %d is %q, want %q", i, c.GetName(), want)
+		}
 	}
 }
 
@@ -354,7 +386,7 @@ func TestThirteenPlayersIsOneTooMany(t *testing.T) {
 // elimination drawn. Nothing may wait on a player forever.
 func TestTheClocksAloneFinishASeason(t *testing.T) {
 	ms := time.Millisecond
-	tb := seat(t, newManager(t, timings{override: ms, settle: ms}), 3)
+	tb := seat(t, newManager(t, timings{override: ms, settle: ms}), 4)
 	if err := tb.m.StartGame(context.Background(), tb.code, tb.screen.Self.ID, "encore", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -366,7 +398,7 @@ func TestTheClocksAloneFinishASeason(t *testing.T) {
 		t.Fatal("the season never finished on its clocks")
 	}
 	fr := mustLatest(t, tb.tv, "the final result", func(m *pb.EncoreServerMessage) bool { return m.GetFinalResult() != nil }).GetFinalResult()
-	if fr.GetEndedEarly() || len(fr.GetStandings()) != 3 {
+	if fr.GetEndedEarly() || len(fr.GetStandings()) != 4 {
 		t.Errorf("an unplayed season: %v", fr)
 	}
 }
@@ -376,7 +408,7 @@ func TestTheClocksAloneFinishASeason(t *testing.T) {
 // it its private score and its answer, and that it can carry on.
 func TestAPhoneThatDropsKeepsItsScoreAndAnswer(t *testing.T) {
 	ctx := context.Background()
-	tb := seat(t, slowManager(t), 3)
+	tb := seat(t, slowManager(t), 4)
 	if err := tb.m.StartGame(ctx, tb.code, tb.screen.Self.ID, "encore", nil); err != nil {
 		t.Fatal(err)
 	}

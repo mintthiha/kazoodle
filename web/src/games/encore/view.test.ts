@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Advantage, ContestantSchema, EncoreServerMessageSchema, RoundKind, ScoreReason } from "./gen/encore_pb";
 import { decodeStartOptions, encodeStartOptions } from "./messages";
 import { minutesFor } from "./rules";
-import { authorOf, fold, isDone, isPlaying, isWaitedOn, promptFor, stageName, targetsFor, type View } from "./view";
+import { accusable, authorOf, fold, isDone, isPlaying, isWaitedOn, promptFor, stageName, targetsFor, type View } from "./view";
 
 type Body = MessageInitShape<typeof EncoreServerMessageSchema>["body"];
 
@@ -26,7 +26,14 @@ const casting: Body = {
   },
 };
 
-const contestant = (playerId: string, nameFormat = "{name}", look = "👑") => ({ playerId, nameFormat, tag: "Spy", look, version: 1 });
+const contestant = (playerId: string, name = playerId, look = "👑", previousNames: string[] = []) => ({
+  playerId,
+  name,
+  tag: "Spy",
+  look,
+  version: previousNames.length + 1,
+  previousNames,
+});
 
 const cast: Body = {
   case: "castReveal",
@@ -120,11 +127,54 @@ describe("fold", () => {
 
     v = fold(v, msg({
       case: "reentry",
-      value: { seconds: 12, playerId: "ben", goodbye: "bye", before: contestant("ben"), after: contestant("ben", "Turbo {name}", "🦄") },
+      value: { seconds: 12, playerId: "ben", goodbye: "bye", before: contestant("ben", "Ben"), after: contestant("ben", "Bon", "🦄", ["Ben"]) },
     }))!;
     expect(v.stage).toBe("reentry");
-    expect(v.cast.ben.nameFormat).toBe("Turbo {name}");
-    expect(v.cast.ana.nameFormat).toBe("{name}");
+    expect(v.cast.ben.name).toBe("Bon");
+    expect(v.cast.ben.previousNames).toEqual(["Ben"]);
+    expect(v.cast.ana.name).toBe("ana");
+  });
+
+  it("keeps the accused with the answer in the accusation round", () => {
+    let v = play(casting, cast, intro(4, RoundKind.ACCUSATION), { case: "writePhase", value: { seconds: 75 } })!;
+    expect(v.myTarget).toBeNull();
+    v = fold(v, msg({ case: "yourAnswer", value: { text: "ate the cake", targetId: "ben" } }))!;
+    expect(v.myAnswer).toBe("ate the cake");
+    expect(v.myTarget).toBe("ben");
+    // The next round forgets it.
+    v = fold(v, msg(intro(5, RoundKind.FINALE)))!;
+    expect(v.myTarget).toBeNull();
+  });
+
+  it("starts a fresh clock when the host swaps the prompt", () => {
+    let v = play(casting, cast, intro(1), { case: "writePhase", value: { seconds: 60 } }, { case: "yourAnswer", value: { text: "old" } })!;
+    const writeKey = v.clockKey;
+    v = fold(v, msg(intro(1, RoundKind.PREMIERE, { swaps: 1, prompt: "A new one" })))!;
+    expect(v.stage).toBe("intro");
+    expect(v.myAnswer).toBeNull();
+    v = fold(v, msg({ case: "writePhase", value: { seconds: 60 } }))!;
+    expect(v.clockKey).not.toBe(writeKey);
+  });
+
+  it("follows the finale vote to the speeches", () => {
+    let v = play(casting, cast, intro(5, RoundKind.FINALE))!;
+    v = fold(v, msg({
+      case: "finaleVotePhase",
+      value: { seconds: 30, pointsPerVote: 2, contestants: [contestant("ana", "Eno", "👑", ["Ana"]), contestant("ben"), contestant("cleo")] },
+    }))!;
+    expect(v.stage).toBe("finaleVote");
+    expect(v.finaleVote?.pointsPerVote).toBe(2);
+    // The finale's cards are the latest word on who is who.
+    expect(v.cast.ana.name).toBe("Eno");
+    v = fold(v, msg({ case: "yourFinaleVote", value: { playerId: "ben" } }))!;
+    expect(v.myFinaleVote).toBe("ben");
+
+    v = fold(v, msg({ case: "finalResult", value: { winnerIds: ["ben"], standings: [{ playerId: "ben", score: 12, rank: 1 }], maxSpeechLength: 120 } }))!;
+    expect(v.stage).toBe("final");
+    expect(v.speeches).toEqual({});
+    v = fold(v, msg({ case: "victorySpeech", value: { playerId: "ben", text: "Thank you, house" } }))!;
+    expect(v.speeches).toEqual({ ben: "Thank you, house" });
+    expect(v.final?.maxSpeechLength).toBe(120);
   });
 
   it("clears the round as the next one is introduced, and keeps the cast and score", () => {
@@ -146,10 +196,16 @@ describe("fold", () => {
 });
 
 describe("names and prompts", () => {
-  it("fills a stage name pattern with the player's name", () => {
-    const c = create(ContestantSchema, contestant("ana", "{name} (The Real One)"));
-    expect(stageName(c, "Ana")).toBe("Ana (The Real One)");
+  it("goes by the server's stage name once cast", () => {
+    const c = create(ContestantSchema, contestant("ana", "Ena"));
+    expect(stageName(c, "Ana")).toBe("Ena");
     expect(stageName(undefined, "Ana")).toBe("Ana");
+  });
+
+  it("lets a phone accuse anyone else still here", () => {
+    const v = play(casting, cast, intro(4, RoundKind.ACCUSATION))!;
+    expect(accusable(v, "ana", ["ana", "ben", "cleo"])).toEqual(["ben", "cleo"]);
+    expect(accusable(v, "ana", ["ana", "cleo"])).toEqual(["cleo"]);
   });
 
   it("names each writer's own partner in the connections round", () => {
@@ -186,6 +242,7 @@ describe("targetsFor", () => {
     [Advantage.VOTE_BLOCK, ["ben", "cleo"]],
     [Advantage.BONUS, ["ana", "ben", "cleo"]],
     [Advantage.VOTE_CANCEL, ["ana", "ben", "cleo"]],
+    [Advantage.NOMINATION, ["ben", "cleo"]],
   ])("advantage %s from ana", (adv, want) => {
     expect(targetsFor(adv, "ana", players)).toEqual(want);
   });
@@ -204,6 +261,6 @@ describe("options", () => {
     expect(base).toBeGreaterThanOrEqual(12);
     expect(base).toBeLessThanOrEqual(25);
     expect(minutesFor({ pace: 150 }, 6)).toBeGreaterThan(base);
-    expect(minutesFor({ pace: 100 }, 12)).toBeGreaterThan(base);
+    expect(minutesFor({ pace: 100 }, 9)).toBeGreaterThan(base);
   });
 });

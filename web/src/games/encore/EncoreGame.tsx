@@ -1,19 +1,22 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import { useCountdown } from "../../clock/useCountdown";
 import { useT } from "../../i18n";
 import type { GameViewProps } from "../registry";
 import { ehErrorKey } from "./errors";
-import { ScoreReason } from "./gen/encore_pb";
+import { RoundKind, ScoreReason } from "./gen/encore_pb";
 import {
   encodeFinish,
   encodeHostEnd,
+  encodeHostNewPrompt,
   encodeHostNext,
   encodeSetProfile,
   encodeSubmitAnswer,
   encodeSubmitGoodbye,
+  encodeSubmitSpeech,
   encodeUseAdvantage,
   encodeVoteAnswer,
   encodeVoteEliminate,
+  encodeVoteFinale,
 } from "./messages";
 import { ProfileForm, TextForm } from "./parts/Forms";
 import type { People } from "./parts/people";
@@ -22,6 +25,7 @@ import {
   CastGrid,
   ElimResultCard,
   FinalBoard,
+  FinaleCast,
   PlaysList,
   PromptCard,
   ReentryCard,
@@ -30,7 +34,7 @@ import {
 import { HostPanel, Person, PhaseClock, Seats } from "./parts/small";
 import { advantageKeys } from "./rules";
 import { useEncore } from "./useEncore";
-import { isPlaying, isWaitedOn, targetsFor, type View } from "./view";
+import { accusable, isPlaying, isWaitedOn, targetsFor, type View } from "./view";
 import "../../screens/lobby.css";
 import "./encore.css";
 
@@ -49,6 +53,9 @@ export function EncoreGame(props: GameViewProps) {
   const [hostOpen, setHostOpen] = useState(false);
   // Whether the player has reopened an answer already sent, to change it.
   const [editingFor, setEditingFor] = useState("");
+  // Who the player is about to accuse, before the answer is sent: tagged with
+  // the clock it was picked under, so it never outlives its round.
+  const [aim, setAim] = useState({ key: "", id: "" });
   const left = useCountdown(view?.seconds ?? 0, view?.clockKey ?? "");
 
   const step = view
@@ -57,10 +64,13 @@ export function EncoreGame(props: GameViewProps) {
         view.myProfile?.tag ?? "",
         view.myProfile?.lookId ?? "",
         view.myAnswer ?? "",
+        view.myTarget ?? "",
         view.myVote ?? "",
         view.myAdvantage?.targetId ?? "",
         view.myElimVote ?? "",
         view.myGoodbye ?? "",
+        view.myFinaleVote ?? "",
+        view.speeches[selfId] ?? "",
       ].join("|")
     : "";
   const serverError = ehErrorKey(snapshot.lastError);
@@ -138,6 +148,9 @@ export function EncoreGame(props: GameViewProps) {
     case "write": {
       const round = view.round!;
       const editing = editingFor === view.clockKey;
+      const accusing = round.kind === RoundKind.ACCUSATION;
+      // The pick on screen: a fresh one this round, else the one sent.
+      const target = aim.key === view.clockKey ? aim.id : (view.myTarget ?? "");
       if (!playing || !round.playerIds.includes(selfId)) {
         body = (
           <>
@@ -150,6 +163,7 @@ export function EncoreGame(props: GameViewProps) {
           <>
             <PromptCard view={view} people={people} withRule={false} />
             <p className="eh-small-head">{t("eh.write.sent")}</p>
+            {view.myTarget && <p className="eh-lead">{t("eh.accuse.accusing", { name: people.stageFor(view.myTarget) })}</p>}
             <p className="eh-mine">{view.myAnswer}</p>
             <p className="status">{t("eh.write.editHelp")}</p>
             <button className="secondary" onClick={() => setEditingFor(view.clockKey)}>
@@ -162,17 +176,41 @@ export function EncoreGame(props: GameViewProps) {
         body = (
           <>
             <PromptCard view={view} people={people} withRule={false} />
+            {accusing && (
+              <fieldset className="eh-accuse">
+                <legend>{t("eh.accuse.pick")}</legend>
+                <ul className="eh-targets" role="list">
+                  {accusable(view, selfId, people.here).map((id) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        className="eh-target"
+                        aria-pressed={target === id}
+                        onClick={() => {
+                          setAim({ key: view.clockKey, id });
+                          clearRefusal();
+                        }}
+                      >
+                        <Person id={id} view={view} people={people} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )}
+            {accusing && target === "" && <p className="status">{t("eh.accuse.pickFirst")}</p>}
             <TextForm
               key={`${view.clockKey}:${editing}`}
               id="eh-answer"
-              label={t("eh.write.label")}
+              label={accusing && target ? t("eh.accuse.label", { name: people.stageFor(target) }) : t("eh.write.label")}
               maxLength={round.maxLength}
               submitLabel={t("eh.write.send")}
               initial={view.myAnswer ?? ""}
+              ready={!accusing || target !== ""}
               secondsLeft={left}
               sending={sending}
               serverError={serverError}
-              onSubmit={(text) => submit(encodeSubmitAnswer(text))}
+              onSubmit={(text) => submit(encodeSubmitAnswer(text, accusing ? target : ""))}
               onEdit={clearRefusal}
             />
           </>
@@ -222,6 +260,7 @@ export function EncoreGame(props: GameViewProps) {
             <p className="eh-you-won">{t("eh.result.youWon", { advantage: t(advantageKeys(view.myAdvantage.advantage).name) })}</p>
           )}
           {view.myEntry && <p className="eh-you-scored">{t("eh.result.yourVotes", { n: mineVotes })}</p>}
+          {r.bonusIds.includes(selfId) && <p className="eh-you-scored">{t("eh.result.yourBonus")}</p>}
           <AnswerList view={view} people={people} mode="result" />
         </>
       );
@@ -335,10 +374,74 @@ export function EncoreGame(props: GameViewProps) {
       body = <ReentryCard view={view} people={people} />;
       break;
 
-    case "final":
+    case "finaleVote": {
+      const fv = view.finaleVote!;
+      const canVote = isWaitedOn(view, selfId) && view.myFinaleVote === null;
+      body = (
+        <>
+          <p className="eh-kicker">{t("eh.finale.kicker")}</p>
+          <h1>{view.myFinaleVote ? t("eh.elim.voted") : t("eh.finale.title")}</h1>
+          {canVote && <p className="status">{t("eh.finale.help", { n: fv.pointsPerVote })}</p>}
+          {serverError && <p className="hint">{t(serverError)}</p>}
+          {canVote ? (
+            <ul className="eh-targets" role="list">
+              {fv.contestants
+                .filter((c) => c.playerId !== selfId && people.here.includes(c.playerId))
+                .map((c) => (
+                  <li key={c.playerId}>
+                    <button
+                      className="eh-target"
+                      disabled={sending}
+                      aria-label={t("eh.finale.voteFor", { name: people.stageFor(c.playerId) })}
+                      onClick={() => submit(encodeVoteFinale(c.playerId))}
+                    >
+                      <Person id={c.playerId} view={view} people={people} />
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <>
+              {view.myFinaleVote && (
+                <p className="eh-picked">
+                  {t("eh.vote.picked")}: {people.stageFor(view.myFinaleVote)}
+                </p>
+              )}
+              {!playing && <FinaleCast view={view} people={people} />}
+              {pending("eh.vote.voting")}
+            </>
+          )}
+        </>
+      );
+      break;
+    }
+
+    case "final": {
+      const winner = view.final?.winnerIds.includes(selfId) ?? false;
+      const spoken = view.speeches[selfId] !== undefined;
       body = (
         <>
           <FinalBoard view={view} people={people} />
+          {winner && !spoken && (
+            // --count, so the box waits for the reveal like the title does.
+            <section className="eh-speech-form" style={{ "--count": view.final?.standings.length ?? 0 } as CSSProperties}>
+              <h2 className="eh-step">{t("eh.speech.title")}</h2>
+              <p className="status">{t("eh.speech.help")}</p>
+              <TextForm
+                id="eh-speech"
+                label={t("eh.speech.label")}
+                maxLength={view.final?.maxSpeechLength ?? 0}
+                submitLabel={t("eh.speech.send")}
+                docked={false}
+                autoFocus={false}
+                secondsLeft={null}
+                sending={sending}
+                serverError={serverError}
+                onSubmit={(text) => submit(encodeSubmitSpeech(text))}
+                onEdit={clearRefusal}
+              />
+            </section>
+          )}
           <div className="dock">
             {isHost ? (
               <button className="primary" onClick={() => send(encodeFinish())}>
@@ -351,6 +454,7 @@ export function EncoreGame(props: GameViewProps) {
         </>
       );
       break;
+    }
   }
 
   const room = snapshot.room;
@@ -378,6 +482,7 @@ export function EncoreGame(props: GameViewProps) {
           offline={room.offline}
           people={people}
           canAdvance={view.stage !== "final"}
+          onNewPrompt={view.stage === "intro" || view.stage === "write" ? () => send(encodeHostNewPrompt()) : undefined}
           onNext={() => send(encodeHostNext())}
           onEnd={() => send(encodeHostEnd())}
           onRemove={actions.kickPlayer}

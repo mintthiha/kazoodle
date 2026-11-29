@@ -3,8 +3,9 @@ import { newPlayer, type Player } from "./support/table";
 
 // Encore House against the real server: a main screen hosting, phones
 // playing, every phone a separate browser context. Nothing is mocked: phones
-// pick real looks, write real answers, vote, aim advantages, vote each other
-// out and say goodbye.
+// pick real looks, write real answers and accusations, vote, aim
+// advantages, vote each other out, say goodbye, vote in the finale and give
+// a victory speech.
 //
 // Videos are off: a table of recordings at once slows the machine more than
 // the game does.
@@ -106,7 +107,15 @@ async function season(t: Table): Promise<{ aimed: number; runoffs: number }> {
         const clock = await inStep(t);
         await Promise.all(
           t.phones.map(async (p, i) => {
-            await p.page.getByLabel("Your answer").fill(`${p.name} says ${i} funny things`);
+            const accuse = p.page.locator(".eh-accuse button.eh-target");
+            if ((await accuse.count()) > 0) {
+              // The accusation round: no sending until someone is picked.
+              await p.page.locator("#eh-answer textarea").fill(`${p.name} did it`);
+              await expect(button(p.page, "Send")).toBeDisabled();
+              await accuse.first().click();
+              await expect(p.page.getByLabel(/^Your accusation against/)).toBeVisible();
+            }
+            await p.page.locator("#eh-answer textarea").fill(`${p.name} says ${i} funny things`);
             await button(p.page, "Send").click();
             await confirmed(p, p.page.locator(".eh-mine"), clock);
           }),
@@ -118,8 +127,12 @@ async function season(t: Table): Promise<{ aimed: number; runoffs: number }> {
       case "vote": {
         const clock = await inStep(t);
         // Round 3, the quickie, is anonymous: nobody's name is on an answer yet.
-        if (clock.startsWith("3:")) {
+        if (clock.startsWith("3.")) {
           await expect(t.tv.page.locator(".eh-answers .eh-person")).toHaveCount(0);
+        }
+        // Round 4's answers each name who they accuse.
+        if (clock.startsWith("4.")) {
+          await expect(t.tv.page.locator(".eh-accuses")).toHaveCount(t.phones.length);
         }
         await Promise.all(
           t.phones.map(async (p) => {
@@ -175,6 +188,18 @@ async function season(t: Table): Promise<{ aimed: number; runoffs: number }> {
         break;
       }
 
+      case "finaleVote": {
+        const clock = await inStep(t);
+        await Promise.all(
+          t.phones.map(async (p) => {
+            await p.page.getByRole("button", { name: /^Vote for / }).first().click();
+            await confirmed(p, p.page.getByRole("heading", { name: "Vote cast" }), clock);
+          }),
+        );
+        await movesOn(t, clock);
+        break;
+      }
+
       default:
         await hostNext(t);
     }
@@ -201,6 +226,19 @@ async function wholeSeason(browser: Browser, n: number) {
     await expect(phoneMain(p)).toHaveAttribute("data-stage", "final");
     await expect(p.page.locator(".eh-final-mine")).toContainText("rank");
   }
+  // Everyone voted in the finale, so somebody's row says so.
+  await expect(t.tv.page.locator(".eh-standing-recasts", { hasText: /finale vote/ }).first()).toBeVisible();
+
+  // Only a winner is offered the speech, and it goes up on the main screen.
+  const winners: Player[] = [];
+  for (const p of t.phones) {
+    if ((await p.page.getByLabel("Your speech").count()) > 0) winners.push(p);
+  }
+  expect(winners.length).toBeGreaterThan(0);
+  await winners[0].page.getByLabel("Your speech").fill("Thank you, house");
+  await button(winners[0].page, "Send").click();
+  await expect(t.tv.page.locator(".eh-speech blockquote")).toHaveText("Thank you, house");
+  await expect(winners[0].page.getByLabel("Your speech")).toHaveCount(0);
 
   // Only the host closes the results, and everyone goes back to the lobby.
   await expect(button(t.phones[0].page, "Back to the lobby")).toHaveCount(0);
@@ -209,9 +247,9 @@ async function wholeSeason(browser: Browser, n: number) {
   for (const p of t.phones) await expect(p.page.locator(".room-code-value")).toBeVisible();
 }
 
-test("a whole season with 3 players", async ({ browser }) => {
+test("a whole season with 4 players", async ({ browser }) => {
   test.setTimeout(300_000);
-  await wholeSeason(browser, 3);
+  await wholeSeason(browser, 4);
 });
 
 test("a whole season with 6 players", async ({ browser }) => {
@@ -225,7 +263,7 @@ test("a whole season with 9 players", async ({ browser }) => {
 });
 
 test("an answer survives a reload, can be edited, and the phone keeps its score private", async ({ browser }) => {
-  const t = await table(browser, 3);
+  const t = await table(browser, 4);
   await button(t.tv.page, "Start Encore House").click();
   await expect(tvMain(t)).toHaveAttribute("data-stage", "casting");
   await hostNext(t); // casting → cast: everyone cast by the show

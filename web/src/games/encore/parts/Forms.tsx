@@ -15,6 +15,15 @@ interface TextProps {
   submitLabel: string;
   /** What to start from: the answer the server already holds, when editing. */
   initial?: string;
+  /** False while something else on the screen must be chosen first (an
+   * accusation's target): nothing is sent, not even when the clock runs out. */
+  ready?: boolean;
+  /** False to put the send button under the box instead of in the screen's
+   * bottom dock, for a form that shares its screen with other controls. */
+  docked?: boolean;
+  /** False for a form nobody is waiting on, so a phone's keyboard does not
+   * jump up over the screen the moment it appears. */
+  autoFocus?: boolean;
   /** Seconds left on the phone's clock, or null without one. */
   secondsLeft: number | null;
   /** True from sending until the server confirms or refuses. */
@@ -29,7 +38,21 @@ interface TextProps {
 // clock reaches zero, whatever is in the box is sent, cut to fit, so a player
 // finishing their sentence is not left with nothing. The server's clock runs
 // a couple of seconds longer for exactly this.
-export function TextForm({ id, label, maxLength, submitLabel, initial = "", secondsLeft, sending, serverError, onSubmit, onEdit }: TextProps) {
+export function TextForm({
+  id,
+  label,
+  maxLength,
+  submitLabel,
+  initial = "",
+  ready = true,
+  docked = true,
+  autoFocus = true,
+  secondsLeft,
+  sending,
+  serverError,
+  onSubmit,
+  onEdit,
+}: TextProps) {
   const { t } = useT();
   const [text, setText] = useState(initial);
   // A ref, not state: it must be readable inside the effect below without
@@ -37,7 +60,7 @@ export function TextForm({ id, label, maxLength, submitLabel, initial = "", seco
   const sent = useRef(false);
   const n = length(text);
   const tooLong = n > maxLength;
-  const canSend = n > 0 && !tooLong && !sending;
+  const canSend = n > 0 && !tooLong && !sending && ready;
 
   function send() {
     if (!canSend) return;
@@ -46,14 +69,14 @@ export function TextForm({ id, label, maxLength, submitLabel, initial = "", seco
   }
 
   useEffect(() => {
-    if (secondsLeft !== 0 || sent.current || sending) return;
+    if (secondsLeft !== 0 || sent.current || sending || !ready) return;
     const cut = [...text.trim()].slice(0, maxLength).join("").trim();
     // Nothing new to send if the box still holds what the server has.
     if (cut && cut !== initial) {
       sent.current = true;
       onSubmit(cut);
     }
-  }, [secondsLeft, text, maxLength, sending, onSubmit, initial]);
+  }, [secondsLeft, text, maxLength, sending, ready, onSubmit, initial]);
 
   return (
     <>
@@ -87,7 +110,7 @@ export function TextForm({ id, label, maxLength, submitLabel, initial = "", seco
             autoComplete="off"
             autoCapitalize="sentences"
             enterKeyHint="send"
-            autoFocus
+            autoFocus={autoFocus}
           />
         </label>
         <p className="eh-counter num" data-over={tooLong} aria-live="polite">
@@ -96,7 +119,7 @@ export function TextForm({ id, label, maxLength, submitLabel, initial = "", seco
       </form>
       {tooLong && <p className="hint">{t("eh.error.tooLong")}</p>}
       {!tooLong && serverError && <p className="hint">{t(serverError)}</p>}
-      <div className="dock">
+      <div className={docked ? "dock" : "eh-inline-send"}>
         <button type="submit" form={id} className="primary" disabled={!canSend}>
           {submitLabel}
         </button>

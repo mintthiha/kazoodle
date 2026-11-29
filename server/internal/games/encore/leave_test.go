@@ -47,8 +47,13 @@ func TestLeavingMidWrite(t *testing.T) {
 }
 
 func TestTooFewPlayersEndsTheSeason(t *testing.T) {
-	g, st := begin(t, 3)
-	st, effects := leave(t, g, st, "p2")
+	g, st := begin(t, 4)
+	// Down to three, the season carries on.
+	st, effects := leave(t, g, st, "p3")
+	if st.phase != phaseIntro {
+		t.Fatalf("with three left: %s", st.phase)
+	}
+	st, effects = leave(t, g, st, "p2")
 	fr := sent(effects, "")[0].GetFinalResult()
 	if st.phase != phaseFinal || !fr.GetEndedEarly() || len(fr.GetStandings()) != 2 {
 		t.Errorf("%s, %v", st.phase, fr)

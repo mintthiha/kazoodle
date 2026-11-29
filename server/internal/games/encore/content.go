@@ -52,7 +52,9 @@ type catalogue struct {
 	Tags    []text            `json:"tags"`
 	Looks   []look            `json:"looks"`
 	Recast  struct {
-		// Names are stage-name patterns, each holding "{name}".
+		// Names are stage-name patterns, each holding "{name}". A recast
+		// changes a vowel in the name; these are the fallback for a name
+		// with no vowel to change (see recast.go).
 		Names []text `json:"names"`
 		Tags  []text `json:"tags"`
 	} `json:"recast"`

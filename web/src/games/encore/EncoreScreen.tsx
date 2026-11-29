@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import { useCountdown } from "../../clock/useCountdown";
 import { useT } from "../../i18n";
 import type { GameViewProps } from "../registry";
-import { encodeFinish, encodeHostEnd, encodeHostNext } from "./messages";
+import { encodeFinish, encodeHostEnd, encodeHostNewPrompt, encodeHostNext } from "./messages";
 import {
   AnswerList,
   CastGrid,
   ElimResultCard,
   FinalBoard,
+  FinaleCast,
   PlaysList,
   PromptCard,
   ReentryCard,
@@ -124,6 +125,16 @@ export function EncoreScreen(props: GameViewProps) {
     case "reentry":
       stage = <ReentryCard view={view} people={people} />;
       break;
+    case "finaleVote":
+      stage = (
+        <section className="eh-banner">
+          <p className="eh-kicker">{t("eh.finale.kicker")}</p>
+          <h1>{t("eh.finale.title")}</h1>
+          <p className="eh-tv-sub">{t("eh.tv.finale", { n: view.finaleVote?.pointsPerVote ?? 0 })}</p>
+          <FinaleCast view={view} people={people} />
+        </section>
+      );
+      break;
     case "final":
       stage = (
         <>
@@ -148,7 +159,7 @@ export function EncoreScreen(props: GameViewProps) {
       ? "danger"
       : view.stage === "reentry"
         ? "door"
-        : view.stage === "final" || view.stage === "result" || view.stage === "advantage"
+        : view.stage === "final" || view.stage === "result" || view.stage === "advantage" || view.stage === "finaleVote"
           ? "gold"
           : "studio";
   const pending: Record<string, string> = {
@@ -158,6 +169,7 @@ export function EncoreScreen(props: GameViewProps) {
     advantage: t("eh.adv.choosing"),
     elimVote: t("eh.elim.voting"),
     goodbye: t("eh.write.writing"),
+    finaleVote: t("eh.vote.voting"),
   };
 
   return (
@@ -188,6 +200,7 @@ export function EncoreScreen(props: GameViewProps) {
           offline={room.offline}
           people={people}
           canAdvance={view.stage !== "final"}
+          onNewPrompt={view.stage === "intro" || view.stage === "write" ? () => send(encodeHostNewPrompt()) : undefined}
           onNext={() => send(encodeHostNext())}
           onEnd={() => send(encodeHostEnd())}
           onRemove={actions.kickPlayer}

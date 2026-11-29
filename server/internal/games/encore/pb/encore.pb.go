@@ -32,8 +32,8 @@ const (
 	RoundKind_ROUND_KIND_CONNECTIONS RoundKind = 2
 	// A quick prompt, judged without knowing who wrote what.
 	RoundKind_ROUND_KIND_ANONYMOUS RoundKind = 3
-	// A big open scenario.
-	RoundKind_ROUND_KIND_OPEN RoundKind = 4
+	// Each contestant picks someone else and writes an accusation about them.
+	RoundKind_ROUND_KIND_ACCUSATION RoundKind = 4
 	// The closing pitch.
 	RoundKind_ROUND_KIND_FINALE RoundKind = 5
 )
@@ -45,7 +45,7 @@ var (
 		1: "ROUND_KIND_PREMIERE",
 		2: "ROUND_KIND_CONNECTIONS",
 		3: "ROUND_KIND_ANONYMOUS",
-		4: "ROUND_KIND_OPEN",
+		4: "ROUND_KIND_ACCUSATION",
 		5: "ROUND_KIND_FINALE",
 	}
 	RoundKind_value = map[string]int32{
@@ -53,7 +53,7 @@ var (
 		"ROUND_KIND_PREMIERE":    1,
 		"ROUND_KIND_CONNECTIONS": 2,
 		"ROUND_KIND_ANONYMOUS":   3,
-		"ROUND_KIND_OPEN":        4,
+		"ROUND_KIND_ACCUSATION":  4,
 		"ROUND_KIND_FINALE":      5,
 	}
 )
@@ -90,7 +90,7 @@ type Advantage int32
 
 const (
 	Advantage_ADVANTAGE_UNSPECIFIED Advantage = 0
-	// You cannot be voted out this round. Needs no target.
+	// House Shield: you cannot be voted out this round. Needs no target.
 	Advantage_ADVANTAGE_IMMUNITY Advantage = 1
 	// Another contestant of your choice cannot be voted out this round.
 	Advantage_ADVANTAGE_BODYGUARD Advantage = 2
@@ -102,6 +102,11 @@ const (
 	Advantage_ADVANTAGE_BONUS Advantage = 5
 	// Another contestant of your choice cannot vote in the elimination.
 	Advantage_ADVANTAGE_VOTE_BLOCK Advantage = 6
+	// Your elimination vote counts twice, in the runoff too. Needs no target.
+	Advantage_ADVANTAGE_DOUBLE_VOTE Advantage = 7
+	// Another contestant of your choice starts the elimination vote with one
+	// vote against them.
+	Advantage_ADVANTAGE_NOMINATION Advantage = 8
 )
 
 // Enum value maps for Advantage.
@@ -114,6 +119,8 @@ var (
 		4: "ADVANTAGE_VOTE_CANCEL",
 		5: "ADVANTAGE_BONUS",
 		6: "ADVANTAGE_VOTE_BLOCK",
+		7: "ADVANTAGE_DOUBLE_VOTE",
+		8: "ADVANTAGE_NOMINATION",
 	}
 	Advantage_value = map[string]int32{
 		"ADVANTAGE_UNSPECIFIED": 0,
@@ -123,6 +130,8 @@ var (
 		"ADVANTAGE_VOTE_CANCEL": 4,
 		"ADVANTAGE_BONUS":       5,
 		"ADVANTAGE_VOTE_BLOCK":  6,
+		"ADVANTAGE_DOUBLE_VOTE": 7,
+		"ADVANTAGE_NOMINATION":  8,
 	}
 )
 
@@ -170,6 +179,10 @@ const (
 	ScoreReason_SCORE_REASON_SWAP ScoreReason = 5
 	// Bonus points from an advantage.
 	ScoreReason_SCORE_REASON_BONUS ScoreReason = 6
+	// Your answer was the most voted (alone or tied).
+	ScoreReason_SCORE_REASON_WINNER ScoreReason = 7
+	// Votes for you in the finale.
+	ScoreReason_SCORE_REASON_FINALE_VOTE ScoreReason = 8
 )
 
 // Enum value maps for ScoreReason.
@@ -182,6 +195,8 @@ var (
 		4: "SCORE_REASON_RECAST",
 		5: "SCORE_REASON_SWAP",
 		6: "SCORE_REASON_BONUS",
+		7: "SCORE_REASON_WINNER",
+		8: "SCORE_REASON_FINALE_VOTE",
 	}
 	ScoreReason_value = map[string]int32{
 		"SCORE_REASON_UNSPECIFIED":  0,
@@ -191,6 +206,8 @@ var (
 		"SCORE_REASON_RECAST":       4,
 		"SCORE_REASON_SWAP":         5,
 		"SCORE_REASON_BONUS":        6,
+		"SCORE_REASON_WINNER":       7,
+		"SCORE_REASON_FINALE_VOTE":  8,
 	}
 )
 
@@ -273,16 +290,19 @@ func (x *StartOptions) GetPacePercent() int32 {
 type Contestant struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	PlayerId string                 `protobuf:"bytes,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`
-	// How to write their stage name: a pattern holding "{name}", which the
-	// client replaces with the player's display name. "{name}" alone to begin
-	// with; something like "Turbo {name}" after a recast.
-	NameFormat string `protobuf:"bytes,2,opt,name=name_format,json=nameFormat,proto3" json:"name_format,omitempty"`
+	// Their stage name. Their display name to begin with; after a recast the
+	// last one with a vowel changed ("Maya" becomes "Moya"), or, with no vowel
+	// to change, a variation like "Turbo Bryn". Never the same as another
+	// contestant's name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Their defining detail, as typed or picked.
 	Tag string `protobuf:"bytes,3,opt,name=tag,proto3" json:"tag,omitempty"`
 	// Their look: one emoji.
 	Look string `protobuf:"bytes,4,opt,name=look,proto3" json:"look,omitempty"`
 	// 1 for the contestant a player was cast as, one more for every recast.
-	Version       int32 `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	Version int32 `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	// The stage names they went by before, oldest first.
+	PreviousNames []string `protobuf:"bytes,6,rep,name=previous_names,json=previousNames,proto3" json:"previous_names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -324,9 +344,9 @@ func (x *Contestant) GetPlayerId() string {
 	return ""
 }
 
-func (x *Contestant) GetNameFormat() string {
+func (x *Contestant) GetName() string {
 	if x != nil {
-		return x.NameFormat
+		return x.Name
 	}
 	return ""
 }
@@ -350,6 +370,13 @@ func (x *Contestant) GetVersion() int32 {
 		return x.Version
 	}
 	return 0
+}
+
+func (x *Contestant) GetPreviousNames() []string {
+	if x != nil {
+		return x.PreviousNames
+	}
+	return nil
 }
 
 // A look on offer during casting.
@@ -522,7 +549,9 @@ type Answer struct {
 	// voted for.
 	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	// Empty in the anonymous round until the result.
-	AuthorId      string `protobuf:"bytes,3,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	AuthorId string `protobuf:"bytes,3,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	// Who the answer accuses. Accusation round only.
+	TargetId      string `protobuf:"bytes,4,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -574,6 +603,13 @@ func (x *Answer) GetText() string {
 func (x *Answer) GetAuthorId() string {
 	if x != nil {
 		return x.AuthorId
+	}
+	return ""
+}
+
+func (x *Answer) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
 	}
 	return ""
 }
@@ -851,6 +887,9 @@ type EncoreServerMessage struct {
 	//	*EncoreServerMessage_YourGoodbye
 	//	*EncoreServerMessage_Reentry
 	//	*EncoreServerMessage_FinalResult
+	//	*EncoreServerMessage_FinaleVotePhase
+	//	*EncoreServerMessage_YourFinaleVote
+	//	*EncoreServerMessage_VictorySpeech
 	Body          isEncoreServerMessage_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1091,6 +1130,33 @@ func (x *EncoreServerMessage) GetFinalResult() *FinalResult {
 	return nil
 }
 
+func (x *EncoreServerMessage) GetFinaleVotePhase() *FinaleVotePhase {
+	if x != nil {
+		if x, ok := x.Body.(*EncoreServerMessage_FinaleVotePhase); ok {
+			return x.FinaleVotePhase
+		}
+	}
+	return nil
+}
+
+func (x *EncoreServerMessage) GetYourFinaleVote() *YourFinaleVote {
+	if x != nil {
+		if x, ok := x.Body.(*EncoreServerMessage_YourFinaleVote); ok {
+			return x.YourFinaleVote
+		}
+	}
+	return nil
+}
+
+func (x *EncoreServerMessage) GetVictorySpeech() *VictorySpeech {
+	if x != nil {
+		if x, ok := x.Body.(*EncoreServerMessage_VictorySpeech); ok {
+			return x.VictorySpeech
+		}
+	}
+	return nil
+}
+
 type isEncoreServerMessage_Body interface {
 	isEncoreServerMessage_Body()
 }
@@ -1183,6 +1249,18 @@ type EncoreServerMessage_FinalResult struct {
 	FinalResult *FinalResult `protobuf:"bytes,22,opt,name=final_result,json=finalResult,proto3,oneof"`
 }
 
+type EncoreServerMessage_FinaleVotePhase struct {
+	FinaleVotePhase *FinaleVotePhase `protobuf:"bytes,23,opt,name=finale_vote_phase,json=finaleVotePhase,proto3,oneof"`
+}
+
+type EncoreServerMessage_YourFinaleVote struct {
+	YourFinaleVote *YourFinaleVote `protobuf:"bytes,24,opt,name=your_finale_vote,json=yourFinaleVote,proto3,oneof"`
+}
+
+type EncoreServerMessage_VictorySpeech struct {
+	VictorySpeech *VictorySpeech `protobuf:"bytes,25,opt,name=victory_speech,json=victorySpeech,proto3,oneof"`
+}
+
 func (*EncoreServerMessage_CastingPhase) isEncoreServerMessage_Body() {}
 
 func (*EncoreServerMessage_YourProfile) isEncoreServerMessage_Body() {}
@@ -1226,6 +1304,12 @@ func (*EncoreServerMessage_YourGoodbye) isEncoreServerMessage_Body() {}
 func (*EncoreServerMessage_Reentry) isEncoreServerMessage_Body() {}
 
 func (*EncoreServerMessage_FinalResult) isEncoreServerMessage_Body() {}
+
+func (*EncoreServerMessage_FinaleVotePhase) isEncoreServerMessage_Body() {}
+
+func (*EncoreServerMessage_YourFinaleVote) isEncoreServerMessage_Body() {}
+
+func (*EncoreServerMessage_VictorySpeech) isEncoreServerMessage_Body() {}
 
 // Broadcast as a season begins. A client clears everything it knew about any
 // earlier season when this arrives.
@@ -1488,7 +1572,11 @@ type RoundIntro struct {
 	// Who writes about whom. Connections round only.
 	Pairs []*Pair `protobuf:"bytes,7,rep,name=pairs,proto3" json:"pairs,omitempty"`
 	// The players taking part in this round, in join order.
-	PlayerIds     []string `protobuf:"bytes,8,rep,name=player_ids,json=playerIds,proto3" json:"player_ids,omitempty"`
+	PlayerIds []string `protobuf:"bytes,8,rep,name=player_ids,json=playerIds,proto3" json:"player_ids,omitempty"`
+	// How many times the host has swapped this round's prompt. A RoundIntro
+	// for a round already under way is a swap: the old prompt and any answers
+	// to it are gone.
+	Swaps         int32 `protobuf:"varint,9,opt,name=swaps,proto3" json:"swaps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1579,6 +1667,13 @@ func (x *RoundIntro) GetPlayerIds() []string {
 	return nil
 }
 
+func (x *RoundIntro) GetSwaps() int32 {
+	if x != nil {
+		return x.Swaps
+	}
+	return 0
+}
+
 // Broadcast when writing opens.
 type WritePhase struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1626,8 +1721,10 @@ func (x *WritePhase) GetSeconds() int32 {
 
 // Private: your answer as the server holds it.
 type YourAnswer struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Text  string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// Who it accuses. Accusation round only.
+	TargetId      string `protobuf:"bytes,2,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1665,6 +1762,13 @@ func (*YourAnswer) Descriptor() ([]byte, []int) {
 func (x *YourAnswer) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *YourAnswer) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
 	}
 	return ""
 }
@@ -1873,7 +1977,11 @@ type ChallengeResult struct {
 	// There were too few answers to vote on, so the vote did not happen.
 	VoteSkipped bool `protobuf:"varint,5,opt,name=vote_skipped,json=voteSkipped,proto3" json:"vote_skipped,omitempty"`
 	// The top answers were tied, so the show drew the winner from among them.
-	Drawn         bool `protobuf:"varint,6,opt,name=drawn,proto3" json:"drawn,omitempty"`
+	Drawn bool `protobuf:"varint,6,opt,name=drawn,proto3" json:"drawn,omitempty"`
+	// The authors of the most-voted answers, every one of them on a tie, who
+	// each get the winner's bonus. Empty when the vote was skipped or nobody
+	// got a vote.
+	BonusIds      []string `protobuf:"bytes,7,rep,name=bonus_ids,json=bonusIds,proto3" json:"bonus_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1948,6 +2056,13 @@ func (x *ChallengeResult) GetDrawn() bool {
 		return x.Drawn
 	}
 	return false
+}
+
+func (x *ChallengeResult) GetBonusIds() []string {
+	if x != nil {
+		return x.BonusIds
+	}
+	return nil
 }
 
 // Private: your score, whenever it changes. Nobody else is told.
@@ -2549,9 +2664,14 @@ type FinalResult struct {
 	// The season was stopped before its last round finished.
 	EndedEarly bool `protobuf:"varint,3,opt,name=ended_early,json=endedEarly,proto3" json:"ended_early,omitempty"`
 	// Every contestant as they ended the season.
-	Contestants   []*Contestant `protobuf:"bytes,4,rep,name=contestants,proto3" json:"contestants,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Contestants []*Contestant `protobuf:"bytes,4,rep,name=contestants,proto3" json:"contestants,omitempty"`
+	// The finale vote: how many votes each contestant got, most first. Empty
+	// when the season ended early.
+	FinaleVotes []*Tally `protobuf:"bytes,5,rep,name=finale_votes,json=finaleVotes,proto3" json:"finale_votes,omitempty"`
+	// The longest victory speech a winner may give, in characters.
+	MaxSpeechLength int32 `protobuf:"varint,6,opt,name=max_speech_length,json=maxSpeechLength,proto3" json:"max_speech_length,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *FinalResult) Reset() {
@@ -2612,6 +2732,181 @@ func (x *FinalResult) GetContestants() []*Contestant {
 	return nil
 }
 
+func (x *FinalResult) GetFinaleVotes() []*Tally {
+	if x != nil {
+		return x.FinaleVotes
+	}
+	return nil
+}
+
+func (x *FinalResult) GetMaxSpeechLength() int32 {
+	if x != nil {
+		return x.MaxSpeechLength
+	}
+	return 0
+}
+
+// Broadcast when the finale vote opens, after the last round.
+type FinaleVotePhase struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Seconds int32                  `protobuf:"varint,1,opt,name=seconds,proto3" json:"seconds,omitempty"`
+	// Who can be voted for: everyone still here, as they are now.
+	Contestants []*Contestant `protobuf:"bytes,2,rep,name=contestants,proto3" json:"contestants,omitempty"`
+	// What each vote is worth to the contestant who gets it.
+	PointsPerVote int32 `protobuf:"varint,3,opt,name=points_per_vote,json=pointsPerVote,proto3" json:"points_per_vote,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FinaleVotePhase) Reset() {
+	*x = FinaleVotePhase{}
+	mi := &file_encore_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FinaleVotePhase) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FinaleVotePhase) ProtoMessage() {}
+
+func (x *FinaleVotePhase) ProtoReflect() protoreflect.Message {
+	mi := &file_encore_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FinaleVotePhase.ProtoReflect.Descriptor instead.
+func (*FinaleVotePhase) Descriptor() ([]byte, []int) {
+	return file_encore_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *FinaleVotePhase) GetSeconds() int32 {
+	if x != nil {
+		return x.Seconds
+	}
+	return 0
+}
+
+func (x *FinaleVotePhase) GetContestants() []*Contestant {
+	if x != nil {
+		return x.Contestants
+	}
+	return nil
+}
+
+func (x *FinaleVotePhase) GetPointsPerVote() int32 {
+	if x != nil {
+		return x.PointsPerVote
+	}
+	return 0
+}
+
+// Private: who you voted for in the finale.
+type YourFinaleVote struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlayerId      string                 `protobuf:"bytes,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *YourFinaleVote) Reset() {
+	*x = YourFinaleVote{}
+	mi := &file_encore_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *YourFinaleVote) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*YourFinaleVote) ProtoMessage() {}
+
+func (x *YourFinaleVote) ProtoReflect() protoreflect.Message {
+	mi := &file_encore_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use YourFinaleVote.ProtoReflect.Descriptor instead.
+func (*YourFinaleVote) Descriptor() ([]byte, []int) {
+	return file_encore_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *YourFinaleVote) GetPlayerId() string {
+	if x != nil {
+		return x.PlayerId
+	}
+	return ""
+}
+
+// Broadcast when a winner gives their victory speech.
+type VictorySpeech struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlayerId      string                 `protobuf:"bytes,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VictorySpeech) Reset() {
+	*x = VictorySpeech{}
+	mi := &file_encore_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VictorySpeech) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VictorySpeech) ProtoMessage() {}
+
+func (x *VictorySpeech) ProtoReflect() protoreflect.Message {
+	mi := &file_encore_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VictorySpeech.ProtoReflect.Descriptor instead.
+func (*VictorySpeech) Descriptor() ([]byte, []int) {
+	return file_encore_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *VictorySpeech) GetPlayerId() string {
+	if x != nil {
+		return x.PlayerId
+	}
+	return ""
+}
+
+func (x *VictorySpeech) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
 type EncoreClientMessage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Body:
@@ -2625,6 +2920,9 @@ type EncoreClientMessage struct {
 	//	*EncoreClientMessage_HostNext
 	//	*EncoreClientMessage_HostEnd
 	//	*EncoreClientMessage_Finish
+	//	*EncoreClientMessage_VoteFinale
+	//	*EncoreClientMessage_SubmitSpeech
+	//	*EncoreClientMessage_HostNewPrompt
 	Body          isEncoreClientMessage_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2632,7 +2930,7 @@ type EncoreClientMessage struct {
 
 func (x *EncoreClientMessage) Reset() {
 	*x = EncoreClientMessage{}
-	mi := &file_encore_proto_msgTypes[33]
+	mi := &file_encore_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2644,7 +2942,7 @@ func (x *EncoreClientMessage) String() string {
 func (*EncoreClientMessage) ProtoMessage() {}
 
 func (x *EncoreClientMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[33]
+	mi := &file_encore_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2657,7 +2955,7 @@ func (x *EncoreClientMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EncoreClientMessage.ProtoReflect.Descriptor instead.
 func (*EncoreClientMessage) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{33}
+	return file_encore_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *EncoreClientMessage) GetBody() isEncoreClientMessage_Body {
@@ -2748,6 +3046,33 @@ func (x *EncoreClientMessage) GetFinish() *Finish {
 	return nil
 }
 
+func (x *EncoreClientMessage) GetVoteFinale() *VoteFinale {
+	if x != nil {
+		if x, ok := x.Body.(*EncoreClientMessage_VoteFinale); ok {
+			return x.VoteFinale
+		}
+	}
+	return nil
+}
+
+func (x *EncoreClientMessage) GetSubmitSpeech() *SubmitSpeech {
+	if x != nil {
+		if x, ok := x.Body.(*EncoreClientMessage_SubmitSpeech); ok {
+			return x.SubmitSpeech
+		}
+	}
+	return nil
+}
+
+func (x *EncoreClientMessage) GetHostNewPrompt() *HostNewPrompt {
+	if x != nil {
+		if x, ok := x.Body.(*EncoreClientMessage_HostNewPrompt); ok {
+			return x.HostNewPrompt
+		}
+	}
+	return nil
+}
+
 type isEncoreClientMessage_Body interface {
 	isEncoreClientMessage_Body()
 }
@@ -2788,6 +3113,18 @@ type EncoreClientMessage_Finish struct {
 	Finish *Finish `protobuf:"bytes,9,opt,name=finish,proto3,oneof"`
 }
 
+type EncoreClientMessage_VoteFinale struct {
+	VoteFinale *VoteFinale `protobuf:"bytes,10,opt,name=vote_finale,json=voteFinale,proto3,oneof"`
+}
+
+type EncoreClientMessage_SubmitSpeech struct {
+	SubmitSpeech *SubmitSpeech `protobuf:"bytes,11,opt,name=submit_speech,json=submitSpeech,proto3,oneof"`
+}
+
+type EncoreClientMessage_HostNewPrompt struct {
+	HostNewPrompt *HostNewPrompt `protobuf:"bytes,12,opt,name=host_new_prompt,json=hostNewPrompt,proto3,oneof"`
+}
+
 func (*EncoreClientMessage_SetProfile) isEncoreClientMessage_Body() {}
 
 func (*EncoreClientMessage_SubmitAnswer) isEncoreClientMessage_Body() {}
@@ -2806,6 +3143,12 @@ func (*EncoreClientMessage_HostEnd) isEncoreClientMessage_Body() {}
 
 func (*EncoreClientMessage_Finish) isEncoreClientMessage_Body() {}
 
+func (*EncoreClientMessage_VoteFinale) isEncoreClientMessage_Body() {}
+
+func (*EncoreClientMessage_SubmitSpeech) isEncoreClientMessage_Body() {}
+
+func (*EncoreClientMessage_HostNewPrompt) isEncoreClientMessage_Body() {}
+
 // Casting: this player's defining detail and look. Can be sent again until
 // casting closes; the last one counts.
 type SetProfile struct {
@@ -2818,7 +3161,7 @@ type SetProfile struct {
 
 func (x *SetProfile) Reset() {
 	*x = SetProfile{}
-	mi := &file_encore_proto_msgTypes[34]
+	mi := &file_encore_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2830,7 +3173,7 @@ func (x *SetProfile) String() string {
 func (*SetProfile) ProtoMessage() {}
 
 func (x *SetProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[34]
+	mi := &file_encore_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2843,7 +3186,7 @@ func (x *SetProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetProfile.ProtoReflect.Descriptor instead.
 func (*SetProfile) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{34}
+	return file_encore_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SetProfile) GetTag() string {
@@ -2863,15 +3206,18 @@ func (x *SetProfile) GetLookId() string {
 // This player's answer. Can be sent again until writing closes; the last one
 // counts.
 type SubmitAnswer struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Text  string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// Who the answer accuses: required in the accusation round, ignored in any
+	// other. Never the writer.
+	TargetId      string `protobuf:"bytes,2,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SubmitAnswer) Reset() {
 	*x = SubmitAnswer{}
-	mi := &file_encore_proto_msgTypes[35]
+	mi := &file_encore_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2883,7 +3229,7 @@ func (x *SubmitAnswer) String() string {
 func (*SubmitAnswer) ProtoMessage() {}
 
 func (x *SubmitAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[35]
+	mi := &file_encore_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2896,12 +3242,19 @@ func (x *SubmitAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitAnswer.ProtoReflect.Descriptor instead.
 func (*SubmitAnswer) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{35}
+	return file_encore_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SubmitAnswer) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *SubmitAnswer) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
 	}
 	return ""
 }
@@ -2916,7 +3269,7 @@ type VoteAnswer struct {
 
 func (x *VoteAnswer) Reset() {
 	*x = VoteAnswer{}
-	mi := &file_encore_proto_msgTypes[36]
+	mi := &file_encore_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2928,7 +3281,7 @@ func (x *VoteAnswer) String() string {
 func (*VoteAnswer) ProtoMessage() {}
 
 func (x *VoteAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[36]
+	mi := &file_encore_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2941,7 +3294,7 @@ func (x *VoteAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoteAnswer.ProtoReflect.Descriptor instead.
 func (*VoteAnswer) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{36}
+	return file_encore_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *VoteAnswer) GetAnswerId() string {
@@ -2961,7 +3314,7 @@ type UseAdvantage struct {
 
 func (x *UseAdvantage) Reset() {
 	*x = UseAdvantage{}
-	mi := &file_encore_proto_msgTypes[37]
+	mi := &file_encore_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2973,7 +3326,7 @@ func (x *UseAdvantage) String() string {
 func (*UseAdvantage) ProtoMessage() {}
 
 func (x *UseAdvantage) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[37]
+	mi := &file_encore_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2986,7 +3339,7 @@ func (x *UseAdvantage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UseAdvantage.ProtoReflect.Descriptor instead.
 func (*UseAdvantage) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{37}
+	return file_encore_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *UseAdvantage) GetTargetId() string {
@@ -3006,7 +3359,7 @@ type VoteEliminate struct {
 
 func (x *VoteEliminate) Reset() {
 	*x = VoteEliminate{}
-	mi := &file_encore_proto_msgTypes[38]
+	mi := &file_encore_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3018,7 +3371,7 @@ func (x *VoteEliminate) String() string {
 func (*VoteEliminate) ProtoMessage() {}
 
 func (x *VoteEliminate) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[38]
+	mi := &file_encore_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3031,7 +3384,7 @@ func (x *VoteEliminate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoteEliminate.ProtoReflect.Descriptor instead.
 func (*VoteEliminate) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{38}
+	return file_encore_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *VoteEliminate) GetPlayerId() string {
@@ -3051,7 +3404,7 @@ type SubmitGoodbye struct {
 
 func (x *SubmitGoodbye) Reset() {
 	*x = SubmitGoodbye{}
-	mi := &file_encore_proto_msgTypes[39]
+	mi := &file_encore_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3063,7 +3416,7 @@ func (x *SubmitGoodbye) String() string {
 func (*SubmitGoodbye) ProtoMessage() {}
 
 func (x *SubmitGoodbye) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[39]
+	mi := &file_encore_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3076,7 +3429,7 @@ func (x *SubmitGoodbye) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitGoodbye.ProtoReflect.Descriptor instead.
 func (*SubmitGoodbye) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{39}
+	return file_encore_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SubmitGoodbye) GetText() string {
@@ -3095,7 +3448,7 @@ type HostNext struct {
 
 func (x *HostNext) Reset() {
 	*x = HostNext{}
-	mi := &file_encore_proto_msgTypes[40]
+	mi := &file_encore_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3107,7 +3460,7 @@ func (x *HostNext) String() string {
 func (*HostNext) ProtoMessage() {}
 
 func (x *HostNext) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[40]
+	mi := &file_encore_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3120,7 +3473,7 @@ func (x *HostNext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostNext.ProtoReflect.Descriptor instead.
 func (*HostNext) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{40}
+	return file_encore_proto_rawDescGZIP(), []int{43}
 }
 
 // Host only: end the season now and show the scores.
@@ -3132,7 +3485,7 @@ type HostEnd struct {
 
 func (x *HostEnd) Reset() {
 	*x = HostEnd{}
-	mi := &file_encore_proto_msgTypes[41]
+	mi := &file_encore_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3144,7 +3497,7 @@ func (x *HostEnd) String() string {
 func (*HostEnd) ProtoMessage() {}
 
 func (x *HostEnd) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[41]
+	mi := &file_encore_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3157,7 +3510,7 @@ func (x *HostEnd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostEnd.ProtoReflect.Descriptor instead.
 func (*HostEnd) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{41}
+	return file_encore_proto_rawDescGZIP(), []int{44}
 }
 
 // Host only, on the final screen: back to the lobby.
@@ -3169,7 +3522,7 @@ type Finish struct {
 
 func (x *Finish) Reset() {
 	*x = Finish{}
-	mi := &file_encore_proto_msgTypes[42]
+	mi := &file_encore_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3181,7 +3534,7 @@ func (x *Finish) String() string {
 func (*Finish) ProtoMessage() {}
 
 func (x *Finish) ProtoReflect() protoreflect.Message {
-	mi := &file_encore_proto_msgTypes[42]
+	mi := &file_encore_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3194,7 +3547,137 @@ func (x *Finish) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Finish.ProtoReflect.Descriptor instead.
 func (*Finish) Descriptor() ([]byte, []int) {
-	return file_encore_proto_rawDescGZIP(), []int{42}
+	return file_encore_proto_rawDescGZIP(), []int{45}
+}
+
+// The finale: one vote for the contestant who deserves to win, never
+// yourself. It cannot be changed.
+type VoteFinale struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlayerId      string                 `protobuf:"bytes,1,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VoteFinale) Reset() {
+	*x = VoteFinale{}
+	mi := &file_encore_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VoteFinale) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VoteFinale) ProtoMessage() {}
+
+func (x *VoteFinale) ProtoReflect() protoreflect.Message {
+	mi := &file_encore_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VoteFinale.ProtoReflect.Descriptor instead.
+func (*VoteFinale) Descriptor() ([]byte, []int) {
+	return file_encore_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *VoteFinale) GetPlayerId() string {
+	if x != nil {
+		return x.PlayerId
+	}
+	return ""
+}
+
+// A winner's victory speech, on the final screen. Once only.
+type SubmitSpeech struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubmitSpeech) Reset() {
+	*x = SubmitSpeech{}
+	mi := &file_encore_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubmitSpeech) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubmitSpeech) ProtoMessage() {}
+
+func (x *SubmitSpeech) ProtoReflect() protoreflect.Message {
+	mi := &file_encore_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubmitSpeech.ProtoReflect.Descriptor instead.
+func (*SubmitSpeech) Descriptor() ([]byte, []int) {
+	return file_encore_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *SubmitSpeech) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+// Host only, while the prompt is up or being answered: swap the round's
+// prompt for another one from the same round. Answers written so far are
+// dropped and the round starts again from its intro.
+type HostNewPrompt struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HostNewPrompt) Reset() {
+	*x = HostNewPrompt{}
+	mi := &file_encore_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HostNewPrompt) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HostNewPrompt) ProtoMessage() {}
+
+func (x *HostNewPrompt) ProtoReflect() protoreflect.Message {
+	mi := &file_encore_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HostNewPrompt.ProtoReflect.Descriptor instead.
+func (*HostNewPrompt) Descriptor() ([]byte, []int) {
+	return file_encore_proto_rawDescGZIP(), []int{48}
 }
 
 var File_encore_proto protoreflect.FileDescriptor
@@ -3203,15 +3686,15 @@ const file_encore_proto_rawDesc = "" +
 	"\n" +
 	"\fencore.proto\x12\tencore.v1\"1\n" +
 	"\fStartOptions\x12!\n" +
-	"\fpace_percent\x18\x01 \x01(\x05R\vpacePercent\"\x8a\x01\n" +
+	"\fpace_percent\x18\x01 \x01(\x05R\vpacePercent\"\xa4\x01\n" +
 	"\n" +
 	"Contestant\x12\x1b\n" +
-	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\x12\x1f\n" +
-	"\vname_format\x18\x02 \x01(\tR\n" +
-	"nameFormat\x12\x10\n" +
+	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
 	"\x03tag\x18\x03 \x01(\tR\x03tag\x12\x12\n" +
 	"\x04look\x18\x04 \x01(\tR\x04look\x12\x18\n" +
-	"\aversion\x18\x05 \x01(\x05R\aversion\",\n" +
+	"\aversion\x18\x05 \x01(\x05R\aversion\x12%\n" +
+	"\x0eprevious_names\x18\x06 \x03(\tR\rpreviousNames\",\n" +
 	"\x04Look\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05emoji\x18\x02 \x01(\tR\x05emoji\"A\n" +
@@ -3221,11 +3704,12 @@ const file_encore_proto_rawDesc = "" +
 	"\x04Pair\x12\x1b\n" +
 	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\x12\x1d\n" +
 	"\n" +
-	"partner_id\x18\x02 \x01(\tR\tpartnerId\"I\n" +
+	"partner_id\x18\x02 \x01(\tR\tpartnerId\"f\n" +
 	"\x06Answer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1b\n" +
-	"\tauthor_id\x18\x03 \x01(\tR\bauthorId\"^\n" +
+	"\tauthor_id\x18\x03 \x01(\tR\bauthorId\x12\x1b\n" +
+	"\ttarget_id\x18\x04 \x01(\tR\btargetId\"^\n" +
 	"\fAnswerResult\x12\x1b\n" +
 	"\tanswer_id\x18\x01 \x01(\tR\banswerId\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x14\n" +
@@ -3241,7 +3725,7 @@ const file_encore_proto_rawDesc = "" +
 	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\x12\x14\n" +
 	"\x05score\x18\x02 \x01(\x05R\x05score\x12\x12\n" +
 	"\x04rank\x18\x03 \x01(\x05R\x04rank\x12\x18\n" +
-	"\arecasts\x18\x04 \x01(\x05R\arecasts\"\x88\v\n" +
+	"\arecasts\x18\x04 \x01(\x05R\arecasts\"\xdc\f\n" +
 	"\x13EncoreServerMessage\x12>\n" +
 	"\rcasting_phase\x18\x01 \x01(\v2\x17.encore.v1.CastingPhaseH\x00R\fcastingPhase\x12;\n" +
 	"\fyour_profile\x18\x02 \x01(\v2\x16.encore.v1.YourProfileH\x00R\vyourProfile\x121\n" +
@@ -3272,7 +3756,10 @@ const file_encore_proto_rawDesc = "" +
 	"\rgoodbye_phase\x18\x13 \x01(\v2\x17.encore.v1.GoodbyePhaseH\x00R\fgoodbyePhase\x12;\n" +
 	"\fyour_goodbye\x18\x14 \x01(\v2\x16.encore.v1.YourGoodbyeH\x00R\vyourGoodbye\x12.\n" +
 	"\areentry\x18\x15 \x01(\v2\x12.encore.v1.ReentryH\x00R\areentry\x12;\n" +
-	"\ffinal_result\x18\x16 \x01(\v2\x16.encore.v1.FinalResultH\x00R\vfinalResultB\x06\n" +
+	"\ffinal_result\x18\x16 \x01(\v2\x16.encore.v1.FinalResultH\x00R\vfinalResult\x12H\n" +
+	"\x11finale_vote_phase\x18\x17 \x01(\v2\x1a.encore.v1.FinaleVotePhaseH\x00R\x0ffinaleVotePhase\x12E\n" +
+	"\x10your_finale_vote\x18\x18 \x01(\v2\x19.encore.v1.YourFinaleVoteH\x00R\x0eyourFinaleVote\x12A\n" +
+	"\x0evictory_speech\x18\x19 \x01(\v2\x18.encore.v1.VictorySpeechH\x00R\rvictorySpeechB\x06\n" +
 	"\x04body\"\xc0\x01\n" +
 	"\fCastingPhase\x12\x18\n" +
 	"\aseconds\x18\x01 \x01(\x05R\aseconds\x12\x1d\n" +
@@ -3290,7 +3777,7 @@ const file_encore_proto_rawDesc = "" +
 	"\n" +
 	"CastReveal\x12\x18\n" +
 	"\aseconds\x18\x01 \x01(\x05R\aseconds\x127\n" +
-	"\vcontestants\x18\x02 \x03(\v2\x15.encore.v1.ContestantR\vcontestants\"\xfb\x01\n" +
+	"\vcontestants\x18\x02 \x03(\v2\x15.encore.v1.ContestantR\vcontestants\"\x91\x02\n" +
 	"\n" +
 	"RoundIntro\x12\x14\n" +
 	"\x05round\x18\x01 \x01(\x05R\x05round\x12\x16\n" +
@@ -3302,13 +3789,15 @@ const file_encore_proto_rawDesc = "" +
 	"max_length\x18\x06 \x01(\x05R\tmaxLength\x12%\n" +
 	"\x05pairs\x18\a \x03(\v2\x0f.encore.v1.PairR\x05pairs\x12\x1d\n" +
 	"\n" +
-	"player_ids\x18\b \x03(\tR\tplayerIds\"&\n" +
+	"player_ids\x18\b \x03(\tR\tplayerIds\x12\x14\n" +
+	"\x05swaps\x18\t \x01(\x05R\x05swaps\"&\n" +
 	"\n" +
 	"WritePhase\x12\x18\n" +
-	"\aseconds\x18\x01 \x01(\x05R\aseconds\" \n" +
+	"\aseconds\x18\x01 \x01(\x05R\aseconds\"=\n" +
 	"\n" +
 	"YourAnswer\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\"U\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1b\n" +
+	"\ttarget_id\x18\x02 \x01(\tR\btargetId\"U\n" +
 	"\fAnswersPhase\x12\x18\n" +
 	"\aseconds\x18\x01 \x01(\x05R\aseconds\x12+\n" +
 	"\aanswers\x18\x02 \x03(\v2\x11.encore.v1.AnswerR\aanswers\"(\n" +
@@ -3317,7 +3806,7 @@ const file_encore_proto_rawDesc = "" +
 	"\tVotePhase\x12\x18\n" +
 	"\aseconds\x18\x01 \x01(\x05R\aseconds\"'\n" +
 	"\bYourVote\x12\x1b\n" +
-	"\tanswer_id\x18\x01 \x01(\tR\banswerId\"\xea\x01\n" +
+	"\tanswer_id\x18\x01 \x01(\tR\banswerId\"\x87\x02\n" +
 	"\x0fChallengeResult\x12\x18\n" +
 	"\aseconds\x18\x01 \x01(\x05R\aseconds\x121\n" +
 	"\aresults\x18\x02 \x03(\v2\x17.encore.v1.AnswerResultR\aresults\x12\x1d\n" +
@@ -3325,7 +3814,8 @@ const file_encore_proto_rawDesc = "" +
 	"winner_ids\x18\x03 \x03(\tR\twinnerIds\x122\n" +
 	"\tadvantage\x18\x04 \x01(\x0e2\x14.encore.v1.AdvantageR\tadvantage\x12!\n" +
 	"\fvote_skipped\x18\x05 \x01(\bR\vvoteSkipped\x12\x14\n" +
-	"\x05drawn\x18\x06 \x01(\bR\x05drawn\"g\n" +
+	"\x05drawn\x18\x06 \x01(\bR\x05drawn\x12\x1b\n" +
+	"\tbonus_ids\x18\a \x03(\tR\bbonusIds\"g\n" +
 	"\tYourScore\x12\x14\n" +
 	"\x05score\x18\x01 \x01(\x05R\x05score\x12\x14\n" +
 	"\x05delta\x18\x02 \x01(\x05R\x05delta\x12.\n" +
@@ -3367,14 +3857,25 @@ const file_encore_proto_rawDesc = "" +
 	"\tplayer_id\x18\x02 \x01(\tR\bplayerId\x12\x18\n" +
 	"\agoodbye\x18\x03 \x01(\tR\agoodbye\x12-\n" +
 	"\x06before\x18\x04 \x01(\v2\x15.encore.v1.ContestantR\x06before\x12+\n" +
-	"\x05after\x18\x05 \x01(\v2\x15.encore.v1.ContestantR\x05after\"\xb9\x01\n" +
+	"\x05after\x18\x05 \x01(\v2\x15.encore.v1.ContestantR\x05after\"\x9a\x02\n" +
 	"\vFinalResult\x121\n" +
 	"\tstandings\x18\x01 \x03(\v2\x13.encore.v1.StandingR\tstandings\x12\x1d\n" +
 	"\n" +
 	"winner_ids\x18\x02 \x03(\tR\twinnerIds\x12\x1f\n" +
 	"\vended_early\x18\x03 \x01(\bR\n" +
 	"endedEarly\x127\n" +
-	"\vcontestants\x18\x04 \x03(\v2\x15.encore.v1.ContestantR\vcontestants\"\xa9\x04\n" +
+	"\vcontestants\x18\x04 \x03(\v2\x15.encore.v1.ContestantR\vcontestants\x123\n" +
+	"\ffinale_votes\x18\x05 \x03(\v2\x10.encore.v1.TallyR\vfinaleVotes\x12*\n" +
+	"\x11max_speech_length\x18\x06 \x01(\x05R\x0fmaxSpeechLength\"\x8c\x01\n" +
+	"\x0fFinaleVotePhase\x12\x18\n" +
+	"\aseconds\x18\x01 \x01(\x05R\aseconds\x127\n" +
+	"\vcontestants\x18\x02 \x03(\v2\x15.encore.v1.ContestantR\vcontestants\x12&\n" +
+	"\x0fpoints_per_vote\x18\x03 \x01(\x05R\rpointsPerVote\"-\n" +
+	"\x0eYourFinaleVote\x12\x1b\n" +
+	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\"@\n" +
+	"\rVictorySpeech\x12\x1b\n" +
+	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xe7\x05\n" +
 	"\x13EncoreClientMessage\x128\n" +
 	"\vset_profile\x18\x01 \x01(\v2\x15.encore.v1.SetProfileH\x00R\n" +
 	"setProfile\x12>\n" +
@@ -3386,14 +3887,20 @@ const file_encore_proto_rawDesc = "" +
 	"\x0esubmit_goodbye\x18\x06 \x01(\v2\x18.encore.v1.SubmitGoodbyeH\x00R\rsubmitGoodbye\x122\n" +
 	"\thost_next\x18\a \x01(\v2\x13.encore.v1.HostNextH\x00R\bhostNext\x12/\n" +
 	"\bhost_end\x18\b \x01(\v2\x12.encore.v1.HostEndH\x00R\ahostEnd\x12+\n" +
-	"\x06finish\x18\t \x01(\v2\x11.encore.v1.FinishH\x00R\x06finishB\x06\n" +
+	"\x06finish\x18\t \x01(\v2\x11.encore.v1.FinishH\x00R\x06finish\x128\n" +
+	"\vvote_finale\x18\n" +
+	" \x01(\v2\x15.encore.v1.VoteFinaleH\x00R\n" +
+	"voteFinale\x12>\n" +
+	"\rsubmit_speech\x18\v \x01(\v2\x17.encore.v1.SubmitSpeechH\x00R\fsubmitSpeech\x12B\n" +
+	"\x0fhost_new_prompt\x18\f \x01(\v2\x18.encore.v1.HostNewPromptH\x00R\rhostNewPromptB\x06\n" +
 	"\x04body\"7\n" +
 	"\n" +
 	"SetProfile\x12\x10\n" +
 	"\x03tag\x18\x01 \x01(\tR\x03tag\x12\x17\n" +
-	"\alook_id\x18\x02 \x01(\tR\x06lookId\"\"\n" +
+	"\alook_id\x18\x02 \x01(\tR\x06lookId\"?\n" +
 	"\fSubmitAnswer\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\")\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1b\n" +
+	"\ttarget_id\x18\x02 \x01(\tR\btargetId\")\n" +
 	"\n" +
 	"VoteAnswer\x12\x1b\n" +
 	"\tanswer_id\x18\x01 \x01(\tR\banswerId\"+\n" +
@@ -3406,14 +3913,20 @@ const file_encore_proto_rawDesc = "" +
 	"\n" +
 	"\bHostNext\"\t\n" +
 	"\aHostEnd\"\b\n" +
-	"\x06Finish*\xa2\x01\n" +
+	"\x06Finish\")\n" +
+	"\n" +
+	"VoteFinale\x12\x1b\n" +
+	"\tplayer_id\x18\x01 \x01(\tR\bplayerId\"\"\n" +
+	"\fSubmitSpeech\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\"\x0f\n" +
+	"\rHostNewPrompt*\xa8\x01\n" +
 	"\tRoundKind\x12\x1a\n" +
 	"\x16ROUND_KIND_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13ROUND_KIND_PREMIERE\x10\x01\x12\x1a\n" +
 	"\x16ROUND_KIND_CONNECTIONS\x10\x02\x12\x18\n" +
-	"\x14ROUND_KIND_ANONYMOUS\x10\x03\x12\x13\n" +
-	"\x0fROUND_KIND_OPEN\x10\x04\x12\x15\n" +
-	"\x11ROUND_KIND_FINALE\x10\x05*\xbb\x01\n" +
+	"\x14ROUND_KIND_ANONYMOUS\x10\x03\x12\x19\n" +
+	"\x15ROUND_KIND_ACCUSATION\x10\x04\x12\x15\n" +
+	"\x11ROUND_KIND_FINALE\x10\x05*\xf0\x01\n" +
 	"\tAdvantage\x12\x19\n" +
 	"\x15ADVANTAGE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12ADVANTAGE_IMMUNITY\x10\x01\x12\x17\n" +
@@ -3421,7 +3934,9 @@ const file_encore_proto_rawDesc = "" +
 	"\x14ADVANTAGE_POINT_SWAP\x10\x03\x12\x19\n" +
 	"\x15ADVANTAGE_VOTE_CANCEL\x10\x04\x12\x13\n" +
 	"\x0fADVANTAGE_BONUS\x10\x05\x12\x18\n" +
-	"\x14ADVANTAGE_VOTE_BLOCK\x10\x06*\xc6\x01\n" +
+	"\x14ADVANTAGE_VOTE_BLOCK\x10\x06\x12\x19\n" +
+	"\x15ADVANTAGE_DOUBLE_VOTE\x10\a\x12\x18\n" +
+	"\x14ADVANTAGE_NOMINATION\x10\b*\xfd\x01\n" +
 	"\vScoreReason\x12\x1c\n" +
 	"\x18SCORE_REASON_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12SCORE_REASON_START\x10\x01\x12\x1a\n" +
@@ -3429,7 +3944,9 @@ const file_encore_proto_rawDesc = "" +
 	"\x19SCORE_REASON_CORRECT_VOTE\x10\x03\x12\x17\n" +
 	"\x13SCORE_REASON_RECAST\x10\x04\x12\x15\n" +
 	"\x11SCORE_REASON_SWAP\x10\x05\x12\x16\n" +
-	"\x12SCORE_REASON_BONUS\x10\x06BEZCgithub.com/mintthiha/party-games/server/internal/games/encore/pb;pbb\x06proto3"
+	"\x12SCORE_REASON_BONUS\x10\x06\x12\x17\n" +
+	"\x13SCORE_REASON_WINNER\x10\a\x12\x1c\n" +
+	"\x18SCORE_REASON_FINALE_VOTE\x10\bBEZCgithub.com/mintthiha/party-games/server/internal/games/encore/pb;pbb\x06proto3"
 
 var (
 	file_encore_proto_rawDescOnce sync.Once
@@ -3444,7 +3961,7 @@ func file_encore_proto_rawDescGZIP() []byte {
 }
 
 var file_encore_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_encore_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_encore_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
 var file_encore_proto_goTypes = []any{
 	(RoundKind)(0),               // 0: encore.v1.RoundKind
 	(Advantage)(0),               // 1: encore.v1.Advantage
@@ -3482,16 +3999,22 @@ var file_encore_proto_goTypes = []any{
 	(*YourGoodbye)(nil),          // 33: encore.v1.YourGoodbye
 	(*Reentry)(nil),              // 34: encore.v1.Reentry
 	(*FinalResult)(nil),          // 35: encore.v1.FinalResult
-	(*EncoreClientMessage)(nil),  // 36: encore.v1.EncoreClientMessage
-	(*SetProfile)(nil),           // 37: encore.v1.SetProfile
-	(*SubmitAnswer)(nil),         // 38: encore.v1.SubmitAnswer
-	(*VoteAnswer)(nil),           // 39: encore.v1.VoteAnswer
-	(*UseAdvantage)(nil),         // 40: encore.v1.UseAdvantage
-	(*VoteEliminate)(nil),        // 41: encore.v1.VoteEliminate
-	(*SubmitGoodbye)(nil),        // 42: encore.v1.SubmitGoodbye
-	(*HostNext)(nil),             // 43: encore.v1.HostNext
-	(*HostEnd)(nil),              // 44: encore.v1.HostEnd
-	(*Finish)(nil),               // 45: encore.v1.Finish
+	(*FinaleVotePhase)(nil),      // 36: encore.v1.FinaleVotePhase
+	(*YourFinaleVote)(nil),       // 37: encore.v1.YourFinaleVote
+	(*VictorySpeech)(nil),        // 38: encore.v1.VictorySpeech
+	(*EncoreClientMessage)(nil),  // 39: encore.v1.EncoreClientMessage
+	(*SetProfile)(nil),           // 40: encore.v1.SetProfile
+	(*SubmitAnswer)(nil),         // 41: encore.v1.SubmitAnswer
+	(*VoteAnswer)(nil),           // 42: encore.v1.VoteAnswer
+	(*UseAdvantage)(nil),         // 43: encore.v1.UseAdvantage
+	(*VoteEliminate)(nil),        // 44: encore.v1.VoteEliminate
+	(*SubmitGoodbye)(nil),        // 45: encore.v1.SubmitGoodbye
+	(*HostNext)(nil),             // 46: encore.v1.HostNext
+	(*HostEnd)(nil),              // 47: encore.v1.HostEnd
+	(*Finish)(nil),               // 48: encore.v1.Finish
+	(*VoteFinale)(nil),           // 49: encore.v1.VoteFinale
+	(*SubmitSpeech)(nil),         // 50: encore.v1.SubmitSpeech
+	(*HostNewPrompt)(nil),        // 51: encore.v1.HostNewPrompt
 }
 var file_encore_proto_depIdxs = []int32{
 	1,  // 0: encore.v1.AdvantagePlay.advantage:type_name -> encore.v1.Advantage
@@ -3517,38 +4040,46 @@ var file_encore_proto_depIdxs = []int32{
 	33, // 20: encore.v1.EncoreServerMessage.your_goodbye:type_name -> encore.v1.YourGoodbye
 	34, // 21: encore.v1.EncoreServerMessage.reentry:type_name -> encore.v1.Reentry
 	35, // 22: encore.v1.EncoreServerMessage.final_result:type_name -> encore.v1.FinalResult
-	5,  // 23: encore.v1.CastingPhase.looks:type_name -> encore.v1.Look
-	6,  // 24: encore.v1.Progress.players:type_name -> encore.v1.PlayerProgress
-	4,  // 25: encore.v1.CastReveal.contestants:type_name -> encore.v1.Contestant
-	0,  // 26: encore.v1.RoundIntro.kind:type_name -> encore.v1.RoundKind
-	7,  // 27: encore.v1.RoundIntro.pairs:type_name -> encore.v1.Pair
-	8,  // 28: encore.v1.AnswersPhase.answers:type_name -> encore.v1.Answer
-	9,  // 29: encore.v1.ChallengeResult.results:type_name -> encore.v1.AnswerResult
-	1,  // 30: encore.v1.ChallengeResult.advantage:type_name -> encore.v1.Advantage
-	2,  // 31: encore.v1.YourScore.reason:type_name -> encore.v1.ScoreReason
-	1,  // 32: encore.v1.AdvantagePhase.advantage:type_name -> encore.v1.Advantage
-	1,  // 33: encore.v1.YourAdvantage.advantage:type_name -> encore.v1.Advantage
-	10, // 34: encore.v1.EliminationVotePhase.plays:type_name -> encore.v1.AdvantagePlay
-	11, // 35: encore.v1.EliminationResult.tallies:type_name -> encore.v1.Tally
-	11, // 36: encore.v1.EliminationResult.runoff_tallies:type_name -> encore.v1.Tally
-	4,  // 37: encore.v1.Reentry.before:type_name -> encore.v1.Contestant
-	4,  // 38: encore.v1.Reentry.after:type_name -> encore.v1.Contestant
-	12, // 39: encore.v1.FinalResult.standings:type_name -> encore.v1.Standing
-	4,  // 40: encore.v1.FinalResult.contestants:type_name -> encore.v1.Contestant
-	37, // 41: encore.v1.EncoreClientMessage.set_profile:type_name -> encore.v1.SetProfile
-	38, // 42: encore.v1.EncoreClientMessage.submit_answer:type_name -> encore.v1.SubmitAnswer
-	39, // 43: encore.v1.EncoreClientMessage.vote_answer:type_name -> encore.v1.VoteAnswer
-	40, // 44: encore.v1.EncoreClientMessage.use_advantage:type_name -> encore.v1.UseAdvantage
-	41, // 45: encore.v1.EncoreClientMessage.vote_eliminate:type_name -> encore.v1.VoteEliminate
-	42, // 46: encore.v1.EncoreClientMessage.submit_goodbye:type_name -> encore.v1.SubmitGoodbye
-	43, // 47: encore.v1.EncoreClientMessage.host_next:type_name -> encore.v1.HostNext
-	44, // 48: encore.v1.EncoreClientMessage.host_end:type_name -> encore.v1.HostEnd
-	45, // 49: encore.v1.EncoreClientMessage.finish:type_name -> encore.v1.Finish
-	50, // [50:50] is the sub-list for method output_type
-	50, // [50:50] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	36, // 23: encore.v1.EncoreServerMessage.finale_vote_phase:type_name -> encore.v1.FinaleVotePhase
+	37, // 24: encore.v1.EncoreServerMessage.your_finale_vote:type_name -> encore.v1.YourFinaleVote
+	38, // 25: encore.v1.EncoreServerMessage.victory_speech:type_name -> encore.v1.VictorySpeech
+	5,  // 26: encore.v1.CastingPhase.looks:type_name -> encore.v1.Look
+	6,  // 27: encore.v1.Progress.players:type_name -> encore.v1.PlayerProgress
+	4,  // 28: encore.v1.CastReveal.contestants:type_name -> encore.v1.Contestant
+	0,  // 29: encore.v1.RoundIntro.kind:type_name -> encore.v1.RoundKind
+	7,  // 30: encore.v1.RoundIntro.pairs:type_name -> encore.v1.Pair
+	8,  // 31: encore.v1.AnswersPhase.answers:type_name -> encore.v1.Answer
+	9,  // 32: encore.v1.ChallengeResult.results:type_name -> encore.v1.AnswerResult
+	1,  // 33: encore.v1.ChallengeResult.advantage:type_name -> encore.v1.Advantage
+	2,  // 34: encore.v1.YourScore.reason:type_name -> encore.v1.ScoreReason
+	1,  // 35: encore.v1.AdvantagePhase.advantage:type_name -> encore.v1.Advantage
+	1,  // 36: encore.v1.YourAdvantage.advantage:type_name -> encore.v1.Advantage
+	10, // 37: encore.v1.EliminationVotePhase.plays:type_name -> encore.v1.AdvantagePlay
+	11, // 38: encore.v1.EliminationResult.tallies:type_name -> encore.v1.Tally
+	11, // 39: encore.v1.EliminationResult.runoff_tallies:type_name -> encore.v1.Tally
+	4,  // 40: encore.v1.Reentry.before:type_name -> encore.v1.Contestant
+	4,  // 41: encore.v1.Reentry.after:type_name -> encore.v1.Contestant
+	12, // 42: encore.v1.FinalResult.standings:type_name -> encore.v1.Standing
+	4,  // 43: encore.v1.FinalResult.contestants:type_name -> encore.v1.Contestant
+	11, // 44: encore.v1.FinalResult.finale_votes:type_name -> encore.v1.Tally
+	4,  // 45: encore.v1.FinaleVotePhase.contestants:type_name -> encore.v1.Contestant
+	40, // 46: encore.v1.EncoreClientMessage.set_profile:type_name -> encore.v1.SetProfile
+	41, // 47: encore.v1.EncoreClientMessage.submit_answer:type_name -> encore.v1.SubmitAnswer
+	42, // 48: encore.v1.EncoreClientMessage.vote_answer:type_name -> encore.v1.VoteAnswer
+	43, // 49: encore.v1.EncoreClientMessage.use_advantage:type_name -> encore.v1.UseAdvantage
+	44, // 50: encore.v1.EncoreClientMessage.vote_eliminate:type_name -> encore.v1.VoteEliminate
+	45, // 51: encore.v1.EncoreClientMessage.submit_goodbye:type_name -> encore.v1.SubmitGoodbye
+	46, // 52: encore.v1.EncoreClientMessage.host_next:type_name -> encore.v1.HostNext
+	47, // 53: encore.v1.EncoreClientMessage.host_end:type_name -> encore.v1.HostEnd
+	48, // 54: encore.v1.EncoreClientMessage.finish:type_name -> encore.v1.Finish
+	49, // 55: encore.v1.EncoreClientMessage.vote_finale:type_name -> encore.v1.VoteFinale
+	50, // 56: encore.v1.EncoreClientMessage.submit_speech:type_name -> encore.v1.SubmitSpeech
+	51, // 57: encore.v1.EncoreClientMessage.host_new_prompt:type_name -> encore.v1.HostNewPrompt
+	58, // [58:58] is the sub-list for method output_type
+	58, // [58:58] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_encore_proto_init() }
@@ -3579,8 +4110,11 @@ func file_encore_proto_init() {
 		(*EncoreServerMessage_YourGoodbye)(nil),
 		(*EncoreServerMessage_Reentry)(nil),
 		(*EncoreServerMessage_FinalResult)(nil),
+		(*EncoreServerMessage_FinaleVotePhase)(nil),
+		(*EncoreServerMessage_YourFinaleVote)(nil),
+		(*EncoreServerMessage_VictorySpeech)(nil),
 	}
-	file_encore_proto_msgTypes[33].OneofWrappers = []any{
+	file_encore_proto_msgTypes[36].OneofWrappers = []any{
 		(*EncoreClientMessage_SetProfile)(nil),
 		(*EncoreClientMessage_SubmitAnswer)(nil),
 		(*EncoreClientMessage_VoteAnswer)(nil),
@@ -3590,6 +4124,9 @@ func file_encore_proto_init() {
 		(*EncoreClientMessage_HostNext)(nil),
 		(*EncoreClientMessage_HostEnd)(nil),
 		(*EncoreClientMessage_Finish)(nil),
+		(*EncoreClientMessage_VoteFinale)(nil),
+		(*EncoreClientMessage_SubmitSpeech)(nil),
+		(*EncoreClientMessage_HostNewPrompt)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -3597,7 +4134,7 @@ func file_encore_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_encore_proto_rawDesc), len(file_encore_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   43,
+			NumMessages:   49,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

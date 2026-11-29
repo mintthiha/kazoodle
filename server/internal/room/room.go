@@ -418,7 +418,7 @@ func (r *Room) applyStartGame(cmd startGameCmd) error {
 	for _, id := range r.order {
 		// A main screen is in the room to show the game, not to play it.
 		if m := r.members[id]; m.online() && !m.player.Screen {
-			players = append(players, game.Player{ID: id, Locale: m.player.Locale})
+			players = append(players, game.Player{ID: id, Locale: m.player.Locale, Name: m.player.DisplayName})
 		}
 	}
 

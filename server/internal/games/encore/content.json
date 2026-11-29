@@ -36,17 +36,17 @@
       { "en": "Write a fortune-cookie message for whoever loses this season.", "fr": "Écrivez le message du biscuit chinois de la personne qui perdra cette saison." },
       { "en": "What is the worst name for the house’s new pet?", "fr": "Quel serait le pire nom pour le nouvel animal de la maison ?" }
     ],
-    "open": [
-      { "en": "The show is about to be cancelled. Pitch the worst idea that could save it.", "fr": "L’émission va être annulée. Proposez la pire idée qui pourrait la sauver." },
-      { "en": "You have ten seconds to convince the house to trust you with the remote control.", "fr": "Vous avez dix secondes pour convaincre la maison de vous confier la télécommande." },
-      { "en": "What secret would you reveal to become the most talked-about contestant?", "fr": "Quel secret révéleriez-vous pour devenir la personne dont tout le monde parle ?" },
-      { "en": "The power is out for a week. What is your plan?", "fr": "L’électricité est coupée pour une semaine. Quel est votre plan ?" },
-      { "en": "A celebrity guest arrives. Who is it, and why does everyone instantly regret it?", "fr": "Une célébrité débarque. Qui est-ce, et pourquoi tout le monde le regrette-t-il aussitôt ?" },
-      { "en": "The producers just announced a twist. What is it?", "fr": "La production vient d’annoncer un rebondissement. Lequel ?" },
-      { "en": "You are hosting the house’s fancy dinner party. What is on the menu?", "fr": "Vous organisez le dîner chic de la maison. Qu’y a-t-il au menu ?" },
-      { "en": "Explain the house’s brand-new reward system.", "fr": "Expliquez le tout nouveau système de récompenses de la maison." },
-      { "en": "A camera crew follows you to the supermarket. What happens?", "fr": "Une équipe de tournage vous suit au supermarché. Que se passe-t-il ?" },
-      { "en": "Write the dramatic voice-over for next week’s trailer.", "fr": "Écrivez la voix off dramatique de la bande-annonce de la semaine prochaine." }
+    "accusation": [
+      { "en": "Pick a housemate. What did they do to the communal fridge?", "fr": "Choisissez quelqu’un de la maison. Qu’a fait cette personne au frigo commun ?" },
+      { "en": "Who has been secretly plotting, and what is the plan?", "fr": "Qui complote en secret, et quel est le plan ?" },
+      { "en": "Accuse someone of breaking the most sacred house rule. Which one?", "fr": "Accusez quelqu’un d’avoir enfreint la règle la plus sacrée de la maison. Laquelle ?" },
+      { "en": "Who is faking it for the cameras? Expose them.", "fr": "Qui joue la comédie pour les caméras ? Démasquez cette personne." },
+      { "en": "Someone flooded the bathroom at 3 a.m. Name them and explain what happened.", "fr": "Quelqu’un a inondé la salle de bain à 3 h du matin. Dénoncez cette personne et racontez." },
+      { "en": "Who stole the producers’ lunch, and what will their excuse be?", "fr": "Qui a volé le déjeuner de la production, et quelle sera son excuse ?" },
+      { "en": "Who is the real threat this season? Make your case.", "fr": "Qui est la vraie menace de la saison ? Défendez votre accusation." },
+      { "en": "Someone has been talking about you in the confessional. What did they say?", "fr": "Quelqu’un parle de vous dans le confessionnal. Qu’a dit cette personne ?" },
+      { "en": "Accuse someone of a crime against fashion committed this week.", "fr": "Accusez quelqu’un d’un crime contre la mode commis cette semaine." },
+      { "en": "Who would sell out the whole house for a sandwich? Describe the deal.", "fr": "Qui trahirait toute la maison pour un sandwich ? Racontez le marché." }
     ],
     "finale": [
       { "en": "In one sentence, tell the audience why you deserve the crown.", "fr": "En une phrase, dites au public pourquoi vous méritez la couronne." },

@@ -36,7 +36,8 @@ interface Character {
   tag: string | number;
   look: number;
   /** One answer per round, in their voice. Written to fit any prompt of that
-   * round's kind, since the server draws the prompt. */
+   * round's kind, since the server draws the prompt. Round four's is an
+   * accusation, aimed at their first grudge. */
   answers: [string, string, string, string, string];
   goodbye: string;
   /** Whose jokes they like, best first. */
@@ -54,7 +55,7 @@ const CHARACTERS: Record<string, Character> = {
       "A magnifying glass and a list of everyone’s secrets, alphabetised",
       "We’d open a detective agency and solve exactly zero cases",
       "Whoever ate my yogurt: I know. I always know.",
-      "A surprise audit of the fridge, live, in prime time",
+      "Silent, sneaky, and the only one with no alibi for the yogurt",
       "I didn’t come here to make friends. I came to make spreadsheets.",
     ],
     goodbye: "I’ve left a dossier on each of you. Sleep well.",
@@ -69,7 +70,7 @@ const CHARACTERS: Record<string, Character> = {
       "A karaoke machine and absolutely no apologies",
       "A duet so bad the neighbours file a formal complaint",
       "Sing it, don’t say it",
-      "Mandatory karaoke at 6 a.m. Ratings will soar.",
+      "Mimes eating my sandwich, then actually eats it",
       "Vote for me or I sing again. Your choice.",
     ],
     goodbye: "This isn’t goodbye. This is an intermission.",
@@ -84,7 +85,7 @@ const CHARACTERS: Record<string, Character> = {
       "A pillow. Two pillows. Fine, seven pillows.",
       "A nap-pod franchise called Snooze Control",
       "Do not wake me for the twist",
-      "Everyone takes a nap. Problem solved, ratings stable.",
+      "Brought a llama. The llama snores. Guilty.",
       "I won this season in my sleep, literally",
     ],
     goodbye: "Wake me when it’s my turn to come back.",
@@ -99,7 +100,7 @@ const CHARACTERS: Record<string, Character> = {
       "*silently unpacks an invisible suitcase*",
       "We communicate only through interpretive dance",
       "Mime’s the word",
-      "A whole episode with no talking. Critics weep.",
+      "*points, then mimes sleeping straight through a fire drill*",
       "*mimes lifting a trophy, then mimes dropping it*",
     ],
     goodbye: "*waves sadly, walks into an invisible wall*",
@@ -114,7 +115,7 @@ const CHARACTERS: Record<string, Character> = {
       "A llama named Gerald. He has a contract.",
       "We adopt a llama and fight over custody",
       "The llama did it",
-      "Replace the host with Gerald the llama",
+      "Gerald saw everything, and Gerald does not lie",
       "Gerald and I would like to thank the academy",
     ],
     goodbye: "Gerald will avenge me.",
@@ -162,8 +163,28 @@ const N = NAMES.length;
 const listNames = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
-/** Which player a stage name is: their name is always somewhere in it. */
-const whoIs = (stage: string) => NAMES.find((n) => new RegExp(`\\b${n}\\b`).test(stage)) ?? "";
+/** Every stage name a player has gone by, and whose it is: their own name to
+ * begin with, then each one a recast gives them. A recast changes a vowel
+ * ("Ana" comes back as "Ena"), so the name can't simply be searched for. */
+const aliases = new Map<string, string>(NAMES.map((n) => [n, n]));
+
+/** A name as a regular expression that matches it literally ("Bryn 2.0"). */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Which player a piece of text names, by any stage name they have had. The
+ * longest name that fits wins, and only as a whole word. */
+function whoIs(stage: string): string {
+  let who = "";
+  let longest = 0;
+  for (const [alias, player] of aliases) {
+    const whole = new RegExp(`(^|[^\\p{L}])${escapeRegExp(alias)}($|[^\\p{L}])`, "u");
+    if (alias.length > longest && whole.test(stage)) {
+      who = player;
+      longest = alias.length;
+    }
+  }
+  return who;
+}
 
 const beats: Beat[] = [];
 const images = new Map<string, string>();
@@ -313,10 +334,21 @@ test("a main screen and five phones play a whole season of Encore House", async 
 
         case "write": {
           await inStep(clock);
-          await narrator?.say("Everyone writes an answer", "Watch the phones: each contestant types their answer in character.");
+          const accusing = round === 4;
+          await narrator?.say(
+            accusing ? "Everyone makes an accusation" : "Everyone writes an answer",
+            accusing
+              ? "Each phone picks a housemate to accuse, then writes the accusation. Nothing can be sent until someone is picked."
+              : "Watch the phones: each contestant types their answer in character.",
+          );
           await pause();
           for (const p of phones) {
-            await p.page.getByLabel("Your answer").pressSequentially(CHARACTERS[p.name].answers[round - 1], { delay: TYPING_MS });
+            if (accusing) {
+              const targets = p.page.locator(".eh-accuse button.eh-target");
+              const names = (await targets.allInnerTexts()).map(whoIs);
+              await targets.nth(Math.max(0, names.indexOf(CHARACTERS[p.name].grudges[0]))).click();
+            }
+            await p.page.locator("#eh-answer textarea").pressSequentially(CHARACTERS[p.name].answers[round - 1], { delay: TYPING_MS });
             await button(p, "Send").click();
             await taken(p, p.page.locator(".eh-mine"), clock);
             if (p === phones[0]) {
@@ -368,7 +400,7 @@ test("a main screen and five phones play a whole season of Encore House", async 
           const rows = await texts(tv.page.locator(".eh-answer"));
           await capture(
             banner,
-            `${note}${prize ? `${prize}: ${help} ` : ""}A point per vote, to the writer. ${round === 3 ? "Now the Quickie's authors are revealed. " : ""}${rows.join(" · ")}`,
+            `${note}${prize ? `${prize}: ${help} ` : ""}A point per vote, to the writer, and 2 more to the top answer. ${round === 3 ? "Now the Quickie's authors are revealed. " : ""}${rows.join(" · ")}`,
           );
           break;
         }
@@ -457,13 +489,36 @@ test("a main screen and five phones play a whole season of Encore House", async 
 
         case "reentry": {
           reentries++;
+          // "Formerly <old name>" says who this is; the card, who they are now.
+          const who = whoIs(await text(tv.page.locator(".eh-goodbye-quote figcaption")));
+          const newName = await text(tv.page.locator(".eh-door .eh-card-name"));
+          expect(who).not.toBe("");
+          aliases.set(newName, who);
           const back = await text(tv.page.locator(".eh-back"));
           const quote = await text(tv.page.locator(".eh-goodbye-quote blockquote"));
           const card = await text(tv.page.locator(".eh-door .eh-card"));
           await capture(
             `Ding-dong! ${back}`,
-            `"${quote}" Then the doorbell: same player, same phone, same score (less the 2), but a new stage name, a new detail and a new look: ${card}.`,
+            `"${quote}" Then the doorbell: ${who} again, same phone, same score (less the 2), but a name one vowel off, a new detail and a new look: ${card}.`,
           );
+          break;
+        }
+
+        case "finaleVote": {
+          act = "The finale";
+          await inStep(clock);
+          const cards = await texts(tv.page.locator(".eh-card"));
+          await capture(
+            "Who deserves to win?",
+            `The whole house as it stands, old names and all: ${cards.join(" · ")}. Each phone votes for anyone but itself, and every vote is worth 2 points. Private scores before it: ${await privateScores()}.`,
+          );
+          await pause();
+          for (const p of phones) {
+            const choices = button(p, /^Vote for /);
+            const labels = (await choices.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""))).map(whoIs);
+            await choices.nth(Math.max(0, labels.indexOf(CHARACTERS[p.name].ally))).click();
+            await taken(p, p.page.getByRole("heading", { name: "Vote cast" }), clock);
+          }
           break;
         }
       }
@@ -478,8 +533,22 @@ test("a main screen and five phones play a whole season of Encore House", async 
     for (const p of phones) await expect(p.page.locator(".eh-final-mine")).toContainText("rank");
     await capture(
       headline,
-      `For the first time, everyone's score at once: ${standings.join(" · ")}. ${runoffs} runoff${runoffs === 1 ? "" : "s"}; advantages aimed: ${advantagesUsed.join("; ") || "none"}.`,
+      `For the first time, everyone's score at once, revealed from last place up: ${standings.join(" · ")}. ${runoffs} runoff${runoffs === 1 ? "" : "s"}; advantages aimed: ${advantagesUsed.join("; ") || "none"}.`,
     );
+
+    // The winner, and only the winner, gets a box for a victory speech.
+    let speaker: Player | undefined;
+    for (const p of phones) {
+      if ((await p.page.getByLabel("Your speech").count()) > 0) {
+        speaker = p;
+        break;
+      }
+    }
+    expect(speaker).toBeDefined();
+    await speaker!.page.getByLabel("Your speech").pressSequentially(`${speaker!.name} thanks the house, and Gerald`, { delay: TYPING_MS });
+    await button(speaker!, "Send").click();
+    await expect(tv.page.locator(".eh-speech blockquote")).toContainText("thanks the house");
+    await capture("The victory speech", "The winner's phone offers a speech box; what they write goes straight up on the main screen.");
 
     await button(tv, "Back to the lobby").click();
     await expect(tv.page.locator(".big-code")).toHaveText(code);

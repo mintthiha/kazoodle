@@ -41,7 +41,7 @@ func (g *Game) Leave(current game.State, playerID string) (game.State, []game.Ef
 	}
 
 	switch st.phase {
-	case phaseCasting, phaseWrite, phaseVote, phaseAdvantage, phaseElimVote, phaseGoodbye:
+	case phaseCasting, phaseWrite, phaseVote, phaseAdvantage, phaseElimVote, phaseGoodbye, phaseFinaleVote:
 		return next, []game.Effect{game.Send{Msg: progress(next)}, keepOrSettle(next)}, nil
 	default:
 		// The phases that only show something wait on nobody.

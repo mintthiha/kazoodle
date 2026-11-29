@@ -73,6 +73,12 @@ func wrap(body any) *pb.EncoreServerMessage {
 		m.Body = &pb.EncoreServerMessage_Reentry{Reentry: b}
 	case *pb.FinalResult:
 		m.Body = &pb.EncoreServerMessage_FinalResult{FinalResult: b}
+	case *pb.FinaleVotePhase:
+		m.Body = &pb.EncoreServerMessage_FinaleVotePhase{FinaleVotePhase: b}
+	case *pb.YourFinaleVote:
+		m.Body = &pb.EncoreServerMessage_YourFinaleVote{YourFinaleVote: b}
+	case *pb.VictorySpeech:
+		m.Body = &pb.EncoreServerMessage_VictorySpeech{VictorySpeech: b}
 	default:
 		// Only this file calls wrap, with the bodies above: anything else is
 		// a bug caught by the tests, not something a player can cause.
@@ -83,7 +89,14 @@ func wrap(body any) *pb.EncoreServerMessage {
 
 func wireContestant(id string, c contestant) *pb.Contestant {
 	l, _ := lookByID(c.lookID) // every look id came from the catalogue
-	return &pb.Contestant{PlayerId: id, NameFormat: c.nameFormat, Tag: c.tag, Look: l.Emoji, Version: int32(c.version)}
+	return &pb.Contestant{
+		PlayerId:      id,
+		Name:          c.name,
+		Tag:           c.tag,
+		Look:          l.Emoji,
+		Version:       int32(c.version),
+		PreviousNames: slices.Clone(c.previous),
+	}
 }
 
 // contestants is the current cast of these players, in their order.
@@ -140,6 +153,7 @@ func roundIntro(s *state) *pb.EncoreServerMessage {
 		Prompt:    s.prompt,
 		MaxLength: int32(ch.maxLength),
 		PlayerIds: slices.Clone(s.players),
+		Swaps:     int32(s.skips),
 	}
 	for _, w := range s.pairOrder {
 		ri.Pairs = append(ri.Pairs, &pb.Pair{PlayerId: w, PartnerId: s.pairs[w]})
@@ -151,8 +165,8 @@ func writePhase(s *state) *pb.EncoreServerMessage {
 	return wrap(&pb.WritePhase{Seconds: seconds(s)})
 }
 
-func yourAnswer(text string) *pb.EncoreServerMessage {
-	return wrap(&pb.YourAnswer{Text: text})
+func yourAnswer(text, target string) *pb.EncoreServerMessage {
+	return wrap(&pb.YourAnswer{Text: text, TargetId: target})
 }
 
 // anonymous reports whether this round hides who wrote what until the vote
@@ -161,10 +175,17 @@ func (s *state) anonymous() bool {
 	return season[s.round].kind == pb.RoundKind_ROUND_KIND_ANONYMOUS
 }
 
+// accusation reports whether this round's answers each accuse someone.
+func (s *state) accusation() bool {
+	return season[s.round].kind == pb.RoundKind_ROUND_KIND_ACCUSATION
+}
+
 func answersPhase(s *state) *pb.EncoreServerMessage {
 	ap := &pb.AnswersPhase{Seconds: seconds(s)}
 	for _, a := range s.answers {
-		w := &pb.Answer{Id: a.id, Text: a.text}
+		// The target is public in every round: an accusation names who it
+		// is about. Only the author is ever hidden.
+		w := &pb.Answer{Id: a.id, Text: a.text, TargetId: a.target}
 		if !s.anonymous() {
 			w.AuthorId = a.author
 		}
@@ -191,6 +212,7 @@ func challengeResult(s *state) *pb.EncoreServerMessage {
 		WinnerIds:   slices.Clone(s.winners),
 		VoteSkipped: s.voteSkipped,
 		Drawn:       s.winnerDrawn,
+		BonusIds:    slices.Clone(s.bonus),
 	}
 	if len(s.winners) > 0 {
 		cr.Advantage = s.advantage()
@@ -276,12 +298,30 @@ func reentry(s *state) *pb.EncoreServerMessage {
 	})
 }
 
+func finaleVotePhase(s *state) *pb.EncoreServerMessage {
+	return wrap(&pb.FinaleVotePhase{
+		Seconds:       seconds(s),
+		Contestants:   contestants(s, s.present),
+		PointsPerVote: int32(scoring.finaleVote),
+	})
+}
+
+func yourFinaleVote(target string) *pb.EncoreServerMessage {
+	return wrap(&pb.YourFinaleVote{PlayerId: target})
+}
+
+func victorySpeech(playerID, text string) *pb.EncoreServerMessage {
+	return wrap(&pb.VictorySpeech{PlayerId: playerID, Text: text})
+}
+
 func finalResult(s *state) *pb.EncoreServerMessage {
-	rows := rankPlayers(s.present, s.scores, s.recasts)
+	rows := s.standings()
 	fr := &pb.FinalResult{
-		WinnerIds:   winners(rows),
-		EndedEarly:  s.endedEarly,
-		Contestants: contestants(s, s.present),
+		WinnerIds:       winners(rows),
+		EndedEarly:      s.endedEarly,
+		Contestants:     contestants(s, s.present),
+		FinaleVotes:     wireTallies(s.finaleTally, s.roster),
+		MaxSpeechLength: maxSpeechLength,
 	}
 	for _, r := range rows {
 		fr.Standings = append(fr.Standings, &pb.Standing{PlayerId: r.id, Score: int32(r.score), Rank: int32(r.rank), Recasts: int32(r.recasts)})

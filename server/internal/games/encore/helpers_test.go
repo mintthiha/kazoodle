@@ -16,10 +16,18 @@ func newTestGame() *Game {
 	return &Game{seed: func() uint64 { return 42 }, times: defaultTimings}
 }
 
+// testNames are the names players join with, by seat: p1 is Maya, p2 Leo,
+// and so on. Bryn, ninth, has no vowel a recast could change.
+var testNames = []string{"Maya", "Leo", "Ana", "Kim", "Tom", "Zoe", "Sam", "Eve", "Bryn"}
+
 func players(n int) []game.Player {
 	out := make([]game.Player, n)
 	for i := range out {
-		out[i] = game.Player{ID: fmt.Sprintf("p%d", i+1), Locale: "en"}
+		name := fmt.Sprintf("Guest %d", i+1)
+		if i < len(testNames) {
+			name = testNames[i]
+		}
+		out[i] = game.Player{ID: fmt.Sprintf("p%d", i+1), Locale: "en", Name: name}
 	}
 	return out
 }
@@ -69,6 +77,19 @@ func answerMsg(text string) *pb.EncoreClientMessage {
 	return &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_SubmitAnswer{SubmitAnswer: &pb.SubmitAnswer{Text: text}}}
 }
 
+// accuseMsg is an accusation-round answer: text, aimed at target.
+func accuseMsg(text, target string) *pb.EncoreClientMessage {
+	return &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_SubmitAnswer{SubmitAnswer: &pb.SubmitAnswer{Text: text, TargetId: target}}}
+}
+
+func finaleMsg(target string) *pb.EncoreClientMessage {
+	return &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_VoteFinale{VoteFinale: &pb.VoteFinale{PlayerId: target}}}
+}
+
+func speechMsg(text string) *pb.EncoreClientMessage {
+	return &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_SubmitSpeech{SubmitSpeech: &pb.SubmitSpeech{Text: text}}}
+}
+
 func voteMsg(answerID string) *pb.EncoreClientMessage {
 	return &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_VoteAnswer{VoteAnswer: &pb.VoteAnswer{AnswerId: answerID}}}
 }
@@ -89,6 +110,7 @@ var (
 	nextMsg   = &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_HostNext{HostNext: &pb.HostNext{}}}
 	endMsg    = &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_HostEnd{HostEnd: &pb.HostEnd{}}}
 	finishMsg = &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_Finish{Finish: &pb.Finish{}}}
+	swapMsg   = &pb.EncoreClientMessage{Body: &pb.EncoreClientMessage_HostNewPrompt{HostNewPrompt: &pb.HostNewPrompt{}}}
 )
 
 // rejectCode is the code of a *game.Rejected, "" for nil, and "<other>" for
@@ -267,7 +289,8 @@ func (r *recorder) add(effects []game.Effect) { r.effects = append(r.effects, ef
 // screen), every player doing the obvious thing in each phase: casting a
 // profile, answering, voting for the first answer they may, aiming an
 // advantage at the first person they may, and voting out the first
-// candidate who is not themselves.
+// candidate who is not themselves. In the accusation round each accuses the
+// first other player; in the finale each votes for the first other player.
 func autoplay(t *testing.T, g *Game, st *state, until phase, rec *recorder) *state {
 	t.Helper()
 	var effects []game.Effect
@@ -286,7 +309,11 @@ func autoplay(t *testing.T, g *Game, st *state, until phase, rec *recorder) *sta
 			}
 		case phaseWrite:
 			for _, id := range intersect(st.players, st.present) {
-				step(id, answerMsg(id+" writes something funny"))
+				if st.accusation() {
+					step(id, accuseMsg(id+" accuses", firstOther(st.present, id)))
+				} else {
+					step(id, answerMsg(id+" writes something funny"))
+				}
 			}
 		case phaseVote:
 			for _, id := range intersect(st.voters, st.present) {
@@ -308,10 +335,35 @@ func autoplay(t *testing.T, g *Game, st *state, until phase, rec *recorder) *sta
 			}
 		case phaseGoodbye:
 			step(st.eliminated, goodbyeMsg("I'll be back"))
+		case phaseFinaleVote:
+			for _, id := range st.present {
+				step(id, finaleMsg(firstOther(st.present, id)))
+			}
 		}
 		st, effects = expire(t, g, st)
 		rec.add(effects)
 	}
 	t.Fatalf("never reached %s; stuck in %s", until, st.phase)
 	return st
+}
+
+// firstOther is the first id in ids that is not id.
+func firstOther(ids []string, id string) string {
+	for _, x := range ids {
+		if x != id {
+			return x
+		}
+	}
+	return ""
+}
+
+// scoreNewsFor is every YourScore among effects sent to id, in order.
+func scoreNewsFor(effects []game.Effect, id string) []*pb.YourScore {
+	var out []*pb.YourScore
+	for _, m := range sent(effects, id) {
+		if ys := m.GetYourScore(); ys != nil {
+			out = append(out, ys)
+		}
+	}
+	return out
 }

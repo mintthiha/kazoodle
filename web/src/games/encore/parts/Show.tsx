@@ -59,8 +59,9 @@ interface AnswerListProps {
 }
 
 /** The round's answers. Outside the anonymous round each names its writer
- * (and in the connections round, who it is about). In the anonymous round
- * they are numbered until the result says who wrote what. */
+ * (and in the connections round, who it is about; in the accusation round,
+ * who it accuses). In the anonymous round they are numbered until the result
+ * says who wrote what. */
 export function AnswerList({ view, people, mode, onVote, disabled }: AnswerListProps) {
   const { t } = useT();
   const pairs = view.round?.pairs ?? [];
@@ -85,6 +86,7 @@ export function AnswerList({ view, people, mode, onVote, disabled }: AnswerListP
                 <span className="eh-answer-anon">{t("eh.answers.anon", { n: i + 1 })}</span>
               )}
               {author && about && <span className="eh-answer-about">{t("eh.answers.about", { name: people.stageFor(about) })}</span>}
+              {a.targetId && <span className="eh-answer-about eh-accuses">{t("eh.answers.accuses", { name: people.stageFor(a.targetId) })}</span>}
               {mine && <span className="eh-tag-yours">{t("eh.answers.yours")}</span>}
             </span>
             {mode === "result" && <span className="eh-answer-votes num">{t("eh.result.votes", { n: votes(a.id) })}</span>}
@@ -134,6 +136,11 @@ export function ResultBanner({ view, people }: { view: View; people: People }) {
           ? t("eh.result.winner", { names: people.list(r.winnerIds.map(people.stageFor)) })
           : t("eh.result.none")}
       </h1>
+      {r.bonusIds.length > 0 && (
+        <p className="eh-bonus">
+          {t("eh.result.bonus", { names: people.list(r.bonusIds.map(people.stageFor)), n: r.bonusIds.length })}
+        </p>
+      )}
       {r.advantage !== Advantage.UNSPECIFIED && (
         <div className="eh-advantage">
           <p className="eh-advantage-name">{t("eh.result.prize", { advantage: t(adv.name) })}</p>
@@ -234,7 +241,7 @@ export function ReentryCard({ view, people }: { view: View; people: People }) {
       <figure className="eh-goodbye-quote">
         <blockquote>{re.goodbye || t("eh.goodbye.default")}</blockquote>
         <figcaption>
-          {t("eh.reentry.said")} · {t("eh.reentry.was")} {re.before.nameFormat.replaceAll("{name}", people.nameFor(re.playerId))}
+          {t("eh.reentry.said")} · {t("eh.reentry.was")} {re.before.name}
         </figcaption>
       </figure>
       <h1 className="eh-back">{mine ? t("eh.reentry.you") : t("eh.reentry.back", { name: people.stageFor(re.playerId) })}</h1>
@@ -245,28 +252,50 @@ export function ReentryCard({ view, people }: { view: View; people: People }) {
   );
 }
 
-/** The final leaderboard: the only place anyone sees anyone else's score. */
+/** The whole house before the finale vote: everyone as they are now, with
+ * the names they went by before. */
+export function FinaleCast({ view, people }: { view: View; people: People }) {
+  const fv = view.finaleVote;
+  if (!fv) return null;
+  return (
+    <div className="eh-cast">
+      {fv.contestants.map((c, i) => (
+        <ContestantCard key={c.playerId} c={c} people={people} index={i} />
+      ))}
+    </div>
+  );
+}
+
+/** The final leaderboard: the only place anyone sees anyone else's score.
+ *
+ * It is revealed the way a finale is: from last place up, one row at a time,
+ * and only then the winner's name. The rows are in rank order on screen, so
+ * each one's turn (--reveal) counts from the bottom; the title waits for all
+ * of them (--count). With reduced motion it is all there at once. */
 export function FinalBoard({ view, people }: { view: View; people: People }) {
   const { t } = useT();
   const fr = view.final;
   if (!fr) return null;
   const winners = fr.winnerIds.map(people.stageFor);
   const mine = fr.standings.find((s) => s.playerId === people.selfId);
+  const count = fr.standings.length;
+  const finaleVotes = (id: string) => fr.finaleVotes.find((x) => x.playerId === id)?.votes ?? 0;
   return (
-    <section className="eh-final">
+    <section className="eh-final" style={{ "--count": count } as CSSProperties}>
       <p className="eh-kicker">{t("eh.final.title")}</p>
       <h1 className="eh-final-title">
         {winners.length === 1 ? t("eh.final.winner", { name: winners[0] }) : t("eh.final.tie", { names: people.list(winners) })}
       </h1>
       {fr.endedEarly && <p className="status">{t("eh.final.early")}</p>}
       {mine && <p className="eh-final-mine">{t("eh.final.yours", { score: mine.score, rank: mine.rank })}</p>}
+      <Speeches view={view} people={people} />
       <ol className="eh-standings" role="list">
         {fr.standings.map((s, i) => (
           <li
             key={s.playerId}
             className="eh-standing"
             data-first={s.rank === 1}
-            style={{ "--i": i, "--hue": people.hueFor(s.playerId) } as CSSProperties}
+            style={{ "--reveal": count - 1 - i, "--hue": people.hueFor(s.playerId) } as CSSProperties}
           >
             <span className="eh-rank num">{s.rank}</span>
             <Look c={view.cast[s.playerId]} id={s.playerId} people={people} />
@@ -276,11 +305,31 @@ export function FinalBoard({ view, people }: { view: View; people: People }) {
                 {s.playerId === people.selfId && <span className="you"> {t("eh.you")}</span>}
               </span>
               {s.recasts > 0 && <span className="eh-standing-recasts">{t("eh.final.recasts", { n: s.recasts })}</span>}
+              {finaleVotes(s.playerId) > 0 && (
+                <span className="eh-standing-recasts">{t("eh.final.votes", { n: finaleVotes(s.playerId) })}</span>
+              )}
             </span>
             <span className="eh-score num">{s.score}</span>
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+/** The victory speeches given so far, as quotes. */
+export function Speeches({ view, people }: { view: View; people: People }) {
+  const { t } = useT();
+  const given = Object.entries(view.speeches);
+  if (given.length === 0) return null;
+  return (
+    <>
+      {given.map(([id, text]) => (
+        <figure key={id} className="eh-goodbye-quote eh-speech">
+          <blockquote>{text}</blockquote>
+          <figcaption>{t("eh.speech.by", { name: people.stageFor(id) })}</figcaption>
+        </figure>
+      ))}
+    </>
   );
 }

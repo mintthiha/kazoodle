@@ -418,6 +418,41 @@ button.eh-answer-body:disabled {
   text-align: left;
 }
 
+.eh-target[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-colour);
+}
+
+/* ── The accusation: pick who, then write ── */
+
+.eh-accuse {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eh-accuse legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.eh-accuses {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.eh-bonus {
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+
 .eh-safe {
   padding: 1px 10px;
   border-radius: 999px;
@@ -623,6 +658,17 @@ button.eh-answer-body:disabled {
 .eh-standing-recasts {
   font-size: var(--fs-small);
   color: var(--muted);
+}
+
+.eh-speech-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eh-inline-send {
+  display: flex;
+  flex-direction: column;
 }
 
 .eh-score {
@@ -1015,11 +1061,29 @@ button.eh-answer-body:disabled {
 @media (prefers-reduced-motion: no-preference) {
   .eh-card,
   .eh-answer,
-  .eh-standing,
   .eh-plays li,
   .eh-target {
     animation: row-in var(--t-arrive) var(--ease-out) backwards;
     animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  /* The finale reveal: last place first, one row at a time (--reveal
+     counts up from the bottom), then the winner's name, your own result and
+     the speech box, which would give the winner away if they came first. */
+  .eh-standing {
+    animation: row-in 420ms var(--ease-out) backwards;
+    animation-delay: calc(300ms + var(--reveal, 0) * 650ms);
+  }
+
+  .eh-final-title,
+  .eh-final-mine,
+  .eh-speech-form {
+    animation: eh-land 600ms var(--ease-out) backwards;
+    animation-delay: calc(300ms + var(--count, 0) * 650ms);
+  }
+
+  .eh-speech {
+    animation: eh-land 500ms var(--ease-out) backwards;
   }
 
   .eh-tally {
