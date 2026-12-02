@@ -42,6 +42,13 @@ back in with a name one vowel off. Scores stay secret until a final "who
 deserves to win" vote and a last-place-first reveal (main screen at
 `/encore/screen`). Its prompts, casting details and recast pieces
 are data, in `server/internal/games/encore/content.json`.
+**WordWorks** is the eighth: a very strange group job interview for 3–10
+players. Each round opens with two icebreakers; the server cuts every answer
+into word tiles that remember who wrote them and deals each player a pool of
+mostly other people's words. Players build interview answers from their tiles,
+vote for a favourite, and points go to the author and to everyone whose words
+were used (main screen at `/wordworks/screen`). Its prompts and word banks
+are data, in `server/internal/games/wordworks/content.json`.
 Most of this README is still architecture direction that the code is growing
 into.
 

@@ -71,7 +71,7 @@ func (r *Room) applyTimer(cmd timerCmd) {
 	// game gets a chance to arm the next one.
 	r.timer = nil
 
-	next, effects, err := r.gm.Advance(r.gameState, game.Event{Timer: &game.TimerFired{Tag: cmd.tag}})
+	next, effects, err := r.gm.Advance(r.gameState, game.Event{Timer: &game.TimerFired{Tag: cmd.tag}, Now: r.clockOf().Now()})
 	if err != nil {
 		// No player caused this and no client is waiting on it, so there is
 		// nobody to report it to. A game that refuses its own timer is a bug

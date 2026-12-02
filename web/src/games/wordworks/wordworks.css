@@ -1,0 +1,1066 @@
+/* WordWorks.
+
+   Phones keep the app's true-black flat style. The one material is the word
+   tile: a paper slip, the same paper the app's slips are made of. Colour is
+   spent on game state only (marker yellow for the tile you picked up, your
+   vote and the leader) and, in the results, on whose words a tile was: each
+   tile wears its writer's hue.
+
+   A tile that belongs to nobody (a house word, a helper) is never paper:
+   house words are dotted, helpers are an outline. That is how "clearly mark
+   these as non-contributor tiles" reads on screen.
+
+   The main screen is the exception, as in the other games: it is the
+   interview room, a kraft-paper desk under a lamp. See "Main screen" below. */
+
+.ww-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ww-lead {
+  margin: 0;
+  font-size: var(--fs-lead);
+  color: var(--text);
+}
+
+.ww-small-head {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ww-prompt {
+  font-size: 1.6rem;
+}
+
+/* Something this phone sent, as a slip. */
+.ww-mine {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: var(--fs-lead);
+  font-weight: 500;
+}
+
+.ww-paused {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+.ww-badge {
+  align-self: flex-start;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.ww-badge[data-kind="winner"] {
+  background: var(--accent);
+  color: var(--on-colour);
+}
+
+.ww-badge[data-kind="mine"] {
+  background: var(--text);
+  color: var(--ground);
+}
+
+.ww-badge[data-kind="quiet"] {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--control);
+}
+
+.ww-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: auto 0;
+}
+
+.ww-intro-title {
+  font-size: clamp(2.4rem, 12vw, 3.6rem);
+  line-height: 1;
+}
+
+/* ── Tiles ──────────────────────────────────────────────────────────────── */
+
+.ww-tile {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-slip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* House words: paper, but dotted, so they never pass for a player's. */
+.ww-tile[data-kind="house"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--control);
+  outline: 2px dotted var(--muted);
+  outline-offset: -5px;
+}
+
+/* Helpers: an outline only. */
+.ww-tile[data-kind="helper"] {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--control);
+}
+
+/* In the results, a word wears its writer's hue. */
+.ww-tile[data-owned="true"] {
+  background: hsl(var(--hue) 70% 86%);
+  color: hsl(var(--hue) 55% 14%);
+  box-shadow: inset 0 -4px 0 hsl(var(--hue) 55% 50%);
+}
+
+/* The buttons: real buttons, a thumb's size, shaped like slips. */
+.ww-tile-button {
+  width: auto;
+  min-height: var(--tap-small);
+  padding: 0 14px;
+  border-radius: var(--radius-slip);
+  font-size: 1.05rem;
+}
+
+.ww-tile-button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-colour);
+  box-shadow: none;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Already in the answer: left in place, faded, so the pool never reflows. */
+.ww-tile-button[data-used="true"]:disabled {
+  opacity: 0.3;
+}
+
+.ww-tile-button[data-spent="true"]:disabled {
+  opacity: 0.3;
+  text-decoration: line-through;
+}
+
+.ww-tile-button:disabled {
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+.ww-tile-button[data-kind="helper"]:disabled,
+.ww-tile-button[data-kind="house"]:disabled {
+  background: transparent;
+  color: var(--text);
+}
+
+.ww-tile-wrap,
+.ww-tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ww-tile-row {
+  gap: 6px;
+}
+
+.ww-answer-tiles,
+.ww-answer-text {
+  margin: 0;
+}
+
+.ww-answer-text {
+  font-size: var(--fs-lead);
+  font-weight: 600;
+}
+
+/* ── Warm-up ────────────────────────────────────────────────────────────── */
+
+.ww-warmup {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ww-icebreaker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ww-icebreaker-prompt {
+  margin: 0;
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* The app styles inputs, not text areas; this matches them, with corners
+   that suit more than one line. 16px+ text or iOS zooms on focus. */
+.ww-icebreaker textarea {
+  width: 100%;
+  min-height: calc(var(--tap) * 1.5);
+  padding: 14px 18px;
+  font: inherit;
+  font-size: var(--fs-lead);
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-radius: 18px;
+  resize: none;
+}
+
+.ww-icebreaker textarea:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.ww-icebreaker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ww-counter {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--faint);
+}
+
+.ww-counter[data-ok="true"] {
+  color: var(--text);
+}
+
+.ww-send {
+  width: auto;
+  min-width: 7rem;
+}
+
+/* ── The pool beat ──────────────────────────────────────────────────────── */
+
+.ww-pool-beat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: auto 0;
+}
+
+.ww-confetti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.ww-confetti .ww-tile:nth-child(3n) {
+  transform: rotate(-3deg);
+}
+
+.ww-confetti .ww-tile:nth-child(3n + 1) {
+  transform: rotate(2deg);
+}
+
+/* ── Building ───────────────────────────────────────────────────────────── */
+
+.ww-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ww-strip,
+.ww-pool {
+  gap: 12px;
+}
+
+.ww-strip {
+  padding: 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ww-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ww-strip-empty {
+  margin: 0;
+  min-height: var(--tap-small);
+  color: var(--muted);
+}
+
+/* What the tiles read as. */
+.ww-preview {
+  margin: 0;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ww-strip-tools,
+.ww-pool-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ww-pool-tools {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.ww-strip-tools button,
+.ww-pool-tools button {
+  min-height: var(--tap-small);
+  padding: 0 10px;
+  white-space: nowrap;
+  font-size: var(--fs-body);
+}
+
+.ww-legend,
+.ww-dock-note {
+  font-size: var(--fs-small);
+}
+
+/* ── Voting ─────────────────────────────────────────────────────────────── */
+
+.ww-ballot {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ww-ballot-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ww-ballot-row[data-own="true"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.ww-ballot-row[data-picked="true"] {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.ww-ballot-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ww-letter {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--raised);
+  font-family: var(--display);
+  font-weight: 800;
+}
+
+.ww-picked {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ── Results ────────────────────────────────────────────────────────────── */
+
+.ww-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ww-reveal[data-winner="true"] {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.ww-reveal[data-mine="true"] {
+  background: var(--raised);
+}
+
+.ww-reveal-prompt {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.ww-reveal-head,
+.ww-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ww-reveal-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ww-reveal-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.ww-reveal-votes {
+  color: var(--muted);
+}
+
+.ww-points {
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.ww-reveal-line {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.ww-contribs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.ww-contribs dt {
+  color: var(--muted);
+}
+
+.ww-contribs dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.ww-contrib-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: hsl(var(--hue) 55% 50%);
+}
+
+.ww-ledger {
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.ww-ledger summary {
+  min-height: var(--tap-small);
+  padding: 12px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ww-ledger-lines {
+  margin: 0;
+  padding: 0 16px 16px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.ww-ledger-lines li[data-self="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ── Standings ──────────────────────────────────────────────────────────── */
+
+.ww-standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ww-standing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.ww-standing[data-lead="true"] .ww-rank {
+  background: var(--accent);
+  color: var(--on-colour);
+}
+
+.ww-standing[data-self="true"] {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.ww-standing[data-left="true"] {
+  opacity: 0.6;
+}
+
+.ww-rank {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--raised);
+  font-weight: 800;
+}
+
+.ww-standing-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+}
+
+.ww-breakdown {
+  flex-basis: 100%;
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ww-delta {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ww-score {
+  min-width: 2.5ch;
+  text-align: right;
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.ww-final,
+.ww-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ww-final-title {
+  font-size: clamp(2rem, 9vw, 3rem);
+  line-height: 1.05;
+}
+
+/* ── Host panel and setup ───────────────────────────────────────────────── */
+
+.ww-host,
+.ww-setup-more {
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.ww-host summary,
+.ww-setup-more summary {
+  min-height: var(--tap-small);
+  padding: 12px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ww-host-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.ww-host-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ww-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.ww-setup-more > .ww-setup {
+  padding: 0 16px 16px;
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .ww-tile-button[aria-pressed="true"] {
+    animation: pick var(--t-state) var(--ease-out);
+  }
+
+  .ww-confetti .ww-tile,
+  .ww-reveal,
+  .ww-standing {
+    animation: ww-land var(--t-arrive) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  .ww-ballot-row[data-picked="true"] {
+    animation: pick var(--t-state) var(--ease-out);
+  }
+
+  @keyframes ww-land {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ww-tile-button:not(:disabled) {
+      transition: transform var(--t-quick) var(--ease-out);
+    }
+
+    .ww-tile-button:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+/* ── Main screen ────────────────────────────────────────────────────────────
+
+   The interview room. A warm kraft desk lit from above by one lamp; the
+   prompts are typed on index cards; everyone is an ID badge; the words are
+   slips of paper thrown across the desk. Gradients and glow are allowed here
+   (as on every game's main screen), never on the phones. */
+
+.ww-tv {
+  --desk: #2b1d10;
+  --desk-deep: #140c05;
+  --lamp: rgb(255 214 150 / 0.22);
+  --card: #fbf5e9;
+  --card-ink: #1c140b;
+  --brass: #ffcf6b;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 1.4vmin;
+  padding: 2.4vmin 3vmin;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%, var(--lamp), transparent 70%),
+    radial-gradient(ellipse at 50% 120%, var(--desk-deep), transparent 60%),
+    var(--desk);
+  color: #fff8ec;
+}
+
+.ww-tv[data-stage="results"],
+.ww-tv[data-stage="standings"],
+.ww-tv[data-stage="final"] {
+  --lamp: rgb(255 214 10 / 0.26);
+}
+
+.ww-tv-top {
+  display: flex;
+  align-items: baseline;
+  gap: 2vmin;
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
+}
+
+.ww-tv-brand {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--brass);
+}
+
+.ww-tv-round {
+  flex: 1;
+  color: rgb(255 248 236 / 0.75);
+}
+
+.ww-tv-code {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.ww-tv .countdown-bar {
+  height: 1.2vmin;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.ww-tv .countdown-label {
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+}
+
+.ww-tv-clock-gap {
+  height: 1.2vmin;
+}
+
+.ww-tv-paused {
+  margin: 0;
+  justify-self: center;
+  padding: 0.6vmin 3vmin;
+  border-radius: 999px;
+  background: var(--brass);
+  color: var(--card-ink);
+  font-family: var(--display);
+  font-size: clamp(1.2rem, 2.4vw, 2rem);
+  font-weight: 800;
+}
+
+.ww-tv-stage {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+}
+
+.ww-tv-column {
+  width: min(100%, 120rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4vmin;
+  text-align: center;
+}
+
+.ww-tv-narrow {
+  width: min(100%, 46rem);
+  text-align: left;
+  align-items: stretch;
+}
+
+.ww-tv-kicker {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.8rem);
+  font-weight: 600;
+  color: rgb(255 248 236 / 0.75);
+}
+
+.ww-tv-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(3rem, 9vw, 8rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.ww-tv-heading {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2rem, 4.5vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ww-tv-sub {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 1.8rem);
+  color: rgb(255 248 236 / 0.8);
+}
+
+.ww-tv-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vmin;
+  text-align: center;
+}
+
+/* The prompt, typed on an index card. */
+.ww-tv-prompt {
+  margin: 0;
+  max-width: 60rem;
+  padding: 3vmin 4vmin;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(transparent 0 2.6em, rgb(70 120 200 / 0.18) 2.6em calc(2.6em + 2px)),
+    var(--card);
+  color: var(--card-ink);
+  font-family: var(--display);
+  font-size: clamp(2rem, 4.6vw, 4.2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  box-shadow: 0 1.4vmin 4vmin rgb(0 0 0 / 0.45);
+  transform: rotate(-1deg);
+}
+
+/* Everyone as an ID badge, lit when done. */
+.ww-tv-badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.6vmin;
+}
+
+.ww-tv-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8vmin;
+  width: clamp(7rem, 12vw, 11rem);
+  padding: 2.2vmin 1.2vmin 1.4vmin;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.07);
+  border-top: 0.8vmin solid hsl(var(--hue) 30% 35%);
+  color: rgb(255 248 236 / 0.7);
+}
+
+.ww-tv-badge .avatar {
+  width: clamp(2.6rem, 4.4vw, 4rem);
+  height: clamp(2.6rem, 4.4vw, 4rem);
+  font-size: clamp(1.2rem, 2vw, 1.8rem);
+}
+
+.ww-tv-badge[data-done="true"] {
+  background: rgb(255 255 255 / 0.16);
+  border-top-color: hsl(var(--hue) 85% 62%);
+  color: #fff8ec;
+  box-shadow: 0 0 3vmin hsl(var(--hue) 85% 55% / 0.35);
+}
+
+.ww-tv-badge-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+  font-weight: 700;
+}
+
+.ww-tv-badge-state {
+  font-size: clamp(0.8rem, 1.2vw, 1.05rem);
+}
+
+/* The pool beat: words thrown across the desk. */
+.ww-tv-pool {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.ww-tv-cloud {
+  position: absolute;
+  inset: 0;
+}
+
+.ww-tv-cloud .ww-tile {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: rotate(var(--r));
+  font-size: clamp(1rem, 2vw, 1.7rem);
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow: 0 0.6vmin 1.4vmin rgb(0 0 0 / 0.4);
+}
+
+.ww-tv-pool-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4vmin;
+  padding: 3vmin 5vmin;
+  border-radius: 16px;
+  background: rgb(20 12 5 / 0.82);
+  text-align: center;
+}
+
+/* The ballot: index cards in a grid. */
+.ww-tv-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 2vmin;
+}
+
+.ww-tv-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.2vmin;
+  padding: 2vmin;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--card-ink);
+  text-align: left;
+  box-shadow: 0 1vmin 2.6vmin rgb(0 0 0 / 0.35);
+}
+
+.ww-tv-card .ww-letter {
+  background: var(--card-ink);
+  color: var(--card);
+}
+
+.ww-tv-card .ww-tile {
+  font-size: clamp(1rem, 1.7vw, 1.5rem);
+  background: #ece2cd;
+}
+
+.ww-tv-card .ww-tile[data-kind="helper"],
+.ww-tv-card .ww-tile[data-kind="house"] {
+  background: transparent;
+  color: var(--card-ink);
+  box-shadow: inset 0 0 0 2px #b7a684;
+  outline-color: #8b7a5c;
+}
+
+.ww-tv-card-by {
+  font-size: clamp(0.9rem, 1.3vw, 1.2rem);
+  color: #6e5a3c;
+}
+
+/* The reveal: result cards, fewest votes first, the winner last and lit. */
+.ww-tv-reveals {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 2vmin;
+  text-align: left;
+}
+
+.ww-tv .ww-reveal {
+  background: rgb(255 255 255 / 0.08);
+  font-size: clamp(1rem, 1.4vw, 1.3rem);
+}
+
+.ww-tv .ww-reveal[data-winner="true"] {
+  background: rgb(255 214 10 / 0.14);
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    0 0 4vmin rgb(255 214 10 / 0.3);
+}
+
+.ww-tv .ww-reveal .ww-tile {
+  font-size: clamp(1rem, 1.6vw, 1.45rem);
+}
+
+.ww-tv .ww-reveal-line,
+.ww-tv .ww-contribs dt,
+.ww-tv .ww-reveal-votes {
+  color: rgb(255 248 236 / 0.7);
+}
+
+.ww-tv .ww-standing {
+  min-height: 7vmin;
+  background: rgb(255 255 255 / 0.08);
+  font-size: clamp(1rem, 1.8vw, 1.6rem);
+}
+
+.ww-tv .ww-standing .avatar {
+  width: 5vmin;
+  height: 5vmin;
+}
+
+.ww-tv .ww-final-title {
+  font-size: clamp(2.4rem, 5vw, 4.6rem);
+}
+
+.ww-tv-finish {
+  align-self: center;
+  width: auto;
+  min-width: 18rem;
+}
+
+.ww-tv .ww-host {
+  position: fixed;
+  right: 2vmin;
+  bottom: 2vmin;
+  width: min(24rem, 40vw);
+  max-height: 70vh;
+  overflow: auto;
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ww-tv-stage > * {
+    animation: ww-land 420ms var(--ease-out) backwards;
+  }
+
+  .ww-tv-cloud .ww-tile {
+    animation: ww-drift 6s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -170ms);
+  }
+
+  .ww-tv-card {
+    animation: ww-land var(--t-arrive) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+
+  /* The reveal turns one card over every beat. */
+  .ww-tv .ww-reveal {
+    animation-duration: 500ms;
+    animation-delay: calc(var(--i, 0) * 1.2s);
+  }
+
+  .ww-tv-badge[data-done="true"] {
+    animation: pick var(--t-state) var(--ease-out);
+  }
+
+  @keyframes ww-drift {
+    to {
+      transform: rotate(calc(var(--r) * -1)) translateY(-1.4vmin);
+    }
+  }
+}

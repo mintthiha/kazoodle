@@ -10,6 +10,7 @@ modules:
   - path: proto/games/meltdown
   - path: proto/games/friendprint
   - path: proto/games/encore
+  - path: proto/games/wordworks
 lint:
   use:
     - STANDARD

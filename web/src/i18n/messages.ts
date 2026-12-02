@@ -5,6 +5,7 @@ import { encoreEn, encoreFr } from "./encore";
 import { friendprintEn, friendprintFr } from "./friendprint";
 import { meltdownEn, meltdownFr } from "./meltdown";
 import { shirtsEn, shirtsFr } from "./shirts";
+import { wordworksEn, wordworksFr } from "./wordworks";
 
 export type Locale = "en" | "fr";
 
@@ -524,6 +525,7 @@ const en = {
   ...meltdownEn,
   ...friendprintEn,
   ...encoreEn,
+  ...wordworksEn,
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;
@@ -1042,6 +1044,7 @@ const fr: Record<MessageKey, string> = {
   ...meltdownFr,
   ...friendprintFr,
   ...encoreFr,
+  ...wordworksFr,
 };
 
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { en, fr };

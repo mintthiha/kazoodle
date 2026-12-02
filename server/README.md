@@ -44,7 +44,7 @@ cmd/server/         wiring and startup only
 internal/ws/        WebSocket handling: read/write pumps, heartbeat
 internal/room/      room manager + per-room goroutine, join/leave lifecycle
 internal/game/      Game interface + registry
-internal/games/     one package per game: imposter, wavelength, fibblash, shirts, meltdown, friendprint, encore
+internal/games/     one package per game: imposter, wavelength, fibblash, shirts, meltdown, friendprint, encore, wordworks
 internal/protocol/  generated wire types (do not edit; see ../schema)
 ```
 

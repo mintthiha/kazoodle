@@ -67,6 +67,8 @@ src/
                          ballot), a phone view and a TV view
   games/encore/          Encore House: view.ts (pure fold), parts/Show.tsx (what
                          phones and the TV both show), a phone view and a TV view
+  games/wordworks/       WordWorks: view.ts (pure fold), editor.ts (every tap of
+                         the answer builder), a phone view and a TV view
   clock/                 the shared server-clock countdown
   games/imposter/local/  Imposter on one phone: no server, no socket
     localGame.ts           the rules, as pure functions

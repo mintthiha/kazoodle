@@ -1,6 +1,10 @@
 package game
 
-import "google.golang.org/protobuf/proto"
+import (
+	"time"
+
+	"google.golang.org/protobuf/proto"
+)
 
 // State is a game's entire state at one moment. Each game defines its own
 // concrete type; the platform treats State as opaque and only carries it from
@@ -48,6 +52,18 @@ type Event struct {
 	// The host can be a main screen that was never dealt in, so a host
 	// action may come from a PlayerID the game has no seat for.
 	FromHost bool
+
+	// Now is when the room handled the event, by the room's clock. A game is
+	// a pure function and cannot ask what time it is, so the time arrives
+	// with the event, like everything else the game knows. Most games never
+	// read it: their clocks are game.Timer values the room counts down. A
+	// game that must know how long is left on a clock (to pause it, say)
+	// remembers when it armed the clock and subtracts.
+	//
+	// It is the zero time.Time when there was no clock to read, as in a test
+	// that builds an Event by hand, so a game must treat a zero Now as
+	// "unknown" rather than as the year 1.
+	Now time.Time
 }
 
 // IsTimer reports whether this event is an expired timer rather than a player

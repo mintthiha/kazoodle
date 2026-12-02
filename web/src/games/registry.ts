@@ -13,6 +13,7 @@ import { FibblashGame, FibblashLobbySetup, FibblashScreen, fibblashDefaultOption
 import { MeltdownGame, MeltdownLobbySetup, MeltdownScreen, meltdownDefaultOptions, meltdownRules } from "./meltdown";
 import { ShirtsGame, ShirtsLobbySetup, ShirtsScreen, shirtsDefaultOptions, shirtsRules } from "./shirts";
 import { LocalWavelength, WavelengthGame, WavelengthLobbySetup, wavelengthDefaultOptions, wavelengthRules } from "./wavelength";
+import { WordWorksGame, WordWorksScreen, WordworksLobbySetup, wordworksDefaultOptions, wordworksRules } from "./wordworks";
 
 /** Every game view gets the same props: who this player is, the roster, and
  * whether this player is the room's host (the one who can start a new round).
@@ -205,6 +206,23 @@ export const GAMES: GameListing[] = [
     lengthKey: "game.encore.length",
     minPlayers: 4,
     cover: "#c9a0ff",
+  },
+  {
+    id: "wordworks",
+    online: {
+      view: WordWorksGame,
+      screen: WordWorksScreen,
+      Setup: WordworksLobbySetup,
+      defaultOptions: wordworksDefaultOptions,
+      rules: wordworksRules,
+      startKey: "lobby.startWordworks",
+      maxPlayers: 10,
+    },
+    nameKey: "game.wordworks.name",
+    hookKey: "game.wordworks.hook",
+    lengthKey: "game.wordworks.length",
+    minPlayers: 3,
+    cover: "#d9a066",
   },
 ];
 

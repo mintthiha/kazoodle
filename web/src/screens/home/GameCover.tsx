@@ -100,6 +100,21 @@ export function GameCover({ gameId, name }: Props) {
     );
   }
 
+  if (gameId === "wordworks") {
+    // Four tiles cut from four different people's warm-ups, put back
+    // together as one very confident interview answer.
+    return (
+      <span className="tile-cover" aria-hidden="true">
+        <span className="cover-tiles">
+          <span className="cover-tile">{t("game.wordworks.cover1")}</span>
+          <span className="cover-tile">{t("game.wordworks.cover2")}</span>
+          <span className="cover-tile">{t("game.wordworks.cover3")}</span>
+          <span className="cover-tile cover-tile-hot">{t("game.wordworks.cover4")}</span>
+        </span>
+      </span>
+    );
+  }
+
   if (gameId === "imposter") {
     const word = t("game.imposter.coverWord");
     return (

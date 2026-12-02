@@ -297,6 +297,41 @@
   font-weight: 800;
 }
 
+/* WordWorks: word tiles, each from a different warm-up, slightly askew the
+   way slips of paper land on a desk. */
+.cover-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 15rem;
+}
+
+.cover-tile {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #fbf5e9;
+  color: #1c140b;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #6e4a22;
+}
+
+.cover-tile:nth-child(odd) {
+  transform: rotate(-3deg);
+}
+
+.cover-tile:nth-child(even) {
+  transform: rotate(2deg);
+}
+
+.cover-tile-hot {
+  background: #1c140b;
+  color: #ffd60a;
+  box-shadow: 0 3px 0 #000000;
+}
+
 .cover-letter {
   font-family: var(--display);
   font-size: 6rem;

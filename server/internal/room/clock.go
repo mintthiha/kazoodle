@@ -12,6 +12,9 @@ type clock interface {
 	// AfterFunc runs f on its own goroutine after d, and returns a handle for
 	// cancelling it.
 	AfterFunc(d time.Duration, f func()) stopper
+	// Now is the current time. The room stamps it on every game event (see
+	// game.Event.Now), so a game can work out how long is left on a clock.
+	Now() time.Time
 }
 
 // stopper cancels a pending timer. Stop reports whether it got there in time:
@@ -30,3 +33,5 @@ func (realClock) AfterFunc(d time.Duration, f func()) stopper {
 	// see Room.armTimer, which only sends a command.
 	return time.AfterFunc(d, f)
 }
+
+func (realClock) Now() time.Time { return time.Now() }

@@ -19,6 +19,29 @@ import (
 type fakeClock struct {
 	mu     sync.Mutex
 	timers []*fakeTimer
+	now    time.Time // what Now reports; it only moves when a test calls advance
+}
+
+// Now reports the fake time.
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+// set puts the fake time at t.
+func (c *fakeClock) set(t time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = t
+}
+
+// advance moves the fake time on by d. It fires nothing: timers here fire
+// only when a test fires them.
+func (c *fakeClock) advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
 }
 
 type fakeTimer struct {
@@ -418,4 +441,29 @@ func TestKeepTimerOnAnEventWithNoClockIsHarmless(t *testing.T) {
 		t.Errorf("armed %d timers, want 1 — KeepTimer must not arm one of its own", clk.armed())
 	}
 	host.expectSilent(t)
+}
+
+// TestEveryGameEventCarriesTheRoomsTime checks the room stamps its own clock's
+// time on player actions and expiries alike, so a game that pauses a clock can
+// tell how much of it is left.
+func TestEveryGameEventCarriesTheRoomsTime(t *testing.T) {
+	g := newTimedGame()
+	m, clk, created, _ := startTimedGame(t, g)
+	start := time.Date(2026, 11, 28, 20, 0, 0, 0, time.UTC)
+	clk.set(start)
+
+	act(t, m, created)
+	if got := g.nextEvent(t).Now; !got.Equal(start) {
+		t.Errorf("a player action came stamped %v, want %v", got, start)
+	}
+
+	clk.advance(12 * time.Second)
+	clk.nth(t, clk.armed()-1).fire()
+	ev := g.nextEvent(t)
+	if !ev.IsTimer() {
+		t.Fatal("expected the expiry")
+	}
+	if want := start.Add(12 * time.Second); !ev.Now.Equal(want) {
+		t.Errorf("an expiry came stamped %v, want %v", ev.Now, want)
+	}
 }

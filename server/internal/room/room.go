@@ -472,6 +472,7 @@ func (r *Room) applyGameAction(cmd gameActionCmd) error {
 		PlayerID: cmd.playerID,
 		Data:     cmd.data,
 		FromHost: cmd.playerID == r.hostID,
+		Now:      r.clockOf().Now(),
 	})
 	if err != nil {
 		return err

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Kazoodle wire protocol: .proto source of truth + codegen for Go and TypeScript.",
   "scripts": {
-    "generate": "buf generate --template buf.gen.core.yaml && buf generate --template buf.gen.imposter.yaml && buf generate --template buf.gen.wavelength.yaml && buf generate --template buf.gen.fibblash.yaml && buf generate --template buf.gen.shirts.yaml && buf generate --template buf.gen.meltdown.yaml && buf generate --template buf.gen.friendprint.yaml && buf generate --template buf.gen.encore.yaml",
+    "generate": "buf generate --template buf.gen.core.yaml && buf generate --template buf.gen.imposter.yaml && buf generate --template buf.gen.wavelength.yaml && buf generate --template buf.gen.fibblash.yaml && buf generate --template buf.gen.shirts.yaml && buf generate --template buf.gen.meltdown.yaml && buf generate --template buf.gen.friendprint.yaml && buf generate --template buf.gen.encore.yaml && buf generate --template buf.gen.wordworks.yaml",
     "generate:core": "buf generate --template buf.gen.core.yaml",
     "generate:imposter": "buf generate --template buf.gen.imposter.yaml",
     "lint": "buf lint",
@@ -14,7 +14,8 @@
     "generate:shirts": "buf generate --template buf.gen.shirts.yaml",
     "generate:meltdown": "buf generate --template buf.gen.meltdown.yaml",
     "generate:friendprint": "buf generate --template buf.gen.friendprint.yaml",
-    "generate:encore": "buf generate --template buf.gen.encore.yaml"
+    "generate:encore": "buf generate --template buf.gen.encore.yaml",
+    "generate:wordworks": "buf generate --template buf.gen.wordworks.yaml"
   },
   "devDependencies": {
     "@bufbuild/buf": "^1.55.1",

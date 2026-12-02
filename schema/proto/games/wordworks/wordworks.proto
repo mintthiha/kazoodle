@@ -1,0 +1,462 @@
+syntax = "proto3";
+
+package wordworks.v1;
+
+option go_package = "github.com/mintthiha/party-games/server/internal/games/wordworks/pb;pb";
+
+// Wire messages for WordWorks, played on phones with an optional main screen.
+// Carried inside the core protocol's GameEvent / GameAction envelopes as
+// proto3 JSON.
+//
+// The game is a very strange group job interview. A match is three rounds,
+// and every round goes:
+//
+//   1. Warm-up: each player answers two short icebreakers of their own, in
+//      free text. These are not judged; they are where the words come from.
+//   2. Pool: the server cuts every warm-up answer into word tiles and deals
+//      each player a pool of them, mostly other people's words.
+//   3. For each of the round's prompts (an interview question, an office
+//      hypothetical, a personal pitch):
+//        a. Answer: everyone builds an answer out of tiles from their pool.
+//        b. Vote: the answers are shown, and everyone votes for a favourite,
+//           never their own.
+//        c. Results: who wrote what, the votes, and the points: the author's,
+//           and the points for whoever's words were used.
+//   4. Standings.
+//
+// Broadcasts go to the whole room, main screen included. They never say who
+// wrote an answer before its results (unless the host turned anonymity off),
+// and never whose words are in anyone's pool. Private messages ("Your...") go
+// to one player.
+
+// Sent as StartGame.options (proto3-JSON). The zero value of every field is
+// the default, so an empty message is the recommended game.
+message StartOptions {
+  // Prompts to answer in each round: 1 to 3. 0 means the default of 2.
+  int32 prompts_per_round = 1;
+  // Each clock in seconds. 0 means its default; anything else is clamped to
+  // the range the game allows.
+  int32 warmup_seconds = 2;
+  int32 answer_seconds = 3;
+  int32 vote_seconds = 4;
+  // The fewest words a warm-up answer needs. 0 means the default of 5.
+  int32 min_warmup_words = 5;
+  // The fewest and most tiles an answer may have. 0 means 2 and 18.
+  int32 min_answer_tiles = 6;
+  int32 max_answer_tiles = 7;
+  // How many word tiles each player is dealt. 0 means the default of 24.
+  int32 pool_size = 8;
+  // True leaves out the helper words ("the", "and", "?"...) that belong to
+  // nobody.
+  bool no_helper_words = 9;
+  // True makes a tile used in a submitted answer unavailable for the rest of
+  // the round. By default tiles can be used again in the round's next answer
+  // (never twice in one answer).
+  bool consume_tiles = 10;
+  // Family-friendly leaves out the edgier prompts and drops a short list of
+  // swear words from what players write before it becomes tiles.
+  ContentFilter content = 11;
+  // True shows each answer's author during the vote. By default answers are
+  // anonymous until their results.
+  bool named_answers = 12;
+  // True lets a voter change their vote while the vote is open.
+  bool vote_changes = 13;
+  // True drops an unsubmitted answer when the clock runs out. By default the
+  // draft on the player's phone is submitted for them, if it is long enough.
+  bool no_auto_submit = 14;
+  Scoring scoring = 15;
+}
+
+// The points. Every number's zero is its default.
+message Scoring {
+  // Paid to an answer's author for each vote it gets. Default 1.
+  int32 vote_points = 1;
+  // Paid to the author of the most-voted answer. Default 3.
+  int32 win_bonus = 2;
+  // Paid, for each vote an answer gets, to every other player whose words
+  // are in it. Default 1.
+  int32 word_points = 3;
+  // True pays nothing for words.
+  bool no_word_credit = 4;
+  // Paid to an author whose answer uses words from three or more other
+  // players and gets at least one vote. Default 1.
+  int32 team_bonus = 5;
+  bool no_team_bonus = 6;
+  // True pays no win bonus when two or more answers tie for the most votes.
+  // By default every tied author gets it.
+  bool no_tie_bonus = 7;
+}
+
+enum ContentFilter {
+  CONTENT_FILTER_UNSPECIFIED = 0; // treated as UNRESTRICTED
+  CONTENT_FILTER_UNRESTRICTED = 1;
+  CONTENT_FILTER_FAMILY = 2;
+}
+
+// What a round's prompts are about.
+enum Category {
+  CATEGORY_UNSPECIFIED = 0;
+  CATEGORY_INTERVIEW = 1; // round 1: ordinary interview questions
+  CATEGORY_OFFICE = 2; // round 2: workplace hypotheticals
+  CATEGORY_PITCH = 3; // round 3: why you, and what you are good at
+}
+
+enum TileKind {
+  TILE_KIND_UNSPECIFIED = 0;
+  // Cut from a player's warm-up answer.
+  TILE_KIND_WORD = 1;
+  // A built-in word, dealt when the warm-ups did not give enough. Nobody's.
+  TILE_KIND_HOUSE = 2;
+  // A helper word or a punctuation mark every player has. Nobody's.
+  TILE_KIND_HELPER = 3;
+}
+
+// Why points were paid. One ScoreEvent per reason, voter and player, so the
+// ledger can be read back line by line.
+enum ScoreReason {
+  SCORE_REASON_UNSPECIFIED = 0;
+  SCORE_REASON_VOTE = 1; // the author, for one vote
+  SCORE_REASON_WIN = 2; // the author, for the most votes
+  SCORE_REASON_WORDS = 3; // a contributor, for one vote
+  SCORE_REASON_TEAM = 4; // the author, for using three players' words
+}
+
+// One tile. In a player's own pool it carries no owner: whose words they are
+// is only told with the results.
+message Tile {
+  // Unique within a round: "w12" for a player's word, "h3" for a house word,
+  // "c2" for a helper. A pool never holds the same id twice.
+  string id = 1;
+  string text = 2;
+  TileKind kind = 3;
+  // Who wrote the word. Only set in results, and only for WORD tiles.
+  string source_id = 4;
+}
+
+// One answer as voters see it.
+message Answer {
+  // A capital letter, "A" to "J", in a random order each prompt.
+  string id = 1;
+  // The answer as a sentence: tiles joined with spaces, punctuation attached,
+  // the first letter capitalised.
+  string text = 2;
+  repeated Tile tiles = 3;
+  // Set during the vote only when the host turned anonymity off.
+  string author_id = 4;
+}
+
+// How far one player has got in the current phase: done or not, never what.
+message PlayerProgress {
+  string player_id = 1;
+  bool done = 2;
+}
+
+// One line of the score ledger.
+message ScoreEvent {
+  string player_id = 1;
+  int32 amount = 2;
+  ScoreReason reason = 3;
+  // The answer the points came from.
+  string answer_id = 4;
+  // The vote that paid them. Empty for a bonus.
+  string voter_id = 5;
+}
+
+// What one player whose words were used earned from one answer.
+message Contribution {
+  string player_id = 1;
+  // How many of their tiles are in the answer.
+  int32 tiles = 2;
+  int32 points = 3;
+}
+
+// One answer's reveal.
+message AnswerResult {
+  // Its tiles carry their owners now.
+  Answer answer = 1;
+  string author_id = 2;
+  int32 votes = 3;
+  // Who voted for it, in join order.
+  repeated string voter_ids = 4;
+  // Everything the author earned from it: votes, win and team bonuses.
+  int32 author_points = 5;
+  // The most votes this prompt. Every answer tied on the most is a winner,
+  // whether or not a tie pays the bonus.
+  bool winner = 6;
+  bool team_bonus = 7;
+  repeated Contribution contributions = 8;
+  // The clock ran out and the player's draft was submitted for them.
+  bool auto_submitted = 9;
+  // The prompt it answered, for the final screen's gallery.
+  string prompt = 10;
+  // 1-based.
+  int32 round = 11;
+}
+
+// One player on the leaderboard.
+message Standing {
+  string player_id = 1;
+  int32 score = 2;
+  // Points from the round just played.
+  int32 delta = 3;
+  // 1-based. Players on the same score share a rank.
+  int32 rank = 4;
+  // The score split by where it came from.
+  int32 vote_points = 5;
+  int32 win_points = 6;
+  int32 word_points = 7;
+  int32 team_points = 8;
+  // Left the match. Their points stand.
+  bool left = 9;
+}
+
+// ── Server → Client ───────────────────────────────────────────────────────
+
+message WordworksServerMessage {
+  oneof body {
+    RoundIntro round_intro = 1;
+    WarmupPhase warmup_phase = 2;
+    YourWarmup your_warmup = 3;
+    YourResponse your_response = 4;
+    PhaseProgress phase_progress = 5;
+    PoolPhase pool_phase = 6;
+    AnswerPhase answer_phase = 7;
+    YourPool your_pool = 8;
+    YourDraft your_draft = 9;
+    YourAnswer your_answer = 10;
+    VotePhase vote_phase = 11;
+    YourBallot your_ballot = 12;
+    VoteProgress vote_progress = 13;
+    YourVote your_vote = 14;
+    PromptResults prompt_results = 15;
+    Leaderboard leaderboard = 16;
+    FinalResult final_result = 17;
+    Paused paused = 18;
+    Resumed resumed = 19;
+  }
+}
+
+// Broadcast as each round begins, including a round the host restarted. A
+// client clears everything it knew about the round when this arrives.
+message RoundIntro {
+  // 1-based.
+  int32 round = 1;
+  int32 rounds = 2;
+  Category category = 3;
+  int32 prompts = 4;
+  int32 seconds = 5;
+  // The players taking part, in join order.
+  repeated string player_ids = 6;
+  // How many times this round has been restarted. 0 the first time.
+  int32 restarts = 7;
+}
+
+// Broadcast when the warm-up opens.
+message WarmupPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+  int32 min_words = 3;
+  // The longest answer accepted, in words and characters.
+  int32 max_words = 4;
+  int32 max_length = 5;
+}
+
+// Sent privately as the warm-up opens: this player's own icebreakers.
+message YourWarmup {
+  repeated string prompts = 1;
+}
+
+// Sent privately when one warm-up answer is accepted. It cannot be changed.
+message YourResponse {
+  // 0-based, into YourWarmup.prompts.
+  int32 index = 1;
+  string text = 2;
+}
+
+// Broadcast as warm-ups and answers come in.
+message PhaseProgress {
+  repeated PlayerProgress players = 1;
+}
+
+// Broadcast while the pools are dealt: a beat with nothing to do. words is a
+// sample of the round's tiles, in no telling order and with no owners, for the
+// main screen to throw about.
+message PoolPhase {
+  int32 round = 1;
+  int32 seconds = 2;
+  repeated string words = 3;
+}
+
+// Broadcast when answering opens for one prompt.
+message AnswerPhase {
+  int32 round = 1;
+  // 1-based, of prompts.
+  int32 prompt_index = 2;
+  int32 prompts = 3;
+  string prompt = 4;
+  Category category = 5;
+  int32 seconds = 6;
+  int32 min_tiles = 7;
+  int32 max_tiles = 8;
+  // The most helper tiles one answer may hold.
+  int32 max_helpers = 9;
+  // An unsubmitted draft is sent for the player when the clock runs out.
+  bool auto_submit = 10;
+}
+
+// Sent privately as answering opens: every tile this player has this round,
+// and the ones already spent when tiles are used up.
+message YourPool {
+  repeated Tile tiles = 1;
+  repeated Tile helpers = 2;
+  repeated string spent_ids = 3;
+}
+
+// Sent privately when the server has saved a draft. A phone restores its
+// editor from the last one after a reload.
+message YourDraft {
+  repeated string tile_ids = 1;
+}
+
+// Sent privately when an answer is accepted. It cannot be changed.
+message YourAnswer {
+  repeated string tile_ids = 1;
+  string text = 2;
+  // Submitted for the player when the clock ran out.
+  bool auto = 3;
+}
+
+// Broadcast when voting opens: every answer to the prompt, in no telling
+// order.
+message VotePhase {
+  int32 round = 1;
+  int32 prompt_index = 2;
+  string prompt = 3;
+  int32 seconds = 4;
+  repeated Answer answers = 5;
+  // Votes may be changed until the clock runs out.
+  bool changes_allowed = 6;
+}
+
+// Sent privately as voting opens: the answer this player wrote, which they
+// may not vote for. Empty when they wrote none.
+message YourBallot {
+  string own_answer_id = 1;
+}
+
+// Broadcast as votes come in. Counts only.
+message VoteProgress {
+  int32 voted = 1;
+  int32 total = 2;
+}
+
+// Sent privately when a vote is accepted.
+message YourVote {
+  string answer_id = 1;
+}
+
+// Broadcast when one prompt's vote closes: every answer with its author,
+// votes and points, fewest votes first so a screen can build up to the
+// winner, and the ledger lines it paid.
+message PromptResults {
+  int32 round = 1;
+  int32 prompt_index = 2;
+  int32 prompts = 3;
+  string prompt = 4;
+  int32 seconds = 5;
+  repeated AnswerResult results = 6;
+  repeated ScoreEvent ledger = 7;
+  // Fewer than two answers came in, so there was no vote.
+  bool vote_skipped = 8;
+}
+
+// Broadcast after each round's last results.
+message Leaderboard {
+  int32 round = 1;
+  int32 rounds = 2;
+  int32 seconds = 3;
+  // Best first. Players who left are listed after everyone still here.
+  repeated Standing standings = 4;
+}
+
+// Broadcast when the match is over. It stays up until the host sends Finish.
+message FinalResult {
+  repeated Standing standings = 1;
+  // Everyone still here tied on the top score. Empty when nobody scored.
+  repeated string winner_ids = 2;
+  // The match's most-voted answers, best first.
+  repeated AnswerResult gallery = 3;
+  // True when the host ended the match early, or too few players were left.
+  bool ended_early = 4;
+}
+
+// Broadcast when the host pauses the clock. Nothing can be submitted until
+// Resumed; a draft can still be edited.
+message Paused {
+  // What was left on the clock.
+  int32 seconds = 1;
+}
+
+// Broadcast when the host resumes: the clock starts again from here.
+message Resumed {
+  int32 seconds = 1;
+}
+
+// ── Client → Server ───────────────────────────────────────────────────────
+
+message WordworksClientMessage {
+  oneof body {
+    SubmitWarmup submit_warmup = 1;
+    SaveDraft save_draft = 2;
+    SubmitAnswer submit_answer = 3;
+    CastVote cast_vote = 4;
+    HostNext host_next = 5;
+    HostPause host_pause = 6;
+    HostResume host_resume = 7;
+    HostRestartRound host_restart_round = 8;
+    HostEnd host_end = 9;
+    Finish finish = 10;
+  }
+}
+
+// One warm-up answer. One per prompt.
+message SubmitWarmup {
+  // 0-based, into YourWarmup.prompts.
+  int32 index = 1;
+  string text = 2;
+}
+
+// The answer being built, as it stands, replacing the last one saved. It need
+// not be long enough yet.
+message SaveDraft {
+  repeated string tile_ids = 1;
+}
+
+// The finished answer, tiles in order. One per prompt.
+message SubmitAnswer {
+  repeated string tile_ids = 1;
+}
+
+// A vote for any answer but this player's own.
+message CastVote {
+  string answer_id = 1;
+}
+
+// Host only: end the current phase now, as if its clock had run out.
+message HostNext {}
+
+// Host only: stop the clock.
+message HostPause {}
+
+// Host only: start the clock again.
+message HostResume {}
+
+// Host only: throw away the round being played, its points included, and
+// start it again with new prompts.
+message HostRestartRound {}
+
+// Host only: end the match now and show the final screen.
+message HostEnd {}
+
+// Host only, on the final screen: back to the lobby.
+message Finish {}
