@@ -111,6 +111,10 @@ match with phones dropping out, then a one-phone game with no network, and every
 asserts its result. `SIM_PACE` adds to the pause between steps in milliseconds,
 `SIM_HOLD` sets how long the windows stay open at the end in seconds, and
 `SIM_HEADLESS=1` hides the windows. A replay is also left at `sim/output/replay.html`.
+Each game has its own run too, `npm run sim:<game>` (see `package.json`), leaving
+`sim/output/<game>-replay.html`. `npm run sim:wordworks` plays a whole WordWorks match
+with a main screen and five phones; its players build real sentences from the tiles
+they were dealt.
 
 ### Reconnecting
 

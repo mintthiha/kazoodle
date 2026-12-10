@@ -95,6 +95,73 @@
   line-height: 1;
 }
 
+/* ── Seats: who the phase is still waiting on ─────────────────────────────
+   Rows like the standings, smaller. A player still working is dimmed; one
+   who is done lights up, and their state becomes a paper slip, the game's
+   one material, so "done" reads as "handed in". */
+
+.ww-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ww-seat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.ww-seat .avatar {
+  opacity: 0.45;
+  transition: opacity 200ms ease-out;
+}
+
+.ww-seat-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ww-seat-state {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-slip);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.ww-seat[data-done="true"] {
+  color: var(--text);
+}
+
+.ww-seat[data-done="true"] .avatar {
+  opacity: 1;
+}
+
+.ww-seat[data-done="true"] .ww-seat-state {
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ww-seat .avatar {
+    transition: none;
+  }
+}
+
 /* ── Tiles ──────────────────────────────────────────────────────────────── */
 
 .ww-tile {
