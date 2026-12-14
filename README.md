@@ -111,8 +111,9 @@ explicitly._
   the per-room goroutine communicates through a message bus abstraction so that
   a room's players can be spread across server processes later, with Redis
   pub/sub carrying room events between them.
-- **Persistence: Postgres, later.** For anything that needs to outlive a room —
-  accounts, stats, saved decks. Not in v1; v1 rooms are entirely ephemeral.
+- **Persistence: Postgres.** For anything that needs to outlive a room. Today
+  that is optional accounts; stats and saved decks may follow. Rooms themselves
+  stay entirely ephemeral. Setup is in [`server/README.md`](server/README.md).
 - **Deployment: Docker,** on a host that supports long-lived connections
   ([Fly.io][fly], [Railway][railway], or similar). Not Vercel or other
   serverless-function platforms — the WebSocket connections are the whole point

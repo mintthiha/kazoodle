@@ -1,0 +1,16 @@
+# Generates typed Go functions from the SQL in internal/postgres/queries.
+# Run from this directory: sqlc generate
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/postgres/migrations
+    queries: internal/postgres/queries
+    gen:
+      go:
+        package: db
+        out: internal/postgres/db
+        sql_package: pgx/v5
+        overrides:
+          # Every timestamp here is NOT NULL, so plain time.Time is enough.
+          - db_type: timestamptz
+            go_type: time.Time

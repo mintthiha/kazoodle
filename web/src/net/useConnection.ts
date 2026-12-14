@@ -3,13 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Connection } from "./connection";
-
-function wsUrl(): string {
-  if (import.meta.env.VITE_WS_URL) return import.meta.env.VITE_WS_URL;
-  // Dev default: Vite on :5173, Go server on :8080, same host.
-  const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  return `${proto}//${location.hostname}:8080/ws`;
-}
+import { wsUrl } from "./serverUrl";
 
 let singleton: Connection | null = null;
 

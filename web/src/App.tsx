@@ -3,6 +3,7 @@ import { useT, type Locale } from "./i18n";
 import { GAME_IDS, LOCAL_GAME_IDS, SCREEN_GAME_IDS, localGameViews } from "./games/registry";
 import { useRoute } from "./nav/useRoute";
 import { routePath, type Route } from "./nav/route";
+import { AccountScreen } from "./screens/account/AccountScreen";
 import { HomeScreen } from "./screens/home/HomeScreen";
 import { GameSession } from "./screens/GameSession";
 import { ScreenSession } from "./screens/bigscreen/ScreenSession";
@@ -12,7 +13,8 @@ const LOCALES: Locale[] = ["en", "fr"];
 // Wiring only: pick the screen the URL asks for, and keep the language footer
 // on all of them but the hub, which has its own. "/" is the hub; "/<game-id>" is that game's session;
 // "/<game-id>/screen" is the same session hosted from a main screen;
-// "/<game-id>/local" is the same game on one device, with no session.
+// "/<game-id>/local" is the same game on one device, with no session;
+// "/account" is logging in and out.
 export function App() {
   const { route, navigate } = useRoute(GAME_IDS, LOCAL_GAME_IDS, SCREEN_GAME_IDS);
   const { locale, setLocale, t } = useT();
@@ -31,12 +33,15 @@ export function App() {
   } else if (route.kind === "local") {
     const LocalView = localGameViews[route.id];
     screen = <LocalView onExit={toHome} />;
+  } else if (route.kind === "account") {
+    screen = <AccountScreen onExit={toHome} />;
   } else {
     screen = (
       <HomeScreen
         onPick={(id) => go({ kind: "game", id })}
         onPickLocal={(id) => go({ kind: "local", id })}
         onPickScreen={(id) => go({ kind: "screen", id })}
+        onAccount={() => go({ kind: "account" })}
       />
     );
   }

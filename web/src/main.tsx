@@ -3,6 +3,7 @@
 import "./app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { AccountProvider } from "./account";
 import { App } from "./App";
 import { LocaleProvider } from "./i18n";
 import { registerServiceWorker } from "./registerServiceWorker";
@@ -15,7 +16,9 @@ registerServiceWorker();
 createRoot(root).render(
   <StrictMode>
     <LocaleProvider>
-      <App />
+      <AccountProvider>
+        <App />
+      </AccountProvider>
     </LocaleProvider>
   </StrictMode>,
 );

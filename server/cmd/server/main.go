@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -27,6 +28,7 @@ import (
 	"github.com/mintthiha/party-games/server/internal/games/shirts"
 	"github.com/mintthiha/party-games/server/internal/games/wavelength"
 	"github.com/mintthiha/party-games/server/internal/games/wordworks"
+	"github.com/mintthiha/party-games/server/internal/postgres"
 	"github.com/mintthiha/party-games/server/internal/room"
 	"github.com/mintthiha/party-games/server/internal/ws"
 )
@@ -52,7 +54,12 @@ func main() {
 
 	mgr := room.NewManager(ctx, games)
 
-	accounts, err := auth.NewService(auth.NewMemStore())
+	store, closeStore, err := openStore(ctx, os.Getenv("PG_DATABASE_URL"))
+	if err != nil {
+		log.Fatalf("accounts: %v", err)
+	}
+	defer closeStore()
+	accounts, err := auth.NewService(store)
 	if err != nil {
 		log.Fatalf("accounts: %v", err)
 	}
@@ -82,12 +89,29 @@ func main() {
 		}
 	}()
 
-	log.Print("accounts are kept in memory and are lost when the server stops")
 	log.Printf("listening on %s (websocket at /ws), allowed origins: %v", addr, origins)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("listen: %v", err)
 	}
 	log.Print("stopped")
+}
+
+// openStore returns the place accounts are kept, and a function that closes it.
+// With no database URL that is memory, so the server runs with nothing else
+// installed.
+func openStore(ctx context.Context, url string) (auth.Store, func(), error) {
+	if url == "" {
+		log.Print("PG_DATABASE_URL is not set: accounts are kept in memory and lost when the server stops")
+		return auth.NewMemStore(), func() {}, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	pool, err := postgres.Open(ctx, url)
+	if err != nil {
+		return nil, nil, fmt.Errorf("opening store: %w", err)
+	}
+	log.Print("accounts are kept in Postgres")
+	return postgres.NewAccountStore(pool), pool.Close, nil
 }
 
 func envOr(key, def string) string {

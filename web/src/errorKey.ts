@@ -4,7 +4,8 @@ import type { MessageKey } from "./i18n";
 // reads. The server sends a code and an English message; only the code is
 // used, because the server does not know which language this player reads.
 //
-// Codes live in server/internal/ws/conn.go. A code with no entry here falls
+// Codes live in server/internal/ws/conn.go and server/internal/authhttp/handler.go,
+// except "unreachable", which is ours (net/auth.ts). A code with no entry here falls
 // back to the generic line — wrong-but-honest beats a raw code on screen.
 const ERRORS: Record<string, MessageKey> = {
   room_not_found: "error.room_not_found",
@@ -19,6 +20,13 @@ const ERRORS: Record<string, MessageKey> = {
   kicked: "error.kicked",
   player_not_found: "error.player_not_found",
   kick_self: "error.kick_self",
+  invalid_email: "error.invalid_email",
+  password_too_short: "error.password_too_short",
+  password_too_long: "error.password_too_long",
+  email_taken: "error.email_taken",
+  invalid_credentials: "error.invalid_credentials",
+  too_many_attempts: "error.too_many_attempts",
+  unreachable: "error.unreachable",
 };
 
 /** The message key for a server error code, or null when there is no error.

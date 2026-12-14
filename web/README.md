@@ -13,7 +13,7 @@ npm run dev            # http://localhost:5173
 
 Needs the Go server running on `:8080` (see ../server). The client connects
 straight to `ws://<host>:8080/ws` — there is no HTTP proxy. Override with
-`VITE_WS_URL` if the server is elsewhere.
+`VITE_WS_URL` if the server is elsewhere; the account endpoints follow it.
 
 ## Checks
 
@@ -50,6 +50,9 @@ src/
     backoff.ts           exponential backoff with jitter (pure)
     connection.ts        one socket, reconnect, roster state, immutable snapshot
     useConnection.ts     React hook over a single app-wide Connection
+    auth.ts              the account endpoints: plain HTTP, login kept in a cookie
+    serverUrl.ts         where the session server is
+  account/               <AccountProvider> and useAccount(): who is logged in
   i18n/
     messages.ts          en + fr catalogues and the pure translate()
     index.tsx            <LocaleProvider> and useT()
@@ -57,6 +60,7 @@ src/
     JoinScreen.tsx        name + create / join by code
     LobbyScreen.tsx       room code, player list, echo box, leave
     ConnBanner.tsx        connecting / reconnecting / disconnected strip
+  screens/account/       /account: log in, sign up, log out. Always optional
   screens/bigscreen/     a main screen (TV) hosting a room: auto-create, big code
   games/fibblash/        Fibblash: view.ts (pure fold), a phone view and a TV view
   games/shirts/          Shirt Showdown: view.ts (pure fold), canvas/ (drawing pad,

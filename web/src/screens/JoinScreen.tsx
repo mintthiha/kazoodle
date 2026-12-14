@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAccount } from "../account";
 import { useT } from "../i18n";
 import { errorKey } from "../errorKey";
 import type { Snapshot } from "../net/connection";
@@ -18,7 +19,12 @@ interface Props {
 // so the only thing standing between someone and a game is the room code.
 export function JoinScreen({ snapshot, initialCode = "", onCreate, onJoin }: Props) {
   const { t } = useT();
-  const [name, setName] = useState("");
+  const { account } = useAccount();
+  // Null until they type, and until then the field shows their account's name,
+  // which can arrive after this screen does. Clearing the field is an answer too,
+  // and means "as a guest", so it must not fill itself in again.
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const name = typedName ?? account?.displayName ?? "";
   // A filled-in code also makes Join the primary button (see `joining`), so
   // someone arriving from a QR code sees the one button they want.
   const [code, setCode] = useState(initialCode);
@@ -54,7 +60,7 @@ export function JoinScreen({ snapshot, initialCode = "", onCreate, onJoin }: Pro
         <span>{t("join.nameLabel")}</span>
         <input
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => setTypedName(e.target.value)}
           placeholder={t("join.namePlaceholder")}
           autoComplete="off"
           autoCapitalize="words"

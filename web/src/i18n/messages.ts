@@ -1,6 +1,7 @@
 // The message catalogue and the pure lookup function. No React here, so it can
 // be imported and tested on its own. The provider/hook live in ./index.
 
+import { accountEn, accountFr } from "./account";
 import { encoreEn, encoreFr } from "./encore";
 import { friendprintEn, friendprintFr } from "./friendprint";
 import { meltdownEn, meltdownFr } from "./meltdown";
@@ -526,6 +527,7 @@ const en = {
   ...shirtsEn,
   ...meltdownEn,
   ...friendprintEn,
+  ...accountEn,
   ...encoreEn,
   ...wordworksEn,
 } satisfies Record<string, string>;
@@ -1047,6 +1049,7 @@ const fr: Record<MessageKey, string> = {
   ...shirtsFr,
   ...meltdownFr,
   ...friendprintFr,
+  ...accountFr,
   ...encoreFr,
   ...wordworksFr,
 };

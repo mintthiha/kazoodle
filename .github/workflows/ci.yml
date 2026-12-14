@@ -20,6 +20,21 @@ jobs:
     defaults:
       run:
         working-directory: server
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pg
+          POSTGRES_PASSWORD: pg
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pg"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      PG_TEST_DATABASE_URL: postgres://pg:pg@localhost:5432/pg
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +58,11 @@ jobs:
       # Linux runners have a C toolchain, so the race detector works here even
       # though it does not on every dev machine.
       - run: go test -race ./...
+
+      - name: sqlc code is up to date
+        run: |
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          sqlc diff
 
   web:
     name: web (react + vite)

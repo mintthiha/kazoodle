@@ -7,6 +7,8 @@ describe("parseRoute", () => {
   const cases: { name: string; path: string; want: Route }[] = [
     { name: "root is the hub", path: "/", want: { kind: "home" } },
     { name: "empty path is the hub", path: "", want: { kind: "home" } },
+    { name: "the account page", path: "/account", want: { kind: "account" } },
+    { name: "anything under the account page", path: "/account/x", want: { kind: "home" } },
     { name: "a known game slug", path: "/imposter", want: { kind: "game", id: "imposter" } },
     { name: "trailing slash", path: "/imposter/", want: { kind: "game", id: "imposter" } },
     { name: "unknown slug falls back", path: "/charades", want: { kind: "home" } },
@@ -37,6 +39,7 @@ describe("routePath", () => {
   it("round-trips every kind", () => {
     const routes: Route[] = [
       { kind: "home" },
+      { kind: "account" },
       { kind: "game", id: "imposter" },
       { kind: "local", id: "imposter" },
       { kind: "screen", id: "imposter" },

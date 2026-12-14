@@ -21,6 +21,8 @@ export const webServers = [
     timeout: 120_000,
     env: {
       PG_ADDR: `:${GO_PORT}`,
+      // In memory, even if the shell that runs the tests points at a real database.
+      PG_DATABASE_URL: "",
       PG_ALLOWED_ORIGINS: `localhost:${DEV_PORT},localhost:${BUILD_PORT}`,
     },
   },

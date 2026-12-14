@@ -728,6 +728,59 @@
   stroke-linejoin: round;
 }
 
+/* The way to the account page: a mark, and beside it "Log in" or your name. */
+.hs-ui .hs-account {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--n));
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: calc(20 * var(--n));
+  font-size: calc(21 * var(--n));
+  font-weight: 500;
+}
+
+.hs-ui .hs-account[data-loading] {
+  visibility: hidden;
+}
+
+.hs-account svg,
+.hs-account-mark {
+  flex: none;
+  width: calc(28 * var(--n));
+  height: calc(28 * var(--n));
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.hs-account svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Logged in, the outline fills: your initial, cut out of the ink as Play is. */
+.hs-account-mark {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--stage);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hs-account-label {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .hs-lang {
   display: flex;
   align-items: center;
@@ -926,6 +979,15 @@
   font-size: 15px;
 }
 
+.home-slider[data-phone] .hs-auto,
+.home-slider[data-phone] .hs-account {
+  margin-right: 0;
+}
+
+.home-slider[data-phone] .hs-account-label {
+  display: none;
+}
+
 .home-slider[data-phone] .hs-tabs {
   top: 60px;
 }
@@ -982,6 +1044,19 @@
 
 .home-slider[data-phone] .hs-link {
   font-size: 14px;
+}
+
+/* The narrowest phones: the top row only fits if the name gives up some room,
+   because the buttons beside it are already as small as a thumb allows. */
+@media (max-width: 350px) {
+  .home-slider[data-phone] .hs-head {
+    left: 14px;
+    right: 4px;
+  }
+
+  .home-slider[data-phone] .hs-logo {
+    font-size: 28px;
+  }
 }
 
 /* A phone on its side keeps the desktop layout, but has no height to spare:

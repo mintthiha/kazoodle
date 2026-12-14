@@ -1,0 +1,24 @@
+# The development database. Start it with: docker compose up -d
+# Only for this machine: the password is public, so it listens on 127.0.0.1 alone.
+name: party-games
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pg
+      POSTGRES_PASSWORD: pg
+      POSTGRES_DB: party_games
+    ports:
+      # 5434, because 5432 is so often taken by another project's database.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pg -d party_games"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:

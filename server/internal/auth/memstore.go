@@ -7,8 +7,8 @@ import (
 )
 
 // MemStore is a Store that keeps everything in memory, so every account is
-// gone when the server stops. It is for development and tests, until there is
-// a database.
+// gone when the server stops. It is for tests, and for running the server with
+// no database.
 type MemStore struct {
 	// mu guards all three maps. Each HTTP request runs on its own goroutine, and Go
 	// maps crash the process if one goroutine writes while another reads. A

@@ -4,7 +4,7 @@ import { translate } from "./i18n/messages";
 
 describe("errorKey", () => {
   it("has a sentence for every code the server sends", () => {
-    // These are the codes in server/internal/ws/conn.go.
+    // These are the codes in server/internal/ws/conn.go and authhttp/handler.go.
     const codes = [
       "room_not_found",
       "not_host",
@@ -13,6 +13,13 @@ describe("errorKey", () => {
       "start_failed",
       "already_in_room",
       "not_in_room",
+      "invalid_email",
+      "password_too_short",
+      "password_too_long",
+      "email_taken",
+      "invalid_credentials",
+      "too_many_attempts",
+      "unreachable",
     ];
     for (const code of codes) {
       const key = errorKey(code);

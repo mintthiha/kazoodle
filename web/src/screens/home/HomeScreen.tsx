@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { BRAND } from "../../brand";
 import { type Locale, useT } from "../../i18n";
 import { GAMES } from "../../games/registry";
+import { AccountButton } from "./AccountButton";
 import { GameSlide } from "./GameSlide";
 import {
   CAP_CENTRE,
@@ -21,6 +22,7 @@ interface Props {
   onPick: (gameId: string) => void;
   onPickLocal: (gameId: string) => void;
   onPickScreen: (gameId: string) => void;
+  onAccount: () => void;
 }
 
 const LOCALES: Locale[] = ["en", "fr"];
@@ -34,7 +36,7 @@ const RISE_STEP_MS = 80;
 // The hub: every game as a full-screen slide in its own colour, its name drawn
 // huge behind its cover art. It holds no connection — the socket opens only
 // once a game is picked (see GameSession), so browsing costs the server nothing.
-export function HomeScreen({ onPick, onPickLocal, onPickScreen }: Props) {
+export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Props) {
   const { t, locale, setLocale } = useT();
   const stage = useStage();
   const reduced = useReducedMotion();
@@ -146,6 +148,7 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen }: Props) {
               <path d={slider.autoplay ? "M10 7v14 M18 7v14" : "M10 6.5v15l12-7.5z"} />
             </svg>
           </button>
+          <AccountButton onClick={onAccount} />
           <div className="hs-lang" role="group" aria-label={t("app.language")} data-rise="2">
             {LOCALES.map((l, i) => (
               <span key={l} className="hs-lang-item">
