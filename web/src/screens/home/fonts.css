@@ -1,0 +1,36 @@
+/* The hub's own two typefaces, served from the app itself (latin subset only)
+   rather than from Google: the build bundles them, so the service worker saves
+   them with everything else and the hub keeps its look with no signal.
+   Both are SIL Open Font License, which allows bundling them. */
+
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/poppins-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/poppins-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/poppins-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Baloo 2";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("./fonts/baloo2-800.woff2") format("woff2");
+}

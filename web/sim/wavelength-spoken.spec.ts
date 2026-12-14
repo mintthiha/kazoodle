@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { showGame } from "../e2e/support/hub";
 import { WEB_URL } from "../e2e/support/stack";
 import { buildReplay, type Beat } from "./replay";
 import { TASTES } from "./tastes";
@@ -87,7 +88,8 @@ test("three players, one phone, Wavelength out loud", async () => {
   try {
     // ─── Setup ────────────────────────────────────────────────────────────────
     await page.goto("/");
-    await page.locator(".tile-card", { hasText: "Wavelength" }).getByRole("button", { name: "Play on one phone" }).click();
+    await showGame(page, "Wavelength");
+    await page.getByRole("button", { name: "Play on one phone" }).click();
     for (const [i, name] of NAMES.entries()) {
       await page.getByRole("textbox", { name: `Name of player ${i + 1}`, exact: true }).fill(name);
     }

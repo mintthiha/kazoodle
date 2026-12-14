@@ -5,7 +5,7 @@ interface Props {
   name: string;
 }
 
-// A game's cover art, on the flat colour its registry entry gives it. Imposter's
+// A game's cover art: the hero at the middle of its slide on the hub. Imposter's
 // cover is the game's whole idea: the same word on every slip, except one. Any
 // game added later falls back to its initial until it earns its own cover.
 //
@@ -110,6 +110,21 @@ export function GameCover({ gameId, name }: Props) {
           <span className="cover-tile">{t("game.wordworks.cover2")}</span>
           <span className="cover-tile">{t("game.wordworks.cover3")}</span>
           <span className="cover-tile cover-tile-hot">{t("game.wordworks.cover4")}</span>
+        </span>
+      </span>
+    );
+  }
+
+  if (gameId === "wavelength") {
+    // The scale everyone is guessing along, and the one number it is.
+    return (
+      <span className="tile-cover" aria-hidden="true">
+        <span className="cover-scale">
+          {Array.from({ length: 10 }, (_, i) => (
+            <span key={i} className={i === 6 ? "cover-scale-pick" : undefined}>
+              {i + 1}
+            </span>
+          ))}
         </span>
       </span>
     );

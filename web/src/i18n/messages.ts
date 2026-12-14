@@ -19,11 +19,11 @@ const en = {
   "conn.reconnecting": "Connection lost — reconnecting…",
   "conn.closed": "Disconnected",
 
-  "home.tagline": "Party games for however your group is arranged.",
   "home.players": "{min}+ players",
-  "home.soonTitle": "More games soon",
-  "home.soonBody": "The next one lands right here.",
   "home.play": "Play",
+  "home.games": "Games",
+  "home.prev": "Previous game",
+  "home.next": "Next game",
   "nav.allGames": "All games",
 
   "game.imposter.name": "Imposter",
@@ -538,11 +538,11 @@ const fr: Record<MessageKey, string> = {
   "conn.reconnecting": "Connexion perdue — reconnexion…",
   "conn.closed": "Déconnecté",
 
-  "home.tagline": "Des jeux de soirée, peu importe comment votre groupe est installé.",
   "home.players": "{min}+ joueurs",
-  "home.soonTitle": "D’autres jeux bientôt",
-  "home.soonBody": "Le prochain apparaîtra ici.",
   "home.play": "Jouer",
+  "home.games": "Jeux",
+  "home.prev": "Jeu précédent",
+  "home.next": "Jeu suivant",
   "nav.allGames": "Tous les jeux",
 
   "game.imposter.name": "Imposteur",

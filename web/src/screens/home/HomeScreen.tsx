@@ -1,7 +1,20 @@
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BRAND } from "../../brand";
-import { useT } from "../../i18n";
+import { type Locale, useT } from "../../i18n";
 import { GAMES } from "../../games/registry";
-import { GameTile } from "./GameTile";
+import { GameSlide } from "./GameSlide";
+import {
+  CAP_CENTRE,
+  FRAME_W,
+  LAYER_TRAVEL,
+  type Layer,
+  PHONE_CAP_CENTRE,
+  fitWord,
+  whiteReadsOn,
+} from "./slideMath";
+import { measureInk, useFontsReady, useReducedMotion, useStage } from "./stageHooks";
+import { useSlider } from "./useSlider";
+import "./fonts.css";
 import "./home.css";
 
 interface Props {
@@ -10,37 +23,198 @@ interface Props {
   onPickScreen: (gameId: string) => void;
 }
 
-// The hub: the shelf of games, and the first thing anyone sees. It holds no
-// connection — the socket opens only once a game is picked (see GameSession),
-// so browsing the shelf costs the server nothing.
+const LOCALES: Locale[] = ["en", "fr"];
+
+/** The opening: the first slide's layers glide in from the right, then the
+ * nav and the controls rise into place one after another. */
+const INTRO_EASE = "cubic-bezier(0.22, 0.8, 0.3, 1)";
+const RISE_FIRST_MS = 250;
+const RISE_STEP_MS = 80;
+
+// The hub: every game as a full-screen slide in its own colour, its name drawn
+// huge behind its cover art. It holds no connection — the socket opens only
+// once a game is picked (see GameSession), so browsing costs the server nothing.
 export function HomeScreen({ onPick, onPickLocal, onPickScreen }: Props) {
-  const { t } = useT();
+  const { t, locale, setLocale } = useT();
+  const stage = useStage();
+  const reduced = useReducedMotion();
+  const fontsReady = useFontsReady();
+  const slider = useSlider(GAMES.length, reduced);
+
+  const game = GAMES[slider.active];
+  const localOnly = !game.online;
+
+  // A name is as wide as the frame allows on a desktop, and 92% of the part
+  // of the frame a phone actually shows. Re-measured once the real font is in.
+  const limit = stage.phone ? stage.visibleW * 0.92 : FRAME_W - 40;
+  const fits = useMemo(
+    () => GAMES.map((g) => fitWord(t(g.nameKey), measureInk, limit, stage.phone ? PHONE_CAP_CENTRE : CAP_CENTRE)),
+    // fontsReady is not read inside, but measureInk's answer changes with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, limit, stage.phone, fontsReady],
+  );
+
+  const frame: CSSProperties = {
+    left: stage.left,
+    top: stage.top,
+    transform: `scale(${stage.u})`,
+  };
+
+  // The underline sits under the active tab, measured from the real buttons so
+  // it fits whatever the names are in either language.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [line, setLine] = useState({ x: 0, w: 0 });
+  useLayoutEffect(() => {
+    const row = tabsRef.current;
+    const tab = row?.querySelectorAll<HTMLElement>("[data-tab]")[slider.active];
+    if (!row || !tab) return;
+    setLine({ x: tab.offsetLeft, w: tab.offsetWidth });
+    // On a phone the row scrolls: bring the active tab to its middle.
+    row.scrollTo({
+      left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  }, [slider.active, locale, fontsReady, stage, reduced]);
+
+  // Until the fonts are in, the slide and the controls stay hidden, so the
+  // opening never plays in a fallback font and then jumps.
+  const [introDone, setIntroDone] = useState(reduced);
+  const rootRef = useRef<HTMLElement>(null);
+  const played = useRef(false);
+  useEffect(() => {
+    if (!fontsReady || played.current) return;
+    played.current = true;
+    const root = rootRef.current;
+    if (!reduced && root) {
+      const first = root.querySelector(".hs-slide");
+      for (const el of first?.querySelectorAll<HTMLElement>("[data-layer]") ?? []) {
+        const from = LAYER_TRAVEL[el.dataset.layer as Layer] * FRAME_W;
+        el.animate([{ transform: `translateX(${from}px)` }, { transform: "translateX(0px)" }], {
+          duration: 900,
+          easing: INTRO_EASE,
+        });
+      }
+      // The separate `translate` property, not transform, so the rise never
+      // fights a control's own transform.
+      root.querySelectorAll<HTMLElement>("[data-rise]").forEach((el) => {
+        el.animate(
+          [
+            { opacity: 0, translate: "0 14px" },
+            { opacity: 1, translate: "0 0" },
+          ],
+          {
+            duration: 1000,
+            delay: RISE_FIRST_MS + Number(el.dataset.rise) * RISE_STEP_MS,
+            easing: INTRO_EASE,
+            fill: "backwards",
+          },
+        );
+      });
+    }
+    setIntroDone(true);
+  }, [fontsReady, reduced]);
+
+  const ink = whiteReadsOn(game.cover) ? "#ffffff" : `color-mix(in oklab, ${game.cover} 22%, #000000)`;
 
   return (
-    <main className="screen home">
-      <header className="home-head">
-        {/* The slip is decoration: a screen reader should hear one word, once,
-            not "K Kazoodle". */}
-        <h1 className="wordmark">
-          <span className="brand-mark" aria-hidden="true">
-            {BRAND.name.slice(0, 1)}
-          </span>
-          {BRAND.name}
-        </h1>
-        <p className="home-tagline">{t("home.tagline")}</p>
-      </header>
-
-      <ul className="shelf">
-        {GAMES.map((game) => (
-          <li key={game.id}>
-            <GameTile game={game} onPick={onPick} onPickLocal={onPickLocal} onPickScreen={onPickScreen} />
-          </li>
+    <main
+      ref={rootRef}
+      className="home-slider"
+      data-phone={stage.phone || undefined}
+      data-intro={introDone ? undefined : "pending"}
+      style={{ "--stage": game.cover, "--ink": ink } as CSSProperties}
+    >
+      <div className="hs-stage" onPointerDown={slider.onStagePointerDown}>
+        {GAMES.map((g, i) => (
+          <GameSlide key={g.id} game={g} fit={fits[i]} frame={frame} ref={slider.slideRef(i)} />
         ))}
-        <li className="soon">
-          <p className="soon-title">{t("home.soonTitle")}</p>
-          <p className="soon-body">{t("home.soonBody")}</p>
-        </li>
-      </ul>
+      </div>
+
+      <div className="hs-ui">
+        <header className="hs-head">
+          <h1 className="hs-logo" data-rise="0">
+            {BRAND.name}
+          </h1>
+          <div className="hs-lang" role="group" aria-label={t("app.language")} data-rise="2">
+            {LOCALES.map((l, i) => (
+              <span key={l} className="hs-lang-item">
+                {i > 0 && (
+                  <span className="hs-sep" aria-hidden="true">
+                    |
+                  </span>
+                )}
+                <button aria-pressed={locale === l} onClick={() => setLocale(l)}>
+                  {l.toUpperCase()}
+                </button>
+              </span>
+            ))}
+          </div>
+        </header>
+
+        <nav className="hs-tabs" aria-label={t("home.games")} data-rise="1">
+          <div className="hs-tab-row" ref={tabsRef}>
+            {GAMES.map((g, i) => (
+              <button
+                key={g.id}
+                data-tab
+                className="hs-tab"
+                aria-current={i === slider.active ? "true" : undefined}
+                onClick={() => slider.goTo(i)}
+              >
+                {t(g.nameKey)}
+              </button>
+            ))}
+            <span className="hs-underline" style={{ width: line.w, transform: `translateX(${line.x}px)` }} />
+          </div>
+        </nav>
+
+        <div className="hs-foot">
+          {/* Keyed on the game, so a new game's line arrives rather than
+              swapping in place. */}
+          <div className="hs-about" key={game.id} data-rise="3">
+            <p className="hs-hook">{t(game.hookKey)}</p>
+            <p className="hs-meta">
+              {t("home.players", { min: game.minPlayers })} · {t(game.lengthKey)}
+              {localOnly && ` · ${t("home.onePhone")}`}
+            </p>
+          </div>
+
+          <div className="hs-actions">
+            <button className="hs-arrow" aria-label={t("home.prev")} onClick={() => slider.step(-1)} data-rise="4">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M24 14H4 M12 6l-8 8 8 8" />
+              </svg>
+            </button>
+            <button
+              className="hs-play"
+              onClick={() => (localOnly ? onPickLocal(game.id) : onPick(game.id))}
+              data-rise="5"
+            >
+              {t("home.play")}
+            </button>
+            <button className="hs-arrow" aria-label={t("home.next")} onClick={() => slider.step(1)} data-rise="6">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M4 14h20 M16 6l8 8-8 8" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Always laid out, empty or not, so the Play row never jumps when
+              the next game has fewer ways in. */}
+          <div className="hs-more" data-rise="7">
+            {game.localView && !localOnly && (
+              <button className="hs-link" onClick={() => onPickLocal(game.id)}>
+                {t("local.entry")}
+              </button>
+            )}
+            {game.online?.screen && (
+              <button className="hs-link" onClick={() => onPickScreen(game.id)}>
+                {t("home.bigScreen")}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </main>
   );
 }

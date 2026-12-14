@@ -10,7 +10,7 @@ import { ScreenSession } from "./screens/bigscreen/ScreenSession";
 const LOCALES: Locale[] = ["en", "fr"];
 
 // Wiring only: pick the screen the URL asks for, and keep the language footer
-// on all of them. "/" is the hub; "/<game-id>" is that game's session;
+// on all of them but the hub, which has its own. "/" is the hub; "/<game-id>" is that game's session;
 // "/<game-id>/screen" is the same session hosted from a main screen;
 // "/<game-id>/local" is the same game on one device, with no session.
 export function App() {
@@ -44,14 +44,17 @@ export function App() {
   return (
     <div className="app">
       {screen}
-      <footer className="lang">
-        <span>{t("app.language")}:</span>
-        {LOCALES.map((l) => (
-          <button key={l} aria-pressed={locale === l} onClick={() => setLocale(l)}>
-            {l.toUpperCase()}
-          </button>
-        ))}
-      </footer>
+      {/* The hub carries its own language switch, in its nav. */}
+      {route.kind !== "home" && (
+        <footer className="lang">
+          <span>{t("app.language")}:</span>
+          {LOCALES.map((l) => (
+            <button key={l} aria-pressed={locale === l} onClick={() => setLocale(l)}>
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </footer>
+      )}
     </div>
   );
 }

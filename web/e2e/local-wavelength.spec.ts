@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { showGame } from "./support/hub";
 
 const NAMES = ["Ana", "Ben", "Cleo"];
 
@@ -9,8 +10,9 @@ const key = (page: Page, n: number) => page.getByRole("button", { name: String(n
 
 async function openSetup(page: Page) {
   await page.goto("/");
-  // The tile itself opens the online game; one-phone is the button beside it.
-  await page.locator(".tile-card", { hasText: "Wavelength" }).getByRole("button", { name: "Play on one phone" }).click();
+  // Play opens the online game; one-phone is the way in under it.
+  await showGame(page, "Wavelength");
+  await button(page, "Play on one phone").click();
   await expect(heading(page, "Wavelength")).toBeVisible();
 }
 

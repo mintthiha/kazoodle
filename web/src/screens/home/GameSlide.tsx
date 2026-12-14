@@ -1,0 +1,123 @@
+import type { CSSProperties, Ref } from "react";
+import { useT } from "../../i18n";
+import type { GameListing } from "../../games/registry";
+import { GameCover } from "./GameCover";
+import { SLOTS, bobFor, propsFor } from "./pieces";
+import type { WordFit } from "./slideMath";
+
+interface Props {
+  game: GameListing;
+  fit: WordFit;
+  /** Where the design frame sits and how big it is drawn: the same for every slide. */
+  frame: CSSProperties;
+  ref: Ref<HTMLElement>;
+}
+
+/** How much each game's cover is blown up to stand in the middle of its slide.
+ * The covers were drawn for a shelf tile and differ in size, so each gets its
+ * own. A game added later gets the default until someone looks at it. */
+const HERO_SCALE: Record<string, number> = {
+  imposter: 1.55,
+  wavelength: 1.7,
+  fibblash: 1.55,
+  shirts: 1.9,
+  meltdown: 1.85,
+  friendprint: 1.9,
+  encore: 1.9,
+  wordworks: 1.9,
+};
+
+/** The soft floor shadows, as centre x, centre y, width and height in design
+ * pixels: one under the hero and one under each low piece. */
+const SHADOWS = [
+  [345, 650, 170, 24],
+  [720, 668, 380, 30],
+  [1298, 638, 160, 22],
+  [1045, 770, 150, 22],
+] as const;
+
+/** One game's slide: its colour, its name drawn huge behind its cover, and its
+ * props floating round it. Five layers, back to front, each moved as one by
+ * the slider so that a change has depth (see useSlider).
+ *
+ * The giant name is the slide's heading. A hidden slide is visibility: hidden,
+ * so only the current game's heading is ever read out. */
+export function GameSlide({ game, fit, frame, ref }: Props) {
+  const { t } = useT();
+  const props = propsFor(game.id, t);
+
+  const pieces = (corner: boolean) =>
+    SLOTS.map((slot, i) => {
+      if (Boolean(slot.corner) !== corner) return null;
+      const bob = bobFor(i);
+      return (
+        <div
+          key={i}
+          className="hs-piece"
+          style={{
+            left: slot.x,
+            top: slot.y,
+            width: slot.w,
+            fontSize: slot.w / 6,
+          }}
+        >
+          <div
+            className="hs-bob"
+            style={
+              {
+                "--rot": `${slot.rot}deg`,
+                animationDuration: `${bob.duration}s`,
+                animationDelay: `${bob.delay}s`,
+              } as CSSProperties
+            }
+          >
+            {props[slot.prop]}
+          </div>
+        </div>
+      );
+    });
+
+  return (
+    <section ref={ref} className="hs-slide" style={{ backgroundColor: game.cover }}>
+      <div className="hs-frame" style={frame}>
+        <div className="hs-layer" data-layer="word">
+          <h2
+            className="hs-word"
+            style={{
+              top: fit.top,
+              fontSize: fit.size,
+              letterSpacing: `${fit.spacing}em`,
+              lineHeight: fit.lineHeight,
+            }}
+          >
+            {fit.lines.map((line, i) => (
+              <span key={i} className="hs-word-line">
+                {line}
+                {i < fit.lines.length - 1 ? " " : ""}
+              </span>
+            ))}
+          </h2>
+        </div>
+
+        <div className="hs-layer" data-layer="shadow" aria-hidden="true">
+          {SHADOWS.map(([cx, cy, w, h], i) => (
+            <span key={i} className="hs-shadow" style={{ left: cx - w / 2, top: cy - h / 2, width: w, height: h }} />
+          ))}
+        </div>
+
+        <div className="hs-layer" data-layer="hero">
+          <div className="hs-hero" style={{ "--hero-scale": HERO_SCALE[game.id] ?? 1.8 } as CSSProperties}>
+            <GameCover gameId={game.id} name={t(game.nameKey)} />
+          </div>
+        </div>
+
+        <div className="hs-layer" data-layer="pieces" aria-hidden="true">
+          {pieces(false)}
+        </div>
+        <div className="hs-layer" data-layer="corner" aria-hidden="true">
+          {pieces(true)}
+        </div>
+      </div>
+    </section>
+  );
+}
