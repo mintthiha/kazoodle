@@ -15,6 +15,12 @@ describe("precacheList", () => {
     expect(new Set(got).size).toBe(got.length);
   });
 
+  it("keeps the characters' faces but not their full-size pictures", () => {
+    const got = precacheList(["assets/duck-icon-a1.webp", "assets/duck-offer-b2.webp", "assets/duck-cheer-c_-3.webp"]);
+    expect(got).toContain("/assets/duck-icon-a1.webp");
+    expect(got.filter((f) => /offer|cheer/.test(f))).toEqual([]);
+  });
+
   it("leaves out source maps, which nobody needs offline", () => {
     expect(precacheList(["assets/a.js.map"])).not.toContain("/assets/a.js.map");
   });

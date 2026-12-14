@@ -99,6 +99,37 @@ func TestAccountLifecycle(t *testing.T) {
 	}
 }
 
+// TestSetAvatar checks who may change an avatar, to what, and that it lasts.
+func TestSetAvatar(t *testing.T) {
+	h := newTestHandler(t)
+	c := sessionCookie(t, do(h, "POST", "/auth/signup", signUpOK, nil))
+	tests := []struct {
+		name, avatar string
+		cookie       *http.Cookie
+		wantStatus   int
+		wantBody     string
+	}{
+		{"guest", "duck", nil, 401, "not_logged_in"},
+		{"dead session", "duck", &http.Cookie{Name: cookieName, Value: "gone"}, 401, "not_logged_in"},
+		{"nothing picked", "", c, 400, "invalid_avatar"},
+		{"not a name", "../duck", c, 400, "invalid_avatar"},
+		{"too long", strings.Repeat("a", 25), c, 400, "invalid_avatar"},
+		{"picked", "duck", c, 200, `"duck"`},
+		{"changed", "cat", c, 200, `"cat"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := do(h, "POST", "/auth/avatar", `{"avatar":"`+tt.avatar+`"}`, tt.cookie)
+			if w.Code != tt.wantStatus || !strings.Contains(w.Body.String(), tt.wantBody) {
+				t.Errorf("got %d %s, want %d %s", w.Code, w.Body, tt.wantStatus, tt.wantBody)
+			}
+		})
+	}
+	if w := do(h, "GET", "/auth/me", "", c); !strings.Contains(w.Body.String(), `"cat"`) {
+		t.Errorf("me after changing: %s", w.Body)
+	}
+}
+
 // TestErrors checks the status and code the client sees for each failure.
 func TestErrors(t *testing.T) {
 	tests := []struct {

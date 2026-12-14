@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file auth.proto.
  */
 export const file_auth: GenFile = /*@__PURE__*/
-  fileDesc("CgphdXRoLnByb3RvEg1wYXJ0eWdhbWVzLnYxIjoKB0FjY291bnQSCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJIj8KBlNpZ25VcBINCgVlbWFpbBgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkiKAoFTG9nSW4SDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkiOQoOQ3VycmVudEFjY291bnQSJwoHYWNjb3VudBgBIAEoCzIWLnBhcnR5Z2FtZXMudjEuQWNjb3VudEJEWkJnaXRodWIuY29tL21pbnR0aGloYS9wYXJ0eS1nYW1lcy9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG9jb2w7cHJvdG9jb2xiBnByb3RvMw");
+  fileDesc("CgphdXRoLnByb3RvEg1wYXJ0eWdhbWVzLnYxIkoKB0FjY291bnQSCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEg4KBmF2YXRhchgEIAEoCSI/CgZTaWduVXASDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJIigKBUxvZ0luEg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIhsKCVNldEF2YXRhchIOCgZhdmF0YXIYASABKAkiOQoOQ3VycmVudEFjY291bnQSJwoHYWNjb3VudBgBIAEoCzIWLnBhcnR5Z2FtZXMudjEuQWNjb3VudEJEWkJnaXRodWIuY29tL21pbnR0aGloYS9wYXJ0eS1nYW1lcy9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG9jb2w7cHJvdG9jb2xiBnByb3RvMw");
 
 /**
  * An account as its owner sees it. Never sent to other players.
@@ -34,6 +34,15 @@ export type Account = Message<"partygames.v1.Account"> & {
    * @generated from field: string display_name = 3;
    */
   displayName: string;
+
+  /**
+   * The character they picked, such as "duck". Empty until they pick one. The
+   * client draws the characters, so it must cope with one it does not know: a
+   * newer client may have picked it.
+   *
+   * @generated from field: string avatar = 4;
+   */
+  avatar: string;
 };
 
 /**
@@ -98,8 +107,28 @@ export const LogInSchema: GenMessage<LogIn> = /*@__PURE__*/
   messageDesc(file_auth, 2);
 
 /**
+ * Body of POST /auth/avatar. Changes the logged-in account's character. Replies
+ * with CurrentAccount.
+ *
+ * @generated from message partygames.v1.SetAvatar
+ */
+export type SetAvatar = Message<"partygames.v1.SetAvatar"> & {
+  /**
+   * @generated from field: string avatar = 1;
+   */
+  avatar: string;
+};
+
+/**
+ * Describes the message partygames.v1.SetAvatar.
+ * Use `create(SetAvatarSchema)` to create a new message.
+ */
+export const SetAvatarSchema: GenMessage<SetAvatar> = /*@__PURE__*/
+  messageDesc(file_auth, 3);
+
+/**
  * Who this browser is logged in as: the reply to GET /auth/me, and to a
- * successful signup or login. `account` is unset for a guest, which is a normal
+ * successful signup, login or change. `account` is unset for a guest, which is a normal
  * answer and not an error.
  *
  * @generated from message partygames.v1.CurrentAccount
@@ -116,5 +145,5 @@ export type CurrentAccount = Message<"partygames.v1.CurrentAccount"> & {
  * Use `create(CurrentAccountSchema)` to create a new message.
  */
 export const CurrentAccountSchema: GenMessage<CurrentAccount> = /*@__PURE__*/
-  messageDesc(file_auth, 3);
+  messageDesc(file_auth, 4);
 

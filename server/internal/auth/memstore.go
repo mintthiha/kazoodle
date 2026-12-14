@@ -52,6 +52,21 @@ func (s *MemStore) AccountByEmail(_ context.Context, email string) (Account, err
 	return s.accounts[id], nil
 }
 
+// SetAvatar implements Store.
+func (s *MemStore) SetAvatar(_ context.Context, accountID, avatar string) (Account, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.accounts[accountID]
+	if !ok {
+		return Account{}, ErrNotFound
+	}
+	// a is a copy: the map holds Account values, not pointers to them. Changing
+	// the copy does nothing to the map until it is put back.
+	a.Avatar = avatar
+	s.accounts[accountID] = a
+	return a, nil
+}
+
 // CreateSession implements Store.
 func (s *MemStore) CreateSession(_ context.Context, sess Session) error {
 	s.mu.Lock()

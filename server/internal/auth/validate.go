@@ -23,6 +23,9 @@ const (
 	// maxNameChars matches the longest name a room allows (room.maxNameLen), so
 	// a saved name is never cut short when its owner joins a room.
 	maxNameChars = 24
+
+	// maxAvatarBytes is longer than any avatar's name.
+	maxAvatarBytes = 24
 )
 
 // normalizeEmail returns the one form of an address that is stored and looked
@@ -49,6 +52,21 @@ func checkPassword(pw string) error {
 	}
 	if len(pw) > maxPasswordBytes {
 		return ErrPasswordTooLong
+	}
+	return nil
+}
+
+// checkAvatar reports whether an avatar could be a name the client uses: a few
+// lowercase letters. Which characters exist is the client's business, since it
+// draws them, so adding one needs no change here.
+func checkAvatar(avatar string) error {
+	if avatar == "" || len(avatar) > maxAvatarBytes {
+		return ErrInvalidAvatar
+	}
+	for _, r := range avatar {
+		if r < 'a' || r > 'z' {
+			return ErrInvalidAvatar
+		}
 	}
 	return nil
 }

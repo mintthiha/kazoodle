@@ -18,6 +18,8 @@ var (
 	ErrInvalidCredentials = errors.New("wrong email or password")
 	// ErrTooManyAttempts — this email has had too many recent login attempts.
 	ErrTooManyAttempts = errors.New("too many login attempts")
+	// ErrInvalidAvatar — the avatar is not shaped like an avatar's name.
+	ErrInvalidAvatar = errors.New("invalid avatar")
 	// ErrNoSession — the token is missing, unknown, expired or logged out.
 	ErrNoSession = errors.New("no such session")
 )

@@ -21,6 +21,9 @@ node_modules/.vite/
 /web/sim/output/
 *.local
 
+# Python (web/art)
+__pycache__/
+
 # Env
 .env
 .env.*

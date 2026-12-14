@@ -762,6 +762,11 @@
   stroke-linejoin: round;
 }
 
+/* Bigger than the marks it stands in for, because a face has more to show. */
+.hs-account .avatar-icon {
+  --icon: max(calc(40 * var(--n)), 34px);
+}
+
 /* Logged in, the outline fills: your initial, cut out of the ink as Play is. */
 .hs-account-mark {
   display: grid;

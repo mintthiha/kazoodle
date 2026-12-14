@@ -22,6 +22,7 @@ func sam() auth.Account {
 		ID:           "id-sam",
 		Email:        "sam@example.com",
 		DisplayName:  "Sam é 🎉",
+		Avatar:       "duck",
 		PasswordHash: []byte{0, 1, 2, 255}, // not valid text, so it must be kept as bytes
 		CreatedAt:    time.Now().Truncate(time.Second),
 	}
@@ -37,6 +38,7 @@ func Run(t *testing.T, newStore func(t *testing.T) auth.Store) {
 		{"account round trip", accountRoundTrip},
 		{"email taken", emailTaken},
 		{"concurrent signups", concurrentSignups},
+		{"changing avatar", changingAvatar},
 		{"session lifetime", sessionLifetime},
 		{"logging out", loggingOut},
 	}
@@ -100,6 +102,31 @@ func concurrentSignups(t *testing.T, s auth.Store) {
 	}
 	if won != 1 {
 		t.Errorf("%d signups won, want 1", won)
+	}
+}
+
+// changingAvatar checks that a change is kept, and touches nothing else.
+func changingAvatar(t *testing.T, s auth.Store) {
+	if _, err := s.SetAvatar(t.Context(), "nobody", "cat"); !errors.Is(err, auth.ErrNotFound) {
+		t.Fatalf("unknown account: err = %v, want ErrNotFound", err)
+	}
+	want, other := sam(), sam()
+	other.ID, other.Email = "id-other", "other@example.com"
+	mustCreate(t, s, want)
+	mustCreate(t, s, other)
+
+	want.Avatar = "cat"
+	got, err := s.SetAvatar(t.Context(), want.ID, "cat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	expectSame(t, got, want)
+	for _, a := range []auth.Account{want, other} {
+		got, err := s.AccountByEmail(t.Context(), a.Email)
+		if err != nil {
+			t.Fatal(err)
+		}
+		expectSame(t, got, a)
 	}
 }
 
@@ -170,7 +197,7 @@ func mustStart(t *testing.T, s auth.Store, sess auth.Session) {
 // also compares their time zones.
 func expectSame(t *testing.T, got, want auth.Account) {
 	t.Helper()
-	if got.ID != want.ID || got.Email != want.Email || got.DisplayName != want.DisplayName ||
+	if got.ID != want.ID || got.Email != want.Email || got.DisplayName != want.DisplayName || got.Avatar != want.Avatar ||
 		!bytes.Equal(got.PasswordHash, want.PasswordHash) || !got.CreatedAt.Equal(want.CreatedAt) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
 	}

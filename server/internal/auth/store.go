@@ -11,6 +11,8 @@ type Account struct {
 	// Email is always in normalized form; see normalizeEmail.
 	Email       string
 	DisplayName string
+	// Avatar names the character they picked; empty until they pick one.
+	Avatar string
 	// PasswordHash is a bcrypt hash. It must never be logged or sent anywhere.
 	PasswordHash []byte
 	CreatedAt    time.Time
@@ -37,6 +39,10 @@ type Store interface {
 	// AccountByEmail looks an account up by normalized email. It returns
 	// ErrNotFound if there is none.
 	AccountByEmail(ctx context.Context, email string) (Account, error)
+
+	// SetAvatar changes an account's avatar and returns the changed account. It
+	// returns ErrNotFound if there is no such account.
+	SetAvatar(ctx context.Context, accountID, avatar string) (Account, error)
 
 	// CreateSession saves a new session.
 	CreateSession(ctx context.Context, s Session) error

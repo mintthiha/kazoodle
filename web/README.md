@@ -60,7 +60,9 @@ src/
     JoinScreen.tsx        name + create / join by code
     LobbyScreen.tsx       room code, player list, echo box, leave
     ConnBanner.tsx        connecting / reconnecting / disconnected strip
-  screens/account/       /account: log in, sign up, log out. Always optional
+  screens/account/       /account: log in, sign up, and the profile, where you choose an
+                         avatar from a ring of them. Always optional
+  avatars/               the characters: names, colours and pictures (made in ../art/avatars)
   screens/bigscreen/     a main screen (TV) hosting a room: auto-create, big code
   games/fibblash/        Fibblash: view.ts (pure fold), a phone view and a TV view
   games/shirts/          Shirt Showdown: view.ts (pure fold), canvas/ (drawing pad,

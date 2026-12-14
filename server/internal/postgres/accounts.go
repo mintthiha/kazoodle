@@ -45,6 +45,7 @@ func (s *AccountStore) CreateAccount(ctx context.Context, a auth.Account) error 
 		DisplayName:  a.DisplayName,
 		PasswordHash: a.PasswordHash,
 		CreatedAt:    a.CreatedAt,
+		Avatar:       a.Avatar,
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation && pgErr.ConstraintName == emailConstraint {
@@ -56,6 +57,12 @@ func (s *AccountStore) CreateAccount(ctx context.Context, a auth.Account) error 
 // AccountByEmail implements auth.Store.
 func (s *AccountStore) AccountByEmail(ctx context.Context, email string) (auth.Account, error) {
 	return toAccount(s.q.AccountByEmail(ctx, email))
+}
+
+// SetAvatar implements auth.Store. One UPDATE both changes the row and returns
+// it, so nothing can change it in between.
+func (s *AccountStore) SetAvatar(ctx context.Context, accountID, avatar string) (auth.Account, error) {
+	return toAccount(s.q.SetAvatar(ctx, db.SetAvatarParams{ID: accountID, Avatar: avatar}))
 }
 
 // CreateSession implements auth.Store. It also clears out the account's expired
@@ -98,5 +105,6 @@ func toAccount(row db.Account, err error) (auth.Account, error) {
 		DisplayName:  row.DisplayName,
 		PasswordHash: row.PasswordHash,
 		CreatedAt:    row.CreatedAt,
+		Avatar:       row.Avatar,
 	}, nil
 }

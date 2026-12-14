@@ -27,7 +27,11 @@ type Account struct {
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Email string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
 	// The name to offer when joining a room. May be empty.
-	DisplayName   string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// The character they picked, such as "duck". Empty until they pick one. The
+	// client draws the characters, so it must cope with one it does not know: a
+	// newer client may have picked it.
+	Avatar        string `protobuf:"bytes,4,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -79,6 +83,13 @@ func (x *Account) GetEmail() string {
 func (x *Account) GetDisplayName() string {
 	if x != nil {
 		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *Account) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
 	}
 	return ""
 }
@@ -198,8 +209,54 @@ func (x *LogIn) GetPassword() string {
 	return ""
 }
 
+// Body of POST /auth/avatar. Changes the logged-in account's character. Replies
+// with CurrentAccount.
+type SetAvatar struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Avatar        string                 `protobuf:"bytes,1,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetAvatar) Reset() {
+	*x = SetAvatar{}
+	mi := &file_auth_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetAvatar) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetAvatar) ProtoMessage() {}
+
+func (x *SetAvatar) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetAvatar.ProtoReflect.Descriptor instead.
+func (*SetAvatar) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SetAvatar) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
+	}
+	return ""
+}
+
 // Who this browser is logged in as: the reply to GET /auth/me, and to a
-// successful signup or login. `account` is unset for a guest, which is a normal
+// successful signup, login or change. `account` is unset for a guest, which is a normal
 // answer and not an error.
 type CurrentAccount struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -210,7 +267,7 @@ type CurrentAccount struct {
 
 func (x *CurrentAccount) Reset() {
 	*x = CurrentAccount{}
-	mi := &file_auth_proto_msgTypes[3]
+	mi := &file_auth_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -222,7 +279,7 @@ func (x *CurrentAccount) String() string {
 func (*CurrentAccount) ProtoMessage() {}
 
 func (x *CurrentAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_proto_msgTypes[3]
+	mi := &file_auth_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -235,7 +292,7 @@ func (x *CurrentAccount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CurrentAccount.ProtoReflect.Descriptor instead.
 func (*CurrentAccount) Descriptor() ([]byte, []int) {
-	return file_auth_proto_rawDescGZIP(), []int{3}
+	return file_auth_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CurrentAccount) GetAccount() *Account {
@@ -250,18 +307,21 @@ var File_auth_proto protoreflect.FileDescriptor
 const file_auth_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"auth.proto\x12\rpartygames.v1\"R\n" +
+	"auth.proto\x12\rpartygames.v1\"j\n" +
 	"\aAccount\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12!\n" +
-	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"]\n" +
+	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12\x16\n" +
+	"\x06avatar\x18\x04 \x01(\tR\x06avatar\"]\n" +
 	"\x06SignUp\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\"9\n" +
 	"\x05LogIn\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"B\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"#\n" +
+	"\tSetAvatar\x12\x16\n" +
+	"\x06avatar\x18\x01 \x01(\tR\x06avatar\"B\n" +
 	"\x0eCurrentAccount\x120\n" +
 	"\aaccount\x18\x01 \x01(\v2\x16.partygames.v1.AccountR\aaccountBDZBgithub.com/mintthiha/party-games/server/internal/protocol;protocolb\x06proto3"
 
@@ -277,12 +337,13 @@ func file_auth_proto_rawDescGZIP() []byte {
 	return file_auth_proto_rawDescData
 }
 
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_auth_proto_goTypes = []any{
 	(*Account)(nil),        // 0: partygames.v1.Account
 	(*SignUp)(nil),         // 1: partygames.v1.SignUp
 	(*LogIn)(nil),          // 2: partygames.v1.LogIn
-	(*CurrentAccount)(nil), // 3: partygames.v1.CurrentAccount
+	(*SetAvatar)(nil),      // 3: partygames.v1.SetAvatar
+	(*CurrentAccount)(nil), // 4: partygames.v1.CurrentAccount
 }
 var file_auth_proto_depIdxs = []int32{
 	0, // 0: partygames.v1.CurrentAccount.account:type_name -> partygames.v1.Account
@@ -304,7 +365,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

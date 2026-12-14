@@ -31,6 +31,13 @@ describe("the account client", () => {
     expect(JSON.parse(String(fetchFn.mock.calls[0][1]?.body))).toMatchObject({ displayName: "Sam" });
   });
 
+  it("sends a picked avatar, and reads the changed account", async () => {
+    const { client, fetchFn } = clientWith(() => new Response('{"account":{"id":"1","avatar":"duck"}}'));
+    expect(await client.setAvatar("duck")).toMatchObject({ ok: true, account: { avatar: "duck" } });
+    expect(fetchFn.mock.calls[0][0]).toBe("http://api.test/auth/avatar");
+    expect(JSON.parse(String(fetchFn.mock.calls[0][1]?.body))).toEqual({ avatar: "duck" });
+  });
+
   it("reads an empty reply as a guest", async () => {
     expect(await clientWith(() => new Response("{}")).client.me()).toEqual({ ok: true, account: null });
   });
@@ -41,7 +48,7 @@ describe("the account client", () => {
   });
 
   it("tolerates fields from a newer server", async () => {
-    const { client } = clientWith(() => new Response('{"account":{"id":"1","avatar":"cat"},"plan":"x"}'));
+    const { client } = clientWith(() => new Response('{"account":{"id":"1","shoeSize":"42"},"plan":"x"}'));
     expect(await client.me()).toMatchObject({ ok: true, account: { id: "1" } });
   });
 

@@ -29,6 +29,7 @@ func Handler(svc *auth.Service, allowedOrigins []string, secureCookie bool) http
 	mux.HandleFunc("POST /auth/signup", h.signUp)
 	mux.HandleFunc("POST /auth/login", h.logIn)
 	mux.HandleFunc("POST /auth/logout", h.logOut)
+	mux.HandleFunc("POST /auth/avatar", h.setAvatar)
 	mux.HandleFunc("GET /auth/me", h.me)
 	return withCORS(allowedOrigins, mux)
 }
@@ -96,6 +97,25 @@ func (h *handler) me(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, currentAccount(a))
 }
 
+// setAvatar changes the logged-in account's avatar.
+func (h *handler) setAvatar(w http.ResponseWriter, r *http.Request) {
+	var req protocol.SetAvatar
+	if !readJSON(w, r, &req) {
+		return
+	}
+	c, err := r.Cookie(cookieName)
+	if err != nil { // the only possible error is that there is no cookie
+		writeAuthError(w, auth.ErrNoSession)
+		return
+	}
+	a, err := h.svc.SetAvatar(r.Context(), c.Value, req.GetAvatar())
+	if err != nil {
+		writeAuthError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, currentAccount(a))
+}
+
 // setCookie gives the browser its session token.
 func (h *handler) setCookie(w http.ResponseWriter, token string) {
 	http.SetCookie(w, h.cookie(token, int(auth.SessionLifetime.Seconds())))
@@ -124,7 +144,7 @@ func (h *handler) cookie(value string, maxAge int) *http.Cookie {
 // the browser has no business seeing.
 func currentAccount(a auth.Account) *protocol.CurrentAccount {
 	return &protocol.CurrentAccount{
-		Account: &protocol.Account{Id: a.ID, Email: a.Email, DisplayName: a.DisplayName},
+		Account: &protocol.Account{Id: a.ID, Email: a.Email, DisplayName: a.DisplayName, Avatar: a.Avatar},
 	}
 }
 
@@ -144,6 +164,10 @@ func writeAuthError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusUnauthorized, "invalid_credentials")
 	case errors.Is(err, auth.ErrTooManyAttempts):
 		writeError(w, http.StatusTooManyRequests, "too_many_attempts")
+	case errors.Is(err, auth.ErrNoSession):
+		writeError(w, http.StatusUnauthorized, "not_logged_in")
+	case errors.Is(err, auth.ErrInvalidAvatar):
+		writeError(w, http.StatusBadRequest, "invalid_avatar")
 	default:
 		log.Printf("auth: %v", err)
 		writeError(w, http.StatusInternalServerError, "internal")

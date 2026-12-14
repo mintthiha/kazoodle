@@ -66,12 +66,13 @@ go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 Logging in is optional; guests can do everything. These are plain HTTP, not
 WebSocket messages, with bodies defined in `../schema/proto/core/auth.proto`:
 
-| Endpoint            | Body      | Reply                                         |
-| ------------------- | --------- | --------------------------------------------- |
-| `POST /auth/signup` | `SignUp`  | `CurrentAccount`, and sets the session cookie |
-| `POST /auth/login`  | `LogIn`   | `CurrentAccount`, and sets the session cookie |
-| `POST /auth/logout` | none      | 204, and clears the cookie                    |
-| `GET /auth/me`      | none      | `CurrentAccount`, empty for a guest           |
+| Endpoint            | Body        | Reply                                         |
+| ------------------- | ----------- | --------------------------------------------- |
+| `POST /auth/signup` | `SignUp`    | `CurrentAccount`, and sets the session cookie |
+| `POST /auth/login`  | `LogIn`     | `CurrentAccount`, and sets the session cookie |
+| `POST /auth/avatar` | `SetAvatar` | `CurrentAccount`                              |
+| `POST /auth/logout` | none        | 204, and clears the cookie                    |
+| `GET /auth/me`      | none        | `CurrentAccount`, empty for a guest           |
 
 The web client must call them with `credentials: "include"`, because it is served
 from another port. Failures are an `ErrorInfo`.

@@ -26,6 +26,7 @@ const ERRORS: Record<string, MessageKey> = {
   email_taken: "error.email_taken",
   invalid_credentials: "error.invalid_credentials",
   too_many_attempts: "error.too_many_attempts",
+  not_logged_in: "error.not_logged_in",
   unreachable: "error.unreachable",
 };
 

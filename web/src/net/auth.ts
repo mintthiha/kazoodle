@@ -5,7 +5,7 @@
 // The only way to know who is logged in is to ask the server.
 
 import { create, fromJsonString, toJsonString } from "@bufbuild/protobuf";
-import { CurrentAccountSchema, LogInSchema, SignUpSchema, type Account } from "./gen/auth_pb";
+import { CurrentAccountSchema, LogInSchema, SetAvatarSchema, SignUpSchema, type Account } from "./gen/auth_pb";
 import { ErrorInfoSchema } from "./gen/protocol_pb";
 
 /** How a request went. `account` is null for a guest. `code` is one of the
@@ -17,6 +17,8 @@ export interface AuthClient {
   signUp: (email: string, password: string, displayName: string) => Promise<AuthResult>;
   logIn: (email: string, password: string) => Promise<AuthResult>;
   logOut: () => Promise<AuthResult>;
+  /** Changes the logged-in account's character, by its id in avatars/cast.ts. */
+  setAvatar: (avatar: string) => Promise<AuthResult>;
 }
 
 /** Give up on a request after this long: on bad signal one can hang for minutes. */
@@ -67,5 +69,6 @@ export function createAuthClient(origin: string, fetchFn: typeof fetch = fetch):
     logIn: (email, password) =>
       call("POST", "login", toJsonString(LogInSchema, create(LogInSchema, { email, password }))),
     logOut: () => call("POST", "logout"),
+    setAvatar: (avatar) => call("POST", "avatar", toJsonString(SetAvatarSchema, create(SetAvatarSchema, { avatar }))),
   };
 }

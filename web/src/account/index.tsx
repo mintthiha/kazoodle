@@ -14,6 +14,7 @@ interface AccountContextValue {
   signUp: AuthClient["signUp"];
   logIn: AuthClient["logIn"];
   logOut: AuthClient["logOut"];
+  setAvatar: AuthClient["setAvatar"];
 }
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -43,7 +44,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [client]);
 
   const value = useMemo<AccountContextValue>(() => {
-    /** Applies a login or logout that worked, and passes the result on. */
+    /** Applies a login, logout or change that worked, and passes the result on. */
     async function apply(request: Promise<AuthResult>): Promise<AuthResult> {
       const res = await request;
       if (res.ok) {
@@ -57,6 +58,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       signUp: (email, password, name) => apply(client.signUp(email, password, name)),
       logIn: (email, password) => apply(client.logIn(email, password)),
       logOut: () => apply(client.logOut()),
+      setAvatar: (avatar) => apply(client.setAvatar(avatar)),
     };
   }, [account, client]);
 

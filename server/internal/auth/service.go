@@ -138,6 +138,24 @@ func (s *Service) Authenticate(ctx context.Context, token string) (Account, erro
 	return a, nil
 }
 
+// SetAvatar changes the avatar of the account a session token belongs to, and
+// returns the changed account. It returns ErrNoSession if the token does not
+// name a live session, and ErrInvalidAvatar if the avatar is not usable.
+func (s *Service) SetAvatar(ctx context.Context, token, avatar string) (Account, error) {
+	a, err := s.Authenticate(ctx, token)
+	if err != nil {
+		return Account{}, err
+	}
+	if err := checkAvatar(avatar); err != nil {
+		return Account{}, err
+	}
+	a, err = s.store.SetAvatar(ctx, a.ID, avatar)
+	if err != nil {
+		return Account{}, fmt.Errorf("setting avatar: %w", err)
+	}
+	return a, nil
+}
+
 // startSession saves a new session for an account and returns its token. This
 // is the only moment the server has the token itself.
 func (s *Service) startSession(ctx context.Context, accountID string) (string, error) {

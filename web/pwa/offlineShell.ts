@@ -28,9 +28,13 @@ export function manifest(): string {
   );
 }
 
+/** The full-size characters. They are big, and only the profile shows them, which
+ * needs the network anyway, so nobody is made to download them all up front. */
+const PROFILE_ART = /-(offer|cheer)-[^/]*\.webp$/;
+
 /** Every URL the service worker must save for the app to work with no network. */
 export function precacheList(bundled: string[]): string[] {
-  const files = bundled.filter((f) => !f.endsWith(".map")).map((f) => `/${f}`);
+  const files = bundled.filter((f) => !f.endsWith(".map") && !PROFILE_ART.test(f)).map((f) => `/${f}`);
   return [...new Set(["/index.html", ...files, ...ICONS.map((f) => `/${f}`)])];
 }
 

@@ -12,6 +12,9 @@ export function AccountScreen({ onExit }: { onExit: () => void }) {
   const { account } = useAccount();
   const { t } = useT();
 
+  // It brings its own way back, which depends on what it is showing.
+  if (account) return <AccountDetails account={account} onExit={onExit} />;
+
   return (
     <>
       <BackNav onExit={onExit} />
@@ -19,8 +22,6 @@ export function AccountScreen({ onExit }: { onExit: () => void }) {
         <main className="screen">
           <p className="status">{t("account.checking")}</p>
         </main>
-      ) : account ? (
-        <AccountDetails account={account} onExit={onExit} />
       ) : (
         <AccountForm />
       )}

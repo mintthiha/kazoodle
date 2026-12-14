@@ -1,4 +1,4 @@
-// Accounts: logging in, signing up, and the account page.
+// Accounts: logging in, signing up, the account page, and the characters on it.
 
 export const accountEn = {
   "account.nav": "Account",
@@ -24,6 +24,30 @@ export const accountEn = {
   "account.loggedIn": "You’re logged in",
   "account.pickGame": "Pick a game",
   "account.logout": "Log out",
+  "account.chooseAvatar": "Choose your avatar",
+  "account.changeAvatar": "Change avatar",
+  "account.pickAvatar": "Pick {name}",
+  "account.avatars": "Avatars",
+  "account.prevAvatar": "Previous avatar",
+  "account.nextAvatar": "Next avatar",
+  "account.backToProfile": "Your profile",
+
+  "avatar.duck.name": "Quackers",
+  "avatar.duck.line": "Owns a swim ring. Cannot swim.",
+  "avatar.frog.name": "Sir Hops",
+  "avatar.frog.line": "Knighted himself.",
+  "avatar.cactus.name": "Hugo",
+  "avatar.cactus.line": "Just wants a hug.",
+  "avatar.ghost.name": "Boris",
+  "avatar.ghost.line": "Afraid of the dark.",
+  "avatar.toast.name": "Crusty",
+  "avatar.toast.line": "Tells everyone he’s a croissant.",
+  "avatar.monster.name": "Blinky",
+  "avatar.monster.line": "Ate the remote.",
+  "avatar.cat.name": "Beans",
+  "avatar.cat.line": "Has seen your mug. Has seen the edge of the table.",
+  "avatar.penguin.name": "Waddles",
+  "avatar.penguin.line": "Always cold. Always eating ice cream.",
 
   "error.invalid_email": "That doesn’t look like an email address.",
   "error.password_too_short": "Use at least 8 characters for your password.",
@@ -31,6 +55,7 @@ export const accountEn = {
   "error.email_taken": "That email already has an account. Log in instead.",
   "error.invalid_credentials": "Wrong email or password.",
   "error.too_many_attempts": "Too many tries. Wait 15 minutes, then try again.",
+  "error.not_logged_in": "You’ve been logged out. Log in again to change this.",
   "error.unreachable": "Can’t reach the server. Check your connection and try again.",
 };
 
@@ -58,6 +83,30 @@ export const accountFr: Record<keyof typeof accountEn, string> = {
   "account.loggedIn": "Votre compte",
   "account.pickGame": "Choisir un jeu",
   "account.logout": "Se déconnecter",
+  "account.chooseAvatar": "Choisissez votre avatar",
+  "account.changeAvatar": "Changer d’avatar",
+  "account.pickAvatar": "Choisir {name}",
+  "account.avatars": "Avatars",
+  "account.prevAvatar": "Avatar précédent",
+  "account.nextAvatar": "Avatar suivant",
+  "account.backToProfile": "Votre profil",
+
+  "avatar.duck.name": "Coin-Coin",
+  "avatar.duck.line": "A une bouée. Ne sait pas nager.",
+  "avatar.frog.name": "Sire Hop",
+  "avatar.frog.line": "S’est adoubé lui-même.",
+  "avatar.cactus.name": "Hugo",
+  "avatar.cactus.line": "Veut juste un câlin.",
+  "avatar.ghost.name": "Boris",
+  "avatar.ghost.line": "A peur du noir.",
+  "avatar.toast.name": "Croustille",
+  "avatar.toast.line": "Dit à tout le monde qu’il est un croissant.",
+  "avatar.monster.name": "Mirette",
+  "avatar.monster.line": "A mangé la télécommande.",
+  "avatar.cat.name": "Haricot",
+  "avatar.cat.line": "A vu votre tasse. A vu le bord de la table.",
+  "avatar.penguin.name": "Glagla",
+  "avatar.penguin.line": "A toujours froid. Mange toujours de la glace.",
 
   "error.invalid_email": "Cette adresse e-mail ne semble pas valide.",
   "error.password_too_short": "Choisissez un mot de passe d’au moins 8 caractères.",
@@ -65,5 +114,6 @@ export const accountFr: Record<keyof typeof accountEn, string> = {
   "error.email_taken": "Cette adresse a déjà un compte. Connectez-vous.",
   "error.invalid_credentials": "Adresse e-mail ou mot de passe incorrect.",
   "error.too_many_attempts": "Trop d’essais. Attendez 15 minutes avant de réessayer.",
+  "error.not_logged_in": "Votre session a pris fin. Reconnectez-vous pour changer ceci.",
   "error.unreachable": "Serveur injoignable. Vérifiez votre connexion et réessayez.",
 };

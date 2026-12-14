@@ -1,0 +1,16 @@
+.avatar-icon {
+  flex: none;
+  display: block;
+  width: var(--icon, 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--avatar);
+}
+
+/* A little smaller than the circle, so ears and eyes are not cut off by it. */
+.avatar-icon img {
+  display: block;
+  width: 88%;
+  margin: 12% auto 0;
+}

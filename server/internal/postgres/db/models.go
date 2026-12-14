@@ -14,6 +14,7 @@ type Account struct {
 	DisplayName  string
 	PasswordHash []byte
 	CreatedAt    time.Time
+	Avatar       string
 }
 
 type Session struct {

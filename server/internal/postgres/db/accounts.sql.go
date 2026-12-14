@@ -11,7 +11,7 @@ import (
 )
 
 const accountByEmail = `-- name: AccountByEmail :one
-SELECT id, email, display_name, password_hash, created_at FROM accounts WHERE email = $1
+SELECT id, email, display_name, password_hash, created_at, avatar FROM accounts WHERE email = $1
 `
 
 func (q *Queries) AccountByEmail(ctx context.Context, email string) (Account, error) {
@@ -23,12 +23,13 @@ func (q *Queries) AccountByEmail(ctx context.Context, email string) (Account, er
 		&i.DisplayName,
 		&i.PasswordHash,
 		&i.CreatedAt,
+		&i.Avatar,
 	)
 	return i, err
 }
 
 const accountBySession = `-- name: AccountBySession :one
-SELECT accounts.id, accounts.email, accounts.display_name, accounts.password_hash, accounts.created_at
+SELECT accounts.id, accounts.email, accounts.display_name, accounts.password_hash, accounts.created_at, accounts.avatar
 FROM accounts
 JOIN sessions ON sessions.account_id = accounts.id
 WHERE sessions.token_hash = $1 AND sessions.expires_at > $2
@@ -48,13 +49,14 @@ func (q *Queries) AccountBySession(ctx context.Context, arg AccountBySessionPara
 		&i.DisplayName,
 		&i.PasswordHash,
 		&i.CreatedAt,
+		&i.Avatar,
 	)
 	return i, err
 }
 
 const createAccount = `-- name: CreateAccount :exec
-INSERT INTO accounts (id, email, display_name, password_hash, created_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO accounts (id, email, display_name, password_hash, created_at, avatar)
+VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type CreateAccountParams struct {
@@ -63,6 +65,7 @@ type CreateAccountParams struct {
 	DisplayName  string
 	PasswordHash []byte
 	CreatedAt    time.Time
+	Avatar       string
 }
 
 func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) error {
@@ -72,6 +75,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) er
 		arg.DisplayName,
 		arg.PasswordHash,
 		arg.CreatedAt,
+		arg.Avatar,
 	)
 	return err
 }
@@ -108,4 +112,27 @@ DELETE FROM sessions WHERE token_hash = $1
 func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, deleteSession, tokenHash)
 	return err
+}
+
+const setAvatar = `-- name: SetAvatar :one
+UPDATE accounts SET avatar = $2 WHERE id = $1 RETURNING id, email, display_name, password_hash, created_at, avatar
+`
+
+type SetAvatarParams struct {
+	ID     string
+	Avatar string
+}
+
+func (q *Queries) SetAvatar(ctx context.Context, arg SetAvatarParams) (Account, error) {
+	row := q.db.QueryRow(ctx, setAvatar, arg.ID, arg.Avatar)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.DisplayName,
+		&i.PasswordHash,
+		&i.CreatedAt,
+		&i.Avatar,
+	)
+	return i, err
 }

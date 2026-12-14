@@ -1,9 +1,12 @@
 -- name: CreateAccount :exec
-INSERT INTO accounts (id, email, display_name, password_hash, created_at)
-VALUES ($1, $2, $3, $4, $5);
+INSERT INTO accounts (id, email, display_name, password_hash, created_at, avatar)
+VALUES ($1, $2, $3, $4, $5, $6);
 
 -- name: AccountByEmail :one
 SELECT * FROM accounts WHERE email = $1;
+
+-- name: SetAvatar :one
+UPDATE accounts SET avatar = $2 WHERE id = $1 RETURNING *;
 
 -- name: CreateSession :exec
 INSERT INTO sessions (token_hash, account_id, expires_at)

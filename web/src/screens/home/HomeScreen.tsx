@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { BRAND } from "../../brand";
 import { type Locale, useT } from "../../i18n";
 import { GAMES } from "../../games/registry";
+import { useReducedMotion } from "../../motion";
 import { AccountButton } from "./AccountButton";
 import { GameSlide } from "./GameSlide";
 import {
@@ -13,7 +14,7 @@ import {
   fitWord,
   whiteReadsOn,
 } from "./slideMath";
-import { measureInk, useFontsReady, useReducedMotion, useStage } from "./stageHooks";
+import { measureInk, useFontsReady, useStage } from "./stageHooks";
 import { useSlider } from "./useSlider";
 import "./fonts.css";
 import "./home.css";
