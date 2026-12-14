@@ -135,6 +135,17 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen }: Props) {
           <h1 className="hs-logo" data-rise="0">
             {BRAND.name}
           </h1>
+          <button
+            className="hs-auto"
+            aria-label={t(slider.autoplay ? "home.autoStop" : "home.autoStart")}
+            title={t(slider.autoplay ? "home.autoStop" : "home.autoStart")}
+            onClick={slider.toggleAutoplay}
+            data-rise="2"
+          >
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+              <path d={slider.autoplay ? "M10 7v14 M18 7v14" : "M10 6.5v15l12-7.5z"} />
+            </svg>
+          </button>
           <div className="hs-lang" role="group" aria-label={t("app.language")} data-rise="2">
             {LOCALES.map((l, i) => (
               <span key={l} className="hs-lang-item">

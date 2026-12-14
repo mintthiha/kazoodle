@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { readStored, writeStored } from "../../storage";
 import { type Layer, WIPE_MS, arriveX, directionTo, driftX, wipeClip, wrap } from "./slideMath";
 
 const AUTOPLAY_MS = 2600;
@@ -6,6 +7,8 @@ const AUTOPLAY_MS = 2600;
 const HANDS_OFF_MS = 6000;
 /** A drag shorter than this, or more up-down than sideways, is not a swipe. */
 const SWIPE_PX = 45;
+/** Holds "off" on a device where someone has stopped autoplay. */
+const AUTOPLAY_KEY = "pg.hub.autoplay";
 
 export interface Slider {
   /** The slide the nav and actions describe. It changes the moment a change
@@ -18,6 +21,9 @@ export interface Slider {
   goTo: (to: number) => void;
   step: (dir: 1 | -1) => void;
   onStagePointerDown: (e: React.PointerEvent) => void;
+  /** Whether the slides change on their own. Off stays off on this device. */
+  autoplay: boolean;
+  toggleAutoplay: () => void;
 }
 
 /** Moves one slide's layers sideways, each layer by its own distance. */
@@ -49,6 +55,7 @@ function settle(slides: (HTMLElement | null)[], shown: number) {
  * to know about. React state holds only `active`, which the nav reads. */
 export function useSlider(count: number, reducedMotion: boolean): Slider {
   const [active, setActive] = useState(0);
+  const [autoplay, setAutoplay] = useState(() => readStored(() => localStorage, AUTOPLAY_KEY) !== "off");
 
   const slides = useRef<(HTMLElement | null)[]>([]);
   /** The slide that is on screen at rest. Differs from `active` only mid-wipe. */
@@ -138,16 +145,26 @@ export function useSlider(count: number, reducedMotion: boolean): Slider {
     [change, count],
   );
 
-  // Autoplay. The interval lives as long as the hub does; the checks inside
-  // it, not the interval itself, decide whether a tick does anything.
+  const toggleAutoplay = useCallback(() => {
+    const on = !autoplay;
+    setAutoplay(on);
+    writeStored(() => localStorage, AUTOPLAY_KEY, on ? null : "off");
+    // Asking for the slides to move is the opposite of hands off, so a tap
+    // just before it must not keep them still.
+    if (on) lastTouch.current = -Infinity;
+  }, [autoplay]);
+
+  // Autoplay. Stopping it removes the interval. While it runs, the checks
+  // inside decide whether a tick does anything.
   useEffect(() => {
+    if (!autoplay) return;
     const id = setInterval(() => {
       if (document.visibilityState !== "visible") return;
       if (performance.now() - lastTouch.current < HANDS_OFF_MS) return;
       change(wrap(current.current + 1, count), 1);
     }, AUTOPLAY_MS);
     return () => clearInterval(id);
-  }, [change, count]);
+  }, [autoplay, change, count]);
 
   // The arrow keys do what the arrow buttons do.
   useEffect(() => {
@@ -180,5 +197,5 @@ export function useSlider(count: number, reducedMotion: boolean): Slider {
     swipeFrom.current = { x: e.clientX, y: e.clientY };
   }, []);
 
-  return { active, slideRef, goTo, step, onStagePointerDown };
+  return { active, slideRef, goTo, step, onStagePointerDown, autoplay, toggleAutoplay };
 }

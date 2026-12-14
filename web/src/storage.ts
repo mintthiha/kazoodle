@@ -1,8 +1,9 @@
-// Browser storage for one-phone games, which have no server to remember anything.
+// Browser storage, for what only this device needs to remember: one-phone games,
+// which have no server to do it, and choices like a still hub.
 //
 // Storage can throw (private browsing, blocked site data), so both directions
 // swallow the error: a read answers "nothing saved" and a write is dropped. The
-// game plays on either way, and only a reload would notice.
+// app carries on either way, and only a reload would notice.
 
 /** The stored string under `key`, or null if there is none or storage is blocked.
  * `store` is a function so that merely touching `localStorage` cannot throw

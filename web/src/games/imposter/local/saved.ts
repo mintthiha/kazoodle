@@ -9,7 +9,7 @@
 // over from an older build, so every read here tolerates anything and answers with
 // "nothing saved".
 
-import { readStored, writeStored } from "../../onephone/storage";
+import { readStored, writeStored } from "../../../storage";
 import { isCustomKey, type CustomCategory } from "./customCategories";
 import {
   DEFAULT_SETTINGS,

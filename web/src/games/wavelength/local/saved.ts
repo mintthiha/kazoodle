@@ -8,7 +8,7 @@
 // A value can be left over from an older build, so every read here tolerates
 // anything and answers with "nothing saved".
 
-import { readStored, writeStored } from "../../onephone/storage";
+import { readStored, writeStored } from "../../../storage";
 import { DEFAULT_SETTINGS, MAX_PLAYERS, MIN_PLAYERS, type LocalGame, type LocalSettings } from "./localGame";
 
 const GAME_KEY = "pg.wavelength.local.game.v1";

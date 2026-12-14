@@ -24,6 +24,8 @@ const en = {
   "home.games": "Games",
   "home.prev": "Previous game",
   "home.next": "Next game",
+  "home.autoStop": "Stop automatic sliding",
+  "home.autoStart": "Start automatic sliding",
   "nav.allGames": "All games",
 
   "game.imposter.name": "Imposter",
@@ -543,6 +545,8 @@ const fr: Record<MessageKey, string> = {
   "home.games": "Jeux",
   "home.prev": "Jeu précédent",
   "home.next": "Jeu suivant",
+  "home.autoStop": "Arrêter le défilement automatique",
+  "home.autoStart": "Lancer le défilement automatique",
   "nav.allGames": "Tous les jeux",
 
   "game.imposter.name": "Imposteur",
