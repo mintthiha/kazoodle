@@ -1,6 +1,6 @@
 
-There are no other settings. Everything lives in memory: no database, no
-image storage. Shirt Showdown keeps drawings as stroke data in the room and
+There are no other settings. Everything lives in memory, accounts included, so a
+restart forgets them: no database yet, no image storage. Shirt Showdown keeps drawings as stroke data in the room and
 the browser draws them, so nothing needs a bucket or an image pipeline. The
 largest frame a client may send is 256 KiB (`internal/ws`, `readLimit`), sized
 for a full drawing.
@@ -25,6 +25,22 @@ Listens on `:8080` by default. WebSocket endpoint is `/ws`; `/healthz` returns
 | -------------------- | ---------------- | --------------------------------------------- |
 | `PG_ADDR`            | `:8080`          | Listen address.                               |
 | `PG_ALLOWED_ORIGINS` | `localhost:5173` | Comma-separated `Origin` patterns the browser may connect from. |
+| `PG_COOKIE_SECURE`   | `true`           | Set to `false` to let the login cookie work over plain HTTP on a host other than `localhost`. Development only. |
+
+### Accounts
+
+Logging in is optional; guests can do everything. These are plain HTTP, not
+WebSocket messages, with bodies defined in `../schema/proto/core/auth.proto`:
+
+| Endpoint            | Body      | Reply                                         |
+| ------------------- | --------- | --------------------------------------------- |
+| `POST /auth/signup` | `SignUp`  | `CurrentAccount`, and sets the session cookie |
+| `POST /auth/login`  | `LogIn`   | `CurrentAccount`, and sets the session cookie |
+| `POST /auth/logout` | none      | 204, and clears the cookie                    |
+| `GET /auth/me`      | none      | `CurrentAccount`, empty for a guest           |
+
+The web client must call them with `credentials: "include"`, because it is served
+from another port. Failures are an `ErrorInfo`.
 
 ## Test
 
@@ -42,6 +58,8 @@ rely on CI for `-race`.
 ```
 cmd/server/         wiring and startup only
 internal/ws/        WebSocket handling: read/write pumps, heartbeat
+internal/auth/      accounts, passwords, login sessions, and the Store they are kept in
+internal/authhttp/  the /auth/ HTTP endpoints and the session cookie
 internal/room/      room manager + per-room goroutine, join/leave lifecycle
 internal/game/      Game interface + registry
 internal/games/     one package per game: imposter, wavelength, fibblash, shirts, meltdown, friendprint, encore, wordworks

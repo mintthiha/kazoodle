@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package partygames.v1;
+
+option go_package = "github.com/mintthiha/party-games/server/internal/protocol;protocol";
+
+// Accounts: signing up, logging in and asking who is logged in. An account is
+// always optional, and nothing in protocol.proto requires one.
+//
+// Unlike the session protocol these travel over plain HTTP, as proto3 canonical
+// JSON bodies, because a browser only stores an HttpOnly cookie from an HTTP
+// response. Every failure is an ErrorInfo (see protocol.proto) with one of:
+// "bad_request", "origin_not_allowed", "invalid_email", "password_too_short",
+// "password_too_long", "email_taken", "invalid_credentials",
+// "too_many_attempts" or "internal".
+
+// An account as its owner sees it. Never sent to other players.
+message Account {
+  string id = 1;
+  string email = 2;
+  // The name to offer when joining a room. May be empty.
+  string display_name = 3;
+}
+
+// Body of POST /auth/signup. Creates the account and logs it in. Replies with
+// CurrentAccount.
+message SignUp {
+  string email = 1;
+  string password = 2;
+  string display_name = 3;
+}
+
+// Body of POST /auth/login. Replies with CurrentAccount.
+message LogIn {
+  string email = 1;
+  string password = 2;
+}
+
+// Who this browser is logged in as: the reply to GET /auth/me, and to a
+// successful signup or login. `account` is unset for a guest, which is a normal
+// answer and not an error.
+message CurrentAccount {
+  Account account = 1;
+}

@@ -15,6 +15,7 @@ game:
 
 ```
 proto/core/protocol.proto            # package partygames.v1
+proto/core/auth.proto                # package partygames.v1: accounts, over plain HTTP
 proto/games/imposter/imposter.proto      # package imposter.v1
 proto/games/wavelength/wavelength.proto  # package wavelength.v1
 proto/games/fibblash/fibblash.proto      # package fibblash.v1
@@ -29,7 +30,9 @@ Generated output (do not edit by hand):
 
 ```
 ../server/internal/protocol/protocol.pb.go
+../server/internal/protocol/auth.pb.go
 ../web/src/net/gen/protocol_pb.ts
+../web/src/net/gen/auth_pb.ts
 ../server/internal/games/imposter/pb/imposter.pb.go
 ../web/src/games/imposter/gen/imposter_pb.ts
 ../server/internal/games/wavelength/pb/wavelength.pb.go

@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mintthiha/party-games/server/internal/auth"
+	"github.com/mintthiha/party-games/server/internal/authhttp"
 	"github.com/mintthiha/party-games/server/internal/game"
 	"github.com/mintthiha/party-games/server/internal/games/encore"
 	"github.com/mintthiha/party-games/server/internal/games/fibblash"
@@ -50,7 +52,15 @@ func main() {
 
 	mgr := room.NewManager(ctx, games)
 
+	accounts, err := auth.NewService(auth.NewMemStore())
+	if err != nil {
+		log.Fatalf("accounts: %v", err)
+	}
+	// Only the literal "false" turns Secure off, so a typo fails safe.
+	secureCookie := envOr("PG_COOKIE_SECURE", "true") != "false"
+
 	mux := http.NewServeMux()
+	mux.Handle("/auth/", authhttp.Handler(accounts, origins, secureCookie))
 	mux.Handle("/ws", ws.Handler(ctx, mgr, origins))
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -72,6 +82,7 @@ func main() {
 		}
 	}()
 
+	log.Print("accounts are kept in memory and are lost when the server stops")
 	log.Printf("listening on %s (websocket at /ws), allowed origins: %v", addr, origins)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("listen: %v", err)
