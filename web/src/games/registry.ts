@@ -129,7 +129,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.wavelength.hook",
     lengthKey: "game.wavelength.length",
     minPlayers: 3,
-    cover: "#7aa2ff",
+    // Cobalt, Studio White, Sun Orange.
+    cover: "#0c34b7",
+    ink: "#f3f2ee",
+    accent: "#ff8a1e",
   },
   {
     id: "fibblash",
