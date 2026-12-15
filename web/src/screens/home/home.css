@@ -336,19 +336,19 @@
 .pc-tile {
   padding: 0.25em 0.55em;
   border-radius: 0.25em;
-  background: #fbf5e9;
+  background: var(--ink);
   color: #1c140b;
   font-family: var(--display);
   font-size: 1.4em;
   font-weight: 800;
   white-space: nowrap;
-  box-shadow: 0 0.12em 0 #6e4a22;
+  box-shadow: 0 0.12em 0 color-mix(in oklab, var(--ink) 55%, #000000);
 }
 
 .pc-tile-hot {
-  background: #1c140b;
-  color: #ffd60a;
-  box-shadow: 0 0.12em 0 #000000;
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: 0 0.12em 0 color-mix(in oklab, var(--accent) 55%, #000000);
 }
 
 .pc-tee {
@@ -588,7 +588,8 @@
 }
 
 /* WordWorks: word tiles, each from a different warm-up, slightly askew the
-   way slips of paper land on a desk. */
+   way slips of paper land on a desk. The tiles are the game's ink, the hot
+   one its accent; the edge under each is a darker shade of the tile. */
 .cover-tiles {
   display: flex;
   flex-wrap: wrap;
@@ -600,12 +601,12 @@
 .cover-tile {
   padding: 6px 12px;
   border-radius: 6px;
-  background: #fbf5e9;
+  background: var(--ink);
   color: #1c140b;
   font-family: var(--display);
   font-size: 1.3rem;
   font-weight: 800;
-  box-shadow: 0 3px 0 #6e4a22;
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--ink) 55%, #000000);
 }
 
 .cover-tile:nth-child(odd) {
@@ -617,9 +618,9 @@
 }
 
 .cover-tile-hot {
-  background: #1c140b;
-  color: #ffd60a;
-  box-shadow: 0 3px 0 #000000;
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--accent) 55%, #000000);
 }
 
 .cover-letter {

@@ -249,7 +249,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.wordworks.hook",
     lengthKey: "game.wordworks.length",
     minPlayers: 3,
-    cover: "#d9a066",
+    // Charcoal, Cream, Violet.
+    cover: "#121212",
+    ink: "#e6e0d2",
+    accent: "#782e93",
   },
 ];
 
