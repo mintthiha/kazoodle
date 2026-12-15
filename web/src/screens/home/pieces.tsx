@@ -37,13 +37,14 @@ export function bobFor(i: number): { duration: number; delay: number } {
 
 type T = (key: MessageKey) => string;
 
-/** A plain tee, the same outline Shirt Showdown prints on. */
+/** A plain tee, the same outline Shirt Showdown prints on. The fill goes in
+ * style so it can be a CSS variable, which an SVG fill attribute cannot read. */
 function tee(fill: string) {
   return (
     <svg className="pc-tee" viewBox="0 0 100 100">
       <path
         d="M35 6 C39 11 61 11 65 6 L84 13 L96 33 L83 40 L78 34 L78 95 Q50 98 22 95 L22 34 L17 40 L4 33 L16 13 Z"
-        fill={fill}
+        style={{ fill }}
       />
     </svg>
   );
@@ -75,7 +76,7 @@ export function propsFor(gameId: string, t: T): [ReactNode, ReactNode, ReactNode
         <span className="pc-bubble">?</span>,
       ];
     case "shirts":
-      return [tee("#f5f5f5"), tee("#1a1a1a"), tee("#ff5d73")];
+      return [tee("#f5f5f5"), tee("#1a1a1a"), tee("var(--accent)")];
     case "meltdown":
       return [
         <span className="pc-bubble pc-heart">♥</span>,

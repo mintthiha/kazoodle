@@ -169,7 +169,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.shirts.hook",
     lengthKey: "game.shirts.length",
     minPlayers: 3,
-    cover: "#7ee0b0",
+    // Butter Yellow, Chocolate, Cobalt.
+    cover: "#fdd77a",
+    ink: "#421e0e",
+    accent: "#0f41b5",
   },
   {
     id: "meltdown",

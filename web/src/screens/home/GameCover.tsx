@@ -38,7 +38,7 @@ export function GameCover({ gameId, name }: Props) {
         <span className="cover-shirts">
           <CoverShirt fill="#f5f5f5" />
           <span className="cover-vs">VS</span>
-          <CoverShirt fill="#1a1a1a" />
+          <CoverShirt fill="var(--accent)" />
         </span>
       </span>
     );
@@ -151,13 +151,15 @@ export function GameCover({ gameId, name }: Props) {
   );
 }
 
-/** A blank tee, the same outline the game prints on. */
+/** A blank tee, the same outline the game prints on. The fill goes in style,
+ * not the fill attribute, because an SVG attribute cannot read a CSS variable
+ * such as the game's --accent. */
 function CoverShirt({ fill }: { fill: string }) {
   return (
     <svg className="cover-shirt" viewBox="0 0 100 100">
       <path
         d="M35 6 C39 11 61 11 65 6 L84 13 L96 33 L83 40 L78 34 L78 95 Q50 98 22 95 L22 34 L17 40 L4 33 L16 13 Z"
-        fill={fill}
+        style={{ fill }}
       />
     </svg>
   );
