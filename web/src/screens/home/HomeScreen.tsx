@@ -117,7 +117,8 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
     setIntroDone(true);
   }, [fontsReady, reduced]);
 
-  const ink = whiteReadsOn(game.cover) ? "#ffffff" : `color-mix(in oklab, ${game.cover} 22%, #000000)`;
+  const ink =
+    game.ink ?? (whiteReadsOn(game.cover) ? "#ffffff" : `color-mix(in oklab, ${game.cover} 22%, #000000)`);
 
   return (
     <main

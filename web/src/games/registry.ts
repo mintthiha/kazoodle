@@ -87,6 +87,12 @@ export interface GameListing {
   /** The flat colour behind the tile's cover art, so a shelf of games reads as
    * distinct games rather than one card repeated. */
   cover: string;
+  /** The hub's small text and Play button on this game's slide. Left out, it
+   * is worked out from the cover: white, or a deep shade of the cover. */
+  ink?: string;
+  /** The highlight inside this game's cover art and props (the odd slip, a
+   * marked word). Left out, it is the app's marker yellow. */
+  accent?: string;
 }
 
 export const GAMES: GameListing[] = [
@@ -104,7 +110,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.imposter.hook",
     lengthKey: "game.imposter.length",
     minPlayers: 3,
-    cover: "#ffd60a",
+    // Pale Lavender, Mauve Taupe, Lavender Chrome.
+    cover: "#d2b4dc",
+    ink: "#6b4547",
+    accent: "#a584ad",
   },
   {
     id: "wavelength",

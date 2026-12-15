@@ -78,7 +78,13 @@ export function GameSlide({ game, fit, frame, ref }: Props) {
     });
 
   return (
-    <section ref={ref} className="hs-slide" style={{ backgroundColor: game.cover }}>
+    // A game's own accent is set on its slide alone, so it recolours that
+    // game's cover and props and nothing else on the hub.
+    <section
+      ref={ref}
+      className="hs-slide"
+      style={{ backgroundColor: game.cover, ...(game.accent && { "--accent": game.accent }) } as CSSProperties}
+    >
       <div className="hs-frame" style={frame}>
         <div className="hs-layer" data-layer="word">
           <h2
