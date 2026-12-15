@@ -149,7 +149,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.fibblash.hook",
     lengthKey: "game.fibblash.length",
     minPlayers: 3,
-    cover: "#ff8fc2",
+    // Deep Plum, Rice White, Matcha Green.
+    cover: "#3d1219",
+    ink: "#f7e9d7",
+    accent: "#95ca41",
   },
   {
     id: "shirts",
