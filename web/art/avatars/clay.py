@@ -29,8 +29,9 @@ def srgb(hex_colour):
     return (*out, 1.0)
 
 
-def clay(colour, rough=0.5, sss=0.12, coat=0.15, metal=0.0, glow=0.0):
-    """Soft vinyl-toy material: a little light passes through it."""
+def clay(colour, rough=0.75, sss=0.12, coat=0.0, metal=0.0, glow=0.0):
+    """Dull, soft clay: a little light passes through it. Only eyes should shine.
+    A whole cast of glossy plastic looks like stock art."""
     m = bpy.data.materials.new(colour)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
@@ -49,8 +50,8 @@ def clay(colour, rough=0.5, sss=0.12, coat=0.15, metal=0.0, glow=0.0):
 
 
 def metal(colour):
-    """Polished gold, silver or brass."""
-    return clay(colour, rough=0.24, sss=0, coat=0, metal=0.9)
+    """Gold, silver or brass that has been played with."""
+    return clay(colour, rough=0.6, sss=0, metal=0.35)
 
 
 # ── shapes ─────────────────────────────────────────────────────────────────
@@ -283,31 +284,127 @@ def grin(cx, cz, w, h, n=40):
     return top + low
 
 
-def smile(body, cx, cz, w, sag, r, mat):
-    """A line mouth. A negative sag is a frown."""
-    pts = []
-    for i in range(15):
-        t = i / 7 - 1
-        at, normal = spot(body, cx + w * t, cz - sag * (1 - t * t))
-        pts.append(at + normal * r * 0.4)
-    return wire(pts, r, mat)
+def mouth(body, outline, lift, colour="#4a1030"):
+    """An open mouth. lift has to clear the fur, or the mouth is lost in it."""
+    return patch(body, outline, clay(colour, rough=0.6), lift=lift, thick=0.03)
 
 
-def laugh(body, cx, cz, w, h):
-    """A wide open mouth with a tongue in it."""
-    patch(body, grin(cx, cz, w, h), clay("#5a1526", rough=0.6, coat=0), lift=0.01)
-    patch(body, oval(cx, cz - h * 0.72, w * 0.52, h * 0.24), clay("#ff7d8e"), lift=0.022, thick=0.03)
+def tongue(body, cx, cz, rx, rz, lift, turn=0.0):
+    """A tongue, in a mouth or hanging out of it."""
+    return patch(body, oval(cx, cz, rx, rz, turn), clay("#ff7d8e", rough=0.6), lift=lift, thick=0.05)
 
 
-def blush(body, x, z, r, colour, lift=0.006):
-    """Two rosy cheeks."""
-    m = clay(colour, rough=0.8, coat=0)
-    for side in (-1, 1):
-        patch(body, oval(side * x, z, r, r * 0.68), m, lift=lift, thick=0.008)
+def fang(body, x, z, lift, s=1.0):
+    """A pointed tooth, hanging from z."""
+    at, normal = spot(body, x, z)
+    outline = [(0.055 * s, 0), (0.05 * s, 0.06 * s), (0, 0.14 * s)]
+    return lathe(outline, tooth_white(), at + normal * lift, upright((0, -0.15, -1)), steps=24)
+
+
+def buck_tooth(body, x, z, lift, w=0.06, h=0.13, lean=0.0):
+    """A big square tooth, hanging from z."""
+    at, normal = spot(body, x, z)
+    b = Blob()
+    for i in range(7):
+        for k in range(7):
+            b.ball(((i / 3 - 1) * w * 0.6, 0, -k / 6 * h), (w * 0.4, 0.028, w * 0.4))
+    return placed(b.done(tooth_white(), voxel=0.008, smooth=6), at + normal * lift, spin("y", lean))
+
+
+def tooth_white():
+    """Teeth that have seen a lot of sweets."""
+    return clay("#fffdf2", rough=0.35)
+
+
+# ── fur ────────────────────────────────────────────────────────────────────
+
+
+def fur(body, colour, length=0.13, count=5200, trim=None, hang=0.6, thick=0.011):
+    """Covers a body in tufts, dark at the skin and light at the ends, and returns
+    it.
+
+    colour is "#rrggbb", or a function from a point on the body and the way the
+    surface faces there to one, for bellies and stripes. trim is a function from a
+    point to how much of the length to leave there, from 0 to 1. hang is how hard it
+    is combed down, below 1."""
+    mesh = body.data
+    paint = colour if callable(colour) else lambda p, n: colour
+    coat = mesh.color_attributes.new("coat", "BYTE_COLOR", "CORNER")
+    mixed = {}
+    shade = []
+    for v in mesh.vertices:
+        c = paint(v.co, v.normal)
+        if c not in mixed:
+            mixed[c] = srgb(c)
+        shade.append(mixed[c])
+    for loop in mesh.loops:
+        coat.data[loop.index].color = shade[loop.vertex_index]
+
+    m = bpy.data.materials.new("fur")
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    dye, deep, mix = nodes.new("ShaderNodeAttribute"), nodes.new("ShaderNodeGamma"), nodes.new("ShaderNodeMixRGB")
+    info = nodes.new("ShaderNodeHairInfo")
+    dye.attribute_name = "coat"
+    # A power darkens a colour without greying it, so yellow goes to amber.
+    deep.inputs["Gamma"].default_value = 1.2
+    links.new(dye.outputs["Color"], deep.inputs["Color"])
+    links.new(info.outputs["Intercept"], mix.inputs["Fac"])
+    links.new(deep.outputs["Color"], mix.inputs["Color1"])
+    links.new(dye.outputs["Color"], mix.inputs["Color2"])
+    skin = nodes["Principled BSDF"]
+    links.new(mix.outputs["Color"], skin.inputs["Base Color"])
+    skin.inputs["Roughness"].default_value = 0.8
+    skin.inputs["Specular IOR Level"].default_value = 0.25
+    # Tufts shade each other, which turns pale fur grey. A little light of its own
+    # keeps it clean.
+    links.new(dye.outputs["Color"], skin.inputs["Emission Color"])
+    skin.inputs["Emission Strength"].default_value = 0.16
+    mesh.materials.clear()
+    mesh.materials.append(m)
+    body.hide_render = False  # it came without a material, so it was only a shape
+
+    body.modifiers.new("fur", "PARTICLE_SYSTEM")
+    if trim:
+        group = body.vertex_groups.new(name="trim")
+        for v in mesh.vertices:
+            group.add([v.index], max(0.0, min(1.0, trim(v.co))), "REPLACE")
+        body.particle_systems[0].vertex_group_length = "trim"
+    f = body.particle_systems[0].settings
+    f.type, f.count, f.hair_length, f.hair_step = "HAIR", count, length, 4
+    f.material = 1
+    f.child_type, f.rendered_child_count = "INTERPOLATED", 26
+    f.clump_factor, f.roughness_2, f.roughness_endpoint = 0.55, 0.02, 0.03
+    # Blender keeps a quarter of the length as the push away from the skin. The pull
+    # down has to stay below that, or the fur lies flat on top of the head and looks
+    # like a bald patch.
+    f.object_align_factor = (0, 0, -hang * length / 4)
+    f.root_radius, f.tip_radius, f.radius_scale = 1.0, 0.15, thick
+    f.render_step, f.use_hair_bspline = 4, True
+    return body
+
+
+def parting(x, z, w, h):
+    """A trim for fur that keeps it out of a mouth: short inside an oval on the
+    front, full length outside it."""
+
+    def left(p):
+        inside = p.y < 0 and ((p.x - x) / w) ** 2 + ((p.z - z) / h) ** 2 < 1
+        return 0.3 if inside else 1
+
+    return left
+
+
+def felt(body, colour):
+    """The short fuzz of hats and scarves."""
+    return fur(body, colour, length=0.035, count=5200, hang=0, thick=0.008)
+
+
+# ── eyes ───────────────────────────────────────────────────────────────────
 
 
 def ink():
-    """The glossy black of an eye."""
+    """The wet black of a pupil."""
     return clay("#17131c", rough=0.08, coat=1, sss=0)
 
 
@@ -316,26 +413,31 @@ def glint():
     return clay("#ffffff", glow=0.6)
 
 
-def bead_eye(body, x, z, r, tall=1.18):
-    """A glossy black eye with two lights in it."""
-    at, normal = spot(body, x, z)
-    turn = facing(normal)
-    ball(at + normal * r * 0.12, (r, r * 0.55, r * tall), ink(), turn)
-    front = at + normal * r * 0.6
-    ball(front + Vector((-r * 0.32, 0, r * 0.45)), (r * 0.3, r * 0.16, r * 0.34), glint(), turn)
-    ball(front + Vector((r * 0.3, 0, -r * 0.32)), (r * 0.14, r * 0.1, r * 0.14), glint(), turn)
+def eye(body, x, z, r, iris, look=(0.0, 0.0), out=0.28, pupil=1.0, lid=None, shut=0.4, lean=0.0):
+    """A big round eye, looking somewhere of its own choosing.
 
-
-def googly_eye(body, x, z, r, look=(0.0, 0.0), out=0.35):
-    """A round white eye, its pupil pointing somewhere of its own choosing."""
+    pupil below 1 is a fright. lid is the colour of an eyelid, shut how far down it
+    is from 0 to 1, and lean tips it, in radians."""
     at, normal = spot(body, x, z)
-    c = at + normal * r * out
-    d = Vector((look[0], -1, look[1])).normalized()
+    c, d = at + normal * r * out, Vector((look[0], -1, look[1])).normalized()
     turn = facing(d)
-    ball(c, r, clay("#ffffff", rough=0.15, coat=0.8))
-    p = c + d * r * 0.86
-    ball(p, (r * 0.52, r * 0.2, r * 0.52), ink(), turn)
-    ball(p + d * r * 0.17 + Vector((-r * 0.17, 0, r * 0.18)), (r * 0.14, r * 0.07, r * 0.14), glint(), turn)
+    ball(c, r, clay("#ffffff", rough=0.12, coat=0.9))
+    ball(c + d * r * 0.79, (r * 0.555 * pupil, r * 0.25, r * 0.555 * pupil), clay(iris, rough=0.1, coat=1), turn)
+    ball(c + d * r * 0.93, (r * 0.347 * pupil, r * 0.153, r * 0.347 * pupil), ink(), turn)
+    side, up = turn @ Vector((1, 0, 0)), turn @ Vector((0, 0, 1))
+    high = 0.0 if lid else 0.19  # a light above the lid would shine through it
+    ball(c + d * r * 1.04 + (up * high - side * 0.17) * r * pupil, (r * 0.125 * pupil, r * 0.055, r * 0.125 * pupil), glint(), turn)
+    ball(c + d * r * 1.06 + (side * 0.15 - up * 0.17) * r * pupil, (r * 0.055 * pupil, r * 0.033, r * 0.055 * pupil), glint(), turn)
+    if lid:
+        # A cap over the eye, big enough to cover the glints, and tipped forward.
+        big, cap = r * 1.15, []
+        for i in range(13):
+            a = i / 12 * math.pi / 2
+            cap.append((big * math.sin(a), big * math.cos(a)))
+        cap += [(r * 1.0, 0), (0, 0)]
+        tip = spin("y", lean) @ spin("x", (shut - 0.5) * 1.6 + 0.12)
+        lathe(cap, clay(lid, rough=0.9), c, tip, soft=0.012)
+    return c
 
 
 # ── the studio ─────────────────────────────────────────────────────────────

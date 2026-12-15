@@ -5,6 +5,10 @@
   icon   the same face with its arms down, cropped to a round icon
 
 and returns what the icon's picture should show: ((x, y, z), height).
+
+They are one family, and what makes them one is also what keeps them silly:
+a single fuzzy lump for a body, stubby limbs, eyes far too big for it, and a mouth
+with something wrong with it. Nobody is sleek, and nobody quite looks at you.
 """
 
 import math
@@ -14,25 +18,24 @@ import bpy
 from clay import (
     Blob,
     ball,
-    bead_eye,
-    blush,
+    buck_tooth,
     clay,
+    eye,
     facing,
-    glint,
-    googly_eye,
-    ink,
-    lathe,
-    laugh,
-    metal,
+    fang,
+    felt,
+    fur,
     grin,
+    lathe,
+    mouth,
     new_object,
     oval,
-    patch,
+    parting,
+    placed,
     ring,
-    smile,
     spin,
     spot,
-    srgb,
+    tongue,
     upright,
     wire,
 )
@@ -73,29 +76,22 @@ def legs(b, pose, x, top, r=0.17, floor=0.0):
     return left, right
 
 
-def toes(b, ankle, spread, length, r):
-    """Adds three splayed toes to a foot."""
-    for a in (-spread, 0, spread):
-        tip = ankle + Vector((math.sin(a) * length, -math.cos(a) * length, -0.09))
-        b.tube([ankle, tip], [r * 1.3, r], n=10)
+def paws(b, pose, x, top, r=0.17, floor=0.1):
+    """Legs that end in big soft feet, standing a little high, to leave room for
+    the fur under them."""
+    for ankle in legs(b, pose, x, top, r, floor):
+        b.ball(ankle + Vector((0, -0.12, -0.02)), (0.25, 0.32, 0.15))
 
 
-def shoes(ankles, mat, sole=None):
-    """Round toy shoes."""
-    for a in ankles:
-        b = Blob().ball(a + Vector((0, -0.12, -0.03)), (0.23, 0.34, 0.16)).ball(a + Vector((0, 0.04, 0.05)), 0.2)
-        b.done(mat, voxel=0.02, smooth=6)
-        if sole:
-            ball(a + Vector((0, -0.12, -0.13)), (0.24, 0.355, 0.06), sole)
-
-
-def pompom(at, r, mat, seed):
-    """A fluffy ball."""
-    b, rnd = Blob(), random.Random(seed)
-    for _ in range(40):
-        d = Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized()
-        b.ball(Vector(at) + d * r * 0.65, r * 0.36)
-    b.done(mat, voxel=0.014, smooth=1)
+def flippers(pose, x, top, colour):
+    """Bare flat feet, much too large, for birds."""
+    b = Blob()
+    for ankle in legs(b, pose, x, top, 0.085):
+        for a in (-0.55, 0, 0.55):
+            tip = ankle + Vector((math.sin(a) * 0.4, -math.cos(a) * 0.46, -0.08))
+            b.tube([ankle, tip], [0.11, 0.1], n=10)
+        b.ball(ankle + Vector((0, -0.24, -0.08)), (0.25, 0.24, 0.065))
+    b.done(clay(colour), voxel=0.018)
 
 
 # ── the cast ───────────────────────────────────────────────────────────────
@@ -103,395 +99,395 @@ def pompom(at, r, mat, seed):
 
 def duck(pose):
     """Quackers: owns a swim ring, cannot swim."""
-    yellow, orange = clay("#ffd02b"), clay("#ff8420", coat=0.4)
+    cheer = pose == "cheer"
 
     def shape():
-        b = Blob().ball((0, 0, 0.88), (0.74, 0.68, 0.6)).ball((0, 0.42, 0.95), (0.4, 0.5, 0.3), (0.6, 0, 0))
-        return b.ball((0, 0, 1.3), (0.48, 0.46, 0.4)).ball((0, -0.04, 1.75), (0.63, 0.6, 0.58))
+        b = Blob().ball((0, 0, 0.92), (0.76, 0.68, 0.62)).ball((0, 0, 1.45), (0.68, 0.6, 0.66))
+        return b.ball((0, 0.5, 0.95), (0.3, 0.42, 0.24), (0.7, 0, 0))
 
     face, b = shape().done(), shape()
-    hand = arms(b, pose, 0.58, 1.2)
-    for x, lean in ((-0.05, -0.16), (0.02, 0.02), (0.08, 0.2)):
-        b.tube([(x, 0, 2.25), (x + lean * 0.4, 0, 2.45), (x + lean, -0.03, 2.56)], [0.075, 0.055, 0.03], n=14)
-    b.done(yellow)
-    feet = Blob()
-    for ankle in legs(feet, pose, 0.3, 0.5, 0.09):
-        toes(feet, ankle, 0.5, 0.4, 0.085)
-        feet.ball(ankle + Vector((0, -0.2, -0.08)), (0.2, 0.2, 0.06))
-    feet.done(orange, voxel=0.018)
-    red, white = clay("#ff4d5e", rough=0.2, coat=0.7), clay("#fffaf2", rough=0.2, coat=0.7)
-    ring((0, 0, 0.82), 0.74, 0.2, red, spin("x", 0.08), white)
+    hand = arms(b, pose, 0.6, 1.2, 0.15)
+    for lean in (-0.2, 0.03, 0.24):
+        b.tube([(lean * 0.2, 0, 2.0), (lean * 0.6, 0, 2.24), (lean * 1.2, -0.03, 2.4)], [0.09, 0.065, 0.045], n=18)
 
-    for s in (-1, 1):
-        bead_eye(face, s * 0.25, 1.86, 0.115)
-    blush(face, 0.42, 1.66, 0.11, "#ff9d3c")
-    cheer = pose == "cheer"
-    top = Blob().ball((0, -0.66, 1.7), (0.31, 0.27, 0.085), (0.12, 0, 0)).ball((0, -0.6, 1.74), (0.16, 0.2, 0.1))
-    top.done(orange, voxel=0.016, smooth=5)
-    low = Blob().ball((0, -0.6, 1.5 if cheer else 1.58), (0.24, 0.22, 0.06), (0.45 if cheer else 0.2, 0, 0))
-    low.done(clay("#f06a10", coat=0.4), voxel=0.016, smooth=5)
-    if cheer:
-        ball((0, -0.62, 1.57), (0.15, 0.18, 0.05), clay("#ff7d8e"))
+    def trim(p):
+        if p.z > 2.1:
+            return 0.45  # the tuft
+        # Pressed flat where the swim ring squeezes it.
+        return abs(p.z - 0.8) * 5 if abs(p.x) < 0.85 and p.y > -0.75 else 1
+
+    fur(b.done(), "#ffee6a", 0.14, trim=trim)
+    flippers(pose, 0.32, 0.5, "#ff8420")
+    ring((0, 0, 0.8), 0.76, 0.18, clay("#ff4d5e"), spin("x", 0.08), clay("#fffaf2"))
+
+    # One eye on you, one on something else.
+    looks = {"offer": ((-0.45, 0.3), (0.5, -0.3)), "cheer": ((-0.5, 0.5), (0.55, 0.35)), "icon": ((-0.4, 0.3), (0.5, -0.25))}
+    eye(face, -0.27, 1.82, 0.29, "#4aa8e8", looks[pose][0], out=0.2)
+    eye(face, 0.29, 1.8, 0.25, "#4aa8e8", looks[pose][1], out=0.25)
+    orange, under = clay("#ff8a1f"), clay("#e8650c")
+    bill = Blob().ball((0, -0.72, 1.42), (0.42, 0.34, 0.085), (0.12, 0, 0)).ball((0, -0.64, 1.47), (0.2, 0.24, 0.11))
+    bill.done(orange, voxel=0.016, smooth=5)
+    drop = 1.2 if cheer else 1.27
+    Blob().ball((0.03, -0.66, drop), (0.32, 0.28, 0.06), (0.4, 0.08, 0)).done(under, voxel=0.016, smooth=5)
+    ball((0.03, -0.68, drop + 0.055), (0.2, 0.22, 0.05), clay("#ff7d8e", rough=0.6), spin("x", 0.35))
     if hand:
         kazoo(hand + Vector((0, -0.12, 0.1)), (0.9, -0.2, 0.45) if cheer else (0.9, -0.1, 0.4))
-    return (0, 0, 1.82), 1.75
+    return (0, 0, 1.6), 1.85
 
 
 def frog(pose):
     """Sir Hops: knighted himself."""
-    gold = metal("#ffc21f")
+    cheer = pose == "cheer"
 
     def shape():
-        b = Blob().ball((0, 0, 0.85), (0.66, 0.6, 0.55)).ball((0, 0, 1.15), (0.58, 0.52, 0.4))
-        b.ball((0, -0.04, 1.5), (0.86, 0.66, 0.52))
-        return b.ball((-0.46, -0.1, 1.96), 0.27).ball((0.46, -0.1, 1.96), 0.27)
+        b = Blob().ball((0, 0, 0.82), (0.74, 0.64, 0.56)).ball((0, -0.02, 1.35), (0.88, 0.68, 0.55))
+        return b.ball((-0.44, -0.08, 1.8), 0.29).ball((0.44, -0.08, 1.8), 0.29)
 
     face, b = shape().done(), shape()
-    hand = arms(b, pose, 0.56, 1.0, 0.13)
-    for ankle in legs(b, pose, 0.34, 0.5, 0.15):
-        toes(b, ankle, 0.55, 0.42, 0.09)
-    b.done(clay("#5fcf3f"))
-    patch(face, oval(0, 0.82, 0.42, 0.4), clay("#d9f5a0"), lift=0.004)
+    hand = arms(b, pose, 0.62, 1.0, 0.14)
+    paws(b, pose, 0.38, 0.5, 0.16)
 
-    look = {"offer": (0.1, 0.05), "cheer": (-0.15, 0.5), "icon": (0.25, -0.05)}[pose]
-    for s in (-1, 1):
-        googly_eye(face, s * 0.46, 2.0, 0.215, (-s * look[0], look[1]), out=0.05)
-        at, normal = spot(face, s * 0.06, 1.7)
-        ball(at, (0.018, 0.012, 0.026), clay("#3b8f26"), facing(normal))
-    blush(face, 0.6, 1.5, 0.12, "#ff9a8a")
-    if pose == "cheer":
-        laugh(face, 0, 1.56, 0.42, 0.34)
+    def skin(p, n):
+        if p.y < -0.2 and (p.x / 0.46) ** 2 + ((p.z - 0.72) / 0.36) ** 2 < 1:
+            return "#e2f59a"
+        return "#7ddb45"
+
+    fur(b.done(), skin, 0.075, trim=parting(0, 1.3, 0.62, 0.26 if cheer else 0.16))
+
+    looks = {"offer": ((0.5, -0.1), (-0.5, 0.15)), "cheer": ((-0.4, 0.5), (0.4, 0.5)), "icon": ((0.5, -0.1), (-0.5, 0.15))}
+    eye(face, -0.45, 1.88, 0.3, "#ff9d1f", looks[pose][0], out=0.12)
+    eye(face, 0.45, 1.88, 0.3, "#ff9d1f", looks[pose][1], out=0.12)
+    tall = 0.36 if cheer else 0.17
+    mouth(face, grin(0, 1.42, 0.6, tall), 0.065)
+    buck_tooth(face, -0.07, 1.41, 0.1, 0.065, 0.1)
+    buck_tooth(face, 0.07, 1.41, 0.1, 0.065, 0.13)
+    if cheer:
+        tongue(face, 0, 1.17, 0.26, 0.09, 0.085)
     else:
-        smile(face, 0, 1.52, 0.5, 0.17, 0.026, ink())
-    if pose == "offer":
-        patch(face, oval(0.14, 1.28, 0.1, 0.12), clay("#ff7d8e"), lift=0.02, thick=0.04)
+        at, normal = spot(face, 0.3, 1.24)
+        ball(at + normal * 0.09 - Vector((0, 0, 0.06)), (0.1, 0.04, 0.17), clay("#ff7d8e", rough=0.6), spin("y", -0.12))
 
-    at, tilt = Vector((0.05, 0.02, 1.96)), spin("y", 0.16)
-    lathe([(0.27, 0), (0.27, 0.15), (0.235, 0.15), (0.235, 0)], gold, at, tilt, soft=0.01)
-    ring(at + tilt @ Vector((0, 0, 0.02)), 0.262, 0.032, gold, tilt)
-    for i in range(6):
-        a = i / 6 * math.tau + math.pi / 6
-        p = Vector((0.253 * math.cos(a), 0.253 * math.sin(a), 0.13))
-        lathe([(0.1, 0), (0, 0.21)], gold, at + tilt @ p, tilt, steps=24)
-        ball(at + tilt @ (p + Vector((0, 0, 0.22))), 0.037, clay("#ff3b5c", rough=0.1, coat=1))
+    # A paper crown, two sizes too small.
+    gold, at, tilt = clay("#ffb300", sss=0), Vector((0.03, -0.02, 1.86)), spin("y", 0.2)
+    n, rim = 10, []
+    for k in range(n * 2 + 1):
+        rim.append((k / (n * 2) * math.tau, 0.24 if k % 2 else 0.42))
+    crown(at, tilt, 0.25, rim, gold)
     if hand:
         lollipop(hand, (-0.1, 0, 1), 0.85)
-    return (0, 0, 1.72), 1.75
+    return (0, 0, 1.55), 1.95
 
 
-def trunk_radius(z):
-    """How wide the cactus is at a height: a capsule, round on top."""
-    return 0.6 if z < 1.72 else 0.6 * math.sqrt(max(0, 1 - ((z - 1.72) / 0.58) ** 2))
+def crown(at, turn, r, rim, mat):
+    """A band whose top edge zigzags through rim, a list of (angle, height)."""
+    verts, faces = [], []
+    for a, h in rim:
+        verts += [(r * math.cos(a), r * math.sin(a), 0), (r * 1.12 * math.cos(a), r * 1.12 * math.sin(a), h)]
+    for k in range(len(rim) - 1):
+        faces.append((k * 2, k * 2 + 2, k * 2 + 3, k * 2 + 1))
+    mesh = bpy.data.meshes.new("crown")
+    mesh.from_pydata(verts, [], faces)
+    o = placed(new_object(mesh, mat), at, turn)
+    thick = o.modifiers.new("thick", "SOLIDIFY")
+    thick.thickness = 0.03
+    soft = o.modifiers.new("soft", "BEVEL")
+    soft.width, soft.segments = 0.01, 3
 
 
 def cactus(pose):
     """Hugo: just wants a hug."""
-    green, rows, steps = clay("#22b584", rough=0.55), 60, 120
-    verts, faces = [], []
-    for i in range(rows + 1):
-        z = 0.8 + 1.5 * i / rows
-        for k in range(steps):
-            a = k / steps * math.tau
-            r = trunk_radius(z) * (1 + 0.055 * math.cos(a * 12))  # twelve ribs
-            verts.append((r * math.cos(a), r * math.sin(a), z))
-    for i in range(rows):
-        for k in range(steps):
-            j = (k + 1) % steps
-            faces.append((i * steps + k, i * steps + j, (i + 1) * steps + j, (i + 1) * steps + k))
-    mesh = bpy.data.meshes.new("trunk")
-    mesh.from_pydata(verts, [], faces)
-    new_object(mesh, green)
+    cheer = pose == "cheer"
 
-    # The face is drawn on a smooth copy, or it would ripple with the ribs.
-    face = Blob().ball((0, 0, 1.68), 0.645).ball((0, 0, 1.3), 0.645).ball((0, 0, 1.0), 0.645).done()
-    b = Blob()
-    hand = arms(b, pose, 0.5, 1.25, 0.16)
-    b.done(green)
+    def shape():
+        return Blob().ball((0, 0, 1.6), (0.64, 0.6, 0.68)).ball((0, 0, 1.1), (0.62, 0.58, 0.6))
 
-    spike, rnd = clay("#fff7e0", rough=0.4), random.Random(2)
-    for i in range(12):
-        a = (i + 0.5) / 12 * math.tau
-        for k in range(6):
-            z = 0.98 + k * 0.235 + (0.1 if i % 2 else 0)
-            r = trunk_radius(z) * 0.95
-            p = Vector((r * math.cos(a), r * math.sin(a), z))
-            on_face = p.y < -0.28 and 1.25 < z < 2.0 and abs(p.x) < 0.5
-            if r < 0.15 or on_face:
+    face, b = shape().done(), shape()
+    hand = arms(b, pose, 0.5, 1.25, 0.17)
+
+    def ribs(p, n):
+        on_trunk = p.x**2 + p.y**2 < 0.5 and p.z < 2.3
+        return "#22a877" if on_trunk and math.cos(math.atan2(p.y, p.x) * 14) > 0.35 else "#45d699"
+
+    fur(b.done(), ribs, 0.085, trim=parting(0, 1.3, 0.42, 0.26))
+
+    spike, rnd = clay("#fff7e0"), random.Random(5)
+    for i in range(14):
+        a = (i + 0.5) / 14 * math.tau
+        for z in (1.0, 1.28, 1.56, 1.84, 2.08):
+            z += 0.12 if i % 2 else 0
+            away = Vector((math.cos(a), math.sin(a), 0))
+            hit, p, normal, _ = face.ray_cast(Vector((0, 0, z)) + away * 3, -away)
+            on_face = p.y < -0.25 and 1.15 < z < 2.15 and abs(p.x) < 0.56
+            if not hit or on_face:
                 continue
-            out = Vector((math.cos(a), math.sin(a), 0.1 + max(0, z - 1.72) * 1.6)).normalized()
             for _ in range(3):
-                d = out + Vector([rnd.uniform(-1, 1) for _ in range(3)]) * 0.45
-                lathe([(0.013, 0), (0, 0.13)], spike, p, upright(d.normalized()), steps=8)
+                d = normal + Vector([rnd.uniform(-1, 1) for _ in range(3)]) * 0.4
+                lathe([(0.02, 0), (0, 0.2)], spike, p, upright(d.normalized()), steps=8)
 
-    lathe([(0, 0.3), (0.5, 0.3), (0.64, 0.78), (0, 0.78)], clay("#e2703a", rough=0.75, coat=0), soft=0.03)
-    rim = [(0.6, 0.74), (0.73, 0.74), (0.74, 0.94), (0.62, 0.94), (0.6, 0.86)]
-    lathe(rim, clay("#ee8450", rough=0.75, coat=0), soft=0.03)
+    lathe([(0, 0.3), (0.5, 0.3), (0.64, 0.78), (0, 0.78)], clay("#e2703a", rough=0.9), soft=0.03)
+    rim = [(0.6, 0.74), (0.75, 0.74), (0.76, 0.94), (0.62, 0.94), (0.6, 0.86)]
+    lathe(rim, clay("#ee8450", rough=0.9), soft=0.03)
     b = Blob()
-    ankles = legs(b, pose, 0.24, 0.42, 0.1)
-    b.done(green, voxel=0.02)
-    shoes(ankles, clay("#ffffff", rough=0.3, coat=0.4), clay("#ff5f7a"))
+    paws(b, pose, 0.28, 0.42, 0.12)
+    fur(b.done(voxel=0.022), "#45d699", 0.085, count=2600)
 
+    # Looking up, and please.
+    look = (0, 0.45) if cheer else (-0.08, 0.3)
     for s in (-1, 1):
-        bead_eye(face, s * 0.235, 1.72, 0.125)
-    blush(face, 0.4, 1.52, 0.1, "#ff8fa0")
-    if pose == "cheer":
-        laugh(face, 0, 1.56, 0.17, 0.2)
+        eye(face, s * 0.27, 1.78, 0.275, "#8a5a2b", look, pupil=1.25, lid="#1c9c6c", shut=0.16, lean=s * 0.42)
+    if cheer:
+        mouth(face, grin(0, 1.4, 0.24, 0.26), 0.15)
+        tongue(face, 0, 1.21, 0.13, 0.06, 0.17)
+        buck_tooth(face, 0.06, 1.39, 0.18, 0.06, 0.08)
     else:
-        smile(face, 0, 1.53, 0.12, 0.07, 0.022, ink())
+        mouth(face, grin(0, 1.36, 0.2, 0.15), 0.15)
+        buck_tooth(face, 0.06, 1.36, 0.18, 0.055, 0.07)
 
-    petal, middle, lean = clay("#ff5fa2", sss=0.3), Vector((0.12, -0.06, 2.33)), spin("y", 0.3)
-    for i in range(7):
-        a = i / 7 * math.tau
-        p = Vector((0.16 * math.cos(a), 0.16 * math.sin(a), 0.05))
-        ball(middle + lean @ p, (0.15, 0.1, 0.05), petal, lean @ spin("z", a) @ spin("y", -0.5))
-    ball(middle + lean @ Vector((0, 0, 0.07)), 0.085, clay("#ffd60a", rough=0.7))
+    petal, middle, lean = clay("#ff5fa2", sss=0.3), Vector((0.14, -0.06, 2.3)), spin("y", 0.35)
+    for i in range(6):
+        a = i / 6 * math.tau
+        p = Vector((0.17 * math.cos(a), 0.17 * math.sin(a), 0.07))
+        ball(middle + lean @ p, (0.14, 0.11, 0.05), petal, lean @ spin("z", a) @ spin("y", -0.5))
+    ball(middle + lean @ Vector((0, 0, 0.1)), 0.095, clay("#ffd60a"))
     if hand:
-        cheer = pose == "cheer"
         balloon(hand + Vector((0, 0, 0.05)), 0.62 if cheer else 0.78, -0.1 if cheer else -0.2)
-    return (0, 0, 1.75), 1.75
+    return (0, 0, 1.68), 1.85
 
 
 def ghost(pose):
     """Boris: afraid of the dark."""
+    cheer = pose == "cheer"
 
     def shape():
-        b = Blob().ball((0, 0, 1.68), (0.68, 0.62, 0.64)).ball((0, 0, 1.2), (0.72, 0.64, 0.6))
-        b.ball((0, 0, 0.85), (0.78, 0.68, 0.42))
-        for i in range(9):
-            a = i / 9 * math.tau + 0.2
-            b.ball((0.64 * math.cos(a), 0.56 * math.sin(a), 0.56 + (0.06 if i % 2 else 0)), (0.21, 0.21, 0.25))
+        b = Blob().ball((0, 0, 1.6), (0.7, 0.62, 0.66)).ball((0, 0, 1.1), (0.76, 0.66, 0.6))
+        b.ball((0, 0, 0.8), (0.86, 0.72, 0.32))
+        for i in range(8):
+            a = i / 8 * math.tau + math.pi / 8
+            b.ball((0.72 * math.cos(a), 0.6 * math.sin(a), 0.6), (0.23, 0.23, 0.24))
         return b
 
     face, b = shape().done(), shape()
-    hand = arms(b, pose, 0.58, 1.25, 0.16)
-    b.done(clay("#f4f1ff", rough=0.65, sss=0.35, coat=0))
+    hand = arms(b, pose, 0.58, 1.2, 0.16)
+    parted = parting(0, 1.24, 0.32, 0.2)
+    # Combed down, as if a sheet had grown a coat, and short at the hem.
+    fur(b.done(), "#f5f2ff", 0.13, hang=0.8, trim=lambda p: min(parted(p), 0.45 + (p.z - 0.45) * 1.2))
     b = Blob()
-    ankles = legs(b, pose, 0.27, 0.6, 0.085)
+    ankles = legs(b, pose, 0.29, 0.5, 0.085)
     b.done(clay("#3a3350"), voxel=0.02)
-    shoes(ankles, clay("#ff4d6d", rough=0.3, coat=0.4), clay("#ffffff"))
+    for a in ankles:
+        b = Blob().ball(a + Vector((0, -0.14, -0.03)), (0.23, 0.35, 0.16)).ball(a + Vector((0, 0.04, 0.05)), 0.2)
+        felt(b.done(voxel=0.02, smooth=6), "#ff4d6d")
 
-    for s in (-1, 1):
-        bead_eye(face, s * 0.25, 1.74, 0.135 if pose == "cheer" else 0.15, tall=1.35)
-    blush(face, 0.46, 1.52, 0.11, "#ffb3c8")
-    if pose == "cheer":
-        laugh(face, 0, 1.52, 0.2, 0.24)
+    # Wide open, with next to nothing in them.
+    look = (0, 0.1) if cheer else (0.22, -0.05)
+    eye(face, -0.29, 1.72, 0.31, "#7a5cff", look, pupil=0.62, out=0.45)
+    eye(face, 0.31, 1.7, 0.27, "#7a5cff", look, pupil=0.55, out=0.45)
+    if cheer:
+        mouth(face, grin(0, 1.34, 0.26, 0.27), 0.12)
+        tongue(face, 0, 1.14, 0.14, 0.06, 0.14)
+        for x in (-0.1, 0.1):
+            buck_tooth(face, x, 1.33, 0.15, 0.055, 0.07)
     else:
-        patch(face, oval(0, 1.43, 0.07, 0.09), clay("#5a1526", rough=0.6, coat=0), lift=0.008)
+        # Chattering.
+        mouth(face, oval(0, 1.25, 0.25, 0.115), 0.12)
+        for i, x in enumerate((-0.15, -0.05, 0.05, 0.15)):
+            buck_tooth(face, x, 1.33 - abs(x) * 0.12, 0.15, 0.05, 0.05 + 0.02 * (i % 2))
+            buck_tooth(face, x, 1.22 + abs(x) * 0.12, 0.15, 0.05, 0.035 + 0.02 * (i % 2))
 
-    at, lean = Vector((-0.12, 0, 2.22)), spin("y", -0.22)
-    stripes = [clay(c, rough=0.3, coat=0.4) for c in ("#8a5cff", "#ffd60a")]
+    at, lean = Vector((-0.16, 0, 2.14)), spin("y", -0.3)
+    stripes = [clay(c) for c in ("#8a5cff", "#ffd60a")]
     for k in range(6):
         low, high = k / 6, (k + 1) / 6
-        lathe([(0.3 * (1 - low), 0.66 * low), (0.3 * (1 - high), 0.66 * high)], stripes[k % 2], at, lean)
-    pompom(at + lean @ Vector((0, 0, 0.68)), 0.11, clay("#ff5fa2", rough=0.9), seed=1)
+        lathe([(0.3 * (1 - low), 0.62 * low), (0.3 * (1 - high), 0.62 * high)], stripes[k % 2], at, lean)
+    fur(Blob().ball(at + lean @ Vector((0, 0, 0.64)), 0.07).done(voxel=0.014), "#ff5fa2", 0.09, count=700, hang=0)
     if hand:
-        cheer = pose == "cheer"
         microphone(hand + Vector((0, -0.1, 0.1)), (0.35, -0.2, 1) if cheer else (0.3, -0.25, 0.9), 0.95)
-    return (0, 0, 2.02), 2.1
+    return (0, 0, 1.85), 2.15
 
 
 def toast(pose):
-    """Crusty: tells everyone it is a croissant."""
-    crust, crumb = clay("#b86a2b", rough=0.6, coat=0), clay("#ffdf9e", rough=0.75, coat=0, sss=0.3)
+    """Crusty: tells everyone he is a croissant."""
+    cheer = pose == "cheer"
 
-    def slice_of_bread(grow, y, deep):
-        """A square with two round shoulders."""
+    def slice_of_bread():
+        """A square with two round shoulders, not cut very straight."""
         b = Blob()
         # Close together, or the slice comes out quilted.
         for i in range(11):
             for k in range(9):
-                b.ball((-0.58 + i * 0.116, y, 0.68 + k * 0.105), (0.24 + grow, deep, 0.24 + grow))
+                b.ball((-0.56 + i * 0.112, 0, 0.66 + k * 0.1), (0.26, 0.27, 0.26))
         for x in (-0.5, -0.38, -0.25, -0.12, 0, 0.12, 0.25, 0.38, 0.5):
-            b.ball((x, y, 1.78), (0.4 + grow, deep, 0.36 + grow))
+            b.ball((x, 0, 1.68 + x * 0.08), (0.42, 0.27, 0.36))
         return b
 
-    face = slice_of_bread(-0.06, -0.12, 0.17).done(crumb, voxel=0.024, smooth=14)
-    slice_of_bread(0.03, 0, 0.2).done(crust, voxel=0.026, smooth=12)
-    b = Blob()
-    hand = arms(b, pose, 0.78, 1.22, 0.095)
-    ankles = legs(b, pose, 0.32, 0.55, 0.095)
-    b.done(crust, voxel=0.02)
-    shoes(ankles, clay("#2c2a3d", rough=0.25, coat=0.6))
+    face, b = slice_of_bread().done(), slice_of_bread()
+    hand = arms(b, pose, 0.78, 1.15, 0.13)
+    paws(b, pose, 0.36, 0.55, 0.14)
 
-    cheer = pose == "cheer"
-    googly_eye(face, -0.23, 1.56, 0.165, (0.2, 0.35) if cheer else (0.35, 0.1), out=0.15)
-    googly_eye(face, 0.24, 1.6, 0.205, (-0.2, 0.3) if cheer else (-0.1, -0.15), out=0.15)
-    blush(face, 0.5, 1.3, 0.11, "#ff9f7a")
+    def baked(p, n):
+        crumb = p.y < -0.12 and abs(p.x) < 0.69 and 0.56 < p.z < 1.9 - 0.5 * max(0, abs(p.x) - 0.5)
+        return "#fff0c8" if crumb and p.y > -0.4 else "#cf8a48"
+
+    fur(b.done(), baked, 0.07, trim=parting(0.02, 0.92, 0.28, 0.2))
+
+    eye(face, -0.27, 1.6, 0.31, "#5aa632", (0.1, 0.45) if cheer else (-0.35, -0.15))
+    eye(face, 0.33, 1.62, 0.2, "#5aa632", (-0.1, 0.5) if cheer else (0.45, 0.3), out=0.4)
+    # Drawn on the bread and then grown out: the pride of the bakery.
+    b = Blob()
     for s in (-1, 1):
         curl = []
-        for x, z in ((0, 1.3), (0.13, 1.265), (0.27, 1.3), (0.35, 1.4), (0.3, 1.47)):
-            at, normal = spot(face, s * x, z)
-            curl.append(at + normal * 0.035)
-        half = Blob().tube(curl, [0.058, 0.05, 0.036, 0.022, 0.018], n=30)
-        half.done(clay("#3a2216"), voxel=0.012, smooth=2)
+        for x, z in ((0, 1.25), (0.16, 1.2), (0.34, 1.23), (0.47, 1.36), (0.4, 1.45)):
+            at, normal = spot(face, s * x + 0.02, z)
+            curl.append(at + normal * 0.1)
+        b.tube(curl, [0.06, 0.065, 0.045, 0.03, 0.02], n=30)
+    fur(b.done(voxel=0.014, smooth=2), "#6b4028", 0.045, count=1800)
     if cheer:
-        laugh(face, 0, 1.17, 0.19, 0.2)
+        mouth(face, grin(0.02, 1.02, 0.25, 0.27), 0.1)
+        tongue(face, 0.02, 0.82, 0.14, 0.06, 0.12)
+        buck_tooth(face, 0.08, 1.01, 0.13, 0.07, 0.09)
     else:
-        smile(face, 0.02, 1.13, 0.12, 0.05, 0.02, ink())
+        mouth(face, grin(0.02, 1.0, 0.24, 0.15), 0.1)
+        buck_tooth(face, 0.07, 1.0, 0.13, 0.07, 0.09)
 
-    at = Vector((-0.16, 0, 2.1))
-    beret = Blob().ball(at + Vector((0, 0, 0.08)), (0.56, 0.44, 0.15), (0, -0.2, 0))
-    beret.ball(at + Vector((-0.16, 0, 0.13)), (0.44, 0.4, 0.15), (0, -0.3, 0))
-    beret.ball(at + Vector((-0.02, 0, 0.25)), 0.035).ball(at + Vector((-0.01, 0, 0.3)), 0.035)
-    beret.done(clay("#e0263c", rough=0.85, coat=0), voxel=0.02)
+    at = Vector((-0.2, 0, 2.02))
+    beret = Blob().ball(at + Vector((0, 0, 0.08)), (0.58, 0.46, 0.15), (0, -0.2, 0))
+    beret.ball(at + Vector((-0.18, 0, 0.13)), (0.46, 0.42, 0.16), (0, -0.35, 0))
+    beret.ball(at + Vector((-0.02, 0, 0.25)), 0.04).ball(at + Vector((0.0, 0, 0.32)), 0.04)
+    felt(beret.done(voxel=0.02), "#e0263c")
     if hand:
-        croissant(hand + Vector((0, -0.1, 0.16)), 0.75 if cheer else 1.0, 0.15)
-    return (0, 0, 1.58), 1.85
-
-
-def fur(body, root, tip):
-    """Covers a body in tufts, dark at the skin and light at the ends."""
-    m = bpy.data.materials.new("fur")
-    m.use_nodes = True
-    nodes, links = m.node_tree.nodes, m.node_tree.links
-    info, ramp = nodes.new("ShaderNodeHairInfo"), nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = srgb(root)
-    ramp.color_ramp.elements[1].color = srgb(tip)
-    links.new(info.outputs["Intercept"], ramp.inputs["Fac"])
-    links.new(ramp.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
-    nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.7
-    body.data.materials.append(m)
-
-    body.modifiers.new("fur", "PARTICLE_SYSTEM")
-    f = body.particle_systems[0].settings
-    f.type, f.count, f.hair_length, f.hair_step = "HAIR", 5200, 0.13, 4
-    f.material = len(body.data.materials)
-    f.child_type, f.rendered_child_count = "INTERPOLATED", 26
-    f.clump_factor, f.roughness_2, f.roughness_endpoint = 0.55, 0.02, 0.03
-    f.object_align_factor = (0, 0, -0.045)  # it hangs a little
-    f.root_radius, f.tip_radius, f.radius_scale = 1.0, 0.15, 0.011
-    f.render_step, f.use_hair_bspline = 4, True
+        croissant(hand + Vector((0, -0.1, 0.16)), 0.75 if cheer else 0.95, 0.15)
+    return (0, 0, 1.45), 2.0
 
 
 def monster(pose):
-    """Blinky: ate the remote."""
+    """Blinky: ate the remote. The one the others take after."""
+    cheer = pose == "cheer"
 
     def shape():
         return Blob().ball((0, 0, 1.45), (0.74, 0.66, 0.72)).ball((0, 0, 0.95), (0.76, 0.68, 0.58))
 
     face, b = shape().done(), shape()
     hand = arms(b, pose, 0.62, 1.15, 0.15)
-    # Standing a little high, to leave room for the fur under its feet.
-    for ankle in legs(b, pose, 0.34, 0.5, 0.17, floor=0.1):
-        b.ball(ankle + Vector((0, -0.12, -0.02)), (0.25, 0.32, 0.15))
-    fur(b.done(clay("#8a4dff", rough=0.8, coat=0), voxel=0.03), "#6a2fe0", "#b78cff")
+    paws(b, pose, 0.34, 0.5)
+    fur(b.done(), "#b67aff", 0.15, hang=0.8, trim=parting(0, 1.04, 0.37, 0.26 if cheer else 0.14))
 
     look = {"offer": (0.05, -0.12), "cheer": (0, 0.2), "icon": (0.12, 0.05)}[pose]
-    at, normal = spot(face, 0, 1.64)
-    c, d = at + normal * 0.1, Vector((look[0], -1, look[1])).normalized()
-    turn, white = facing(d), clay("#ffffff", rough=0.12, coat=0.9)
-    ball(c, 0.36, white)
-    ball(c + d * 0.285, (0.2, 0.09, 0.2), clay("#19c6b0", rough=0.1, coat=1), turn)
-    ball(c + d * 0.335, (0.125, 0.055, 0.125), ink(), turn)
-    ball(c + d * 0.38 + Vector((-0.06, 0, 0.07)), (0.045, 0.02, 0.045), glint(), turn)
-    ball(c + d * 0.385 + Vector((0.055, 0, -0.06)), (0.02, 0.012, 0.02), glint(), turn)
+    eye(face, 0, 1.64, 0.36, "#19c6b0", look)
 
-    # Lifted well off the skin, so the mouth is not lost in the fur.
-    wide, tall, z = (0.34, 0.3, 1.14) if pose == "cheer" else (0.3, 0.13, 1.1)
-    patch(face, grin(0, z, wide, tall), clay("#4a1030", rough=0.6, coat=0), lift=0.1, thick=0.03)
-    if pose == "cheer":
-        patch(face, oval(0, z - 0.21, 0.17, 0.07), clay("#ff7d8e"), lift=0.12, thick=0.03)
+    wide, tall, z = (0.34, 0.3, 1.14) if cheer else (0.3, 0.13, 1.1)
+    mouth(face, grin(0, z, wide, tall), 0.1)
+    if cheer:
+        tongue(face, 0, z - 0.21, 0.17, 0.07, 0.12)
     for s in (-1, 1):
-        at, normal = spot(face, s * wide * 0.5, z)
-        lathe([(0.055, 0), (0.05, 0.06), (0, 0.14)], white, at + normal * 0.125, upright((0, -0.15, -1)), steps=24)
+        fang(face, s * wide * 0.5, z, 0.125)
         horn = Blob().tube([(s * 0.36, 0, 2.0), (s * 0.52, 0, 2.24), (s * 0.5, -0.02, 2.46)], [0.15, 0.1, 0.03])
-        horn.done(clay("#ffe2a8", rough=0.4), voxel=0.016, smooth=4)
+        horn.done(clay("#ffe2a8"), voxel=0.016, smooth=4)
     if hand:
-        donut(hand + (Vector((0, -0.2, 0.25)) if pose == "cheer" else Vector((0, -0.16, 0.2))), 0.95)
+        donut(hand + (Vector((0, -0.2, 0.25)) if cheer else Vector((0, -0.16, 0.2))), 0.95)
     return (0, 0, 1.58), 1.85
 
 
 def cat(pose):
     """Beans: has seen the mug, has seen the edge of the table."""
-    orange, cream, dark = clay("#ff9a3d"), clay("#fff0da"), clay("#e0701c")
     cheer = pose == "cheer"
 
     def shape():
-        b = Blob().ball((0, 0, 0.8), (0.58, 0.52, 0.52)).ball((0, 0, 1.05), (0.46, 0.42, 0.4))
-        return b.ball((0, -0.05, 1.68), (0.8, 0.64, 0.6))
+        return Blob().ball((0, 0, 0.88), (0.7, 0.62, 0.58)).ball((0, -0.03, 1.5), (0.82, 0.66, 0.62))
 
     face, b = shape().done(), shape()
-    hand = arms(b, pose, 0.48, 1.08, 0.14)
-    for ankle in legs(b, pose, 0.28, 0.5, 0.16):
-        b.ball(ankle + Vector((0, -0.12, -0.03)), (0.19, 0.26, 0.13))
+    hand = arms(b, pose, 0.56, 1.08, 0.15)
+    paws(b, pose, 0.34, 0.5)
     for s in (-1, 1):
-        b.tube([(s * 0.5, 0, 2.0), (s * 0.62, -0.02, 2.22), (s * 0.66, -0.03, 2.4)], [0.23, 0.14, 0.045])
-    b.tube([(0.3, 0.4, 0.6), (0.85, 0.55, 0.6), (1.12, 0.45, 1.05), (0.98, 0.4, 1.42)], [0.12, 0.12, 0.115, 0.1])
-    b.done(orange)
-    ball((0.97, 0.4, 1.46), 0.125, cream)
+        b.tube([(s * 0.5, 0, 1.85), (s * 0.6, -0.02, 2.1), (s * 0.66, -0.03, 2.3)], [0.24, 0.14, 0.04])
+    b.tube([(0.3, 0.4, 0.6), (0.9, 0.55, 0.55), (1.35, 0.45, 1.05), (1.15, 0.4, 1.75)], [0.13, 0.14, 0.15, 0.14])
 
-    patch(face, oval(0, 0.82, 0.3, 0.32), cream, lift=0.004)
-    patch(face, oval(0, 1.47, 0.32, 0.2), cream, lift=0.004)
-    for x, h in ((-0.15, 0.1), (0, 0.15), (0.15, 0.1)):
-        patch(face, oval(x, 2.06, 0.038, h), dark, lift=0.004)
+    def tabby(p, n):
+        if p.y > 0.2 and p.x > 0.75:  # the tail
+            return "#fff0da" if p.z > 1.6 else "#d9600f" if math.sin(p.z * 17) > 0.35 else "#ffb45e"
+        if p.y < -0.3 and ((p.x / 0.36) ** 2 + ((p.z - 1.27) / 0.2) ** 2 < 1 or (p.x / 0.4) ** 2 + ((p.z - 0.76) / 0.36) ** 2 < 1):
+            return "#fff0da"
+        crown_stripe = p.z > 1.86 and abs(p.x) < 0.36 and math.cos(p.x * 26) > 0.45
+        side_stripe = abs(p.x) > 0.6 and p.z < 1.75 and math.sin(p.z * 21) > 0.45
+        return "#d9600f" if crown_stripe or side_stripe else "#ffb45e"
+
+    fur(b.done(), tabby, 0.11, trim=parting(0, 1.2, 0.26, 0.24 if cheer else 0.13))
     for s in (-1, 1):
-        ear = Blob().tube([(s * 0.53, -0.16, 2.06), (s * 0.61, -0.14, 2.2), (s * 0.645, -0.11, 2.3)], [0.11, 0.075, 0.03])
-        ear.done(clay("#ff9fb0"), voxel=0.016, smooth=4)
-        for z in (1.62, 1.5):
-            patch(face, oval(s * 0.68, z, 0.07, 0.026, turn=-s * 0.15), dark, lift=0.004)
-        bead_eye(face, s * 0.33, 1.72, 0.15, tall=1.05)
-        if not cheer:
-            # Half shut: it has seen you, and it does not care.
-            at, normal = spot(face, s * 0.33, 1.8)
-            ball(at + normal * 0.015, (0.185, 0.15, 0.105), orange, facing(normal) @ spin("y", s * 0.08))
-        for dz in (0.05, -0.02, -0.09):
-            at, _ = spot(face, s * 0.42, 1.48 + dz * 0.7)
-            whisker = [at, at + Vector((s * 0.22, -0.14, dz * 0.6)), at + Vector((s * 0.46, -0.16, dz * 1.8))]
-            wire(whisker, 0.009, clay("#fffaf0"))
-    at, normal = spot(face, 0, 1.58)
-    ball(at + normal * 0.01, (0.06, 0.035, 0.042), clay("#ff6f86", rough=0.3, coat=0.5), facing(normal))
-    blush(face, 0.55, 1.5, 0.09, "#ff7f6b")
+        ear = Blob().tube([(s * 0.54, -0.19, 1.98), (s * 0.61, -0.17, 2.1), (s * 0.645, -0.13, 2.2)], [0.1, 0.07, 0.03])
+        felt(ear.done(voxel=0.016, smooth=4), "#ff9fb0")
+
+    # Half shut: it has seen you, and it does not care.
+    look = (0, 0.3) if cheer else (-0.5, -0.2)
+    if pose == "icon":
+        look = (0.45, -0.05)
+    eye(face, -0.3, 1.64, 0.28, "#c9d921", look, lid="#f08a26", shut=0.12 if cheer else 0.48, lean=0.08)
+    eye(face, 0.31, 1.64, 0.28, "#c9d921", look, lid="#f08a26", shut=0.12 if cheer else 0.36, lean=-0.1)
+    at, normal = spot(face, 0, 1.4)
+    ball(at + normal * 0.13, (0.085, 0.05, 0.06), clay("#ff6f86"), facing(normal))
     if cheer:
-        laugh(face, 0, 1.49, 0.15, 0.2)
+        mouth(face, grin(0, 1.27, 0.22, 0.25), 0.15)
+        tongue(face, 0, 1.09, 0.12, 0.06, 0.17)
+        fang(face, -0.12, 1.26, 0.175, 0.8)
     else:
-        for s in (-1, 1):
-            smile(face, s * 0.075, 1.5, 0.075, 0.045, 0.017, ink())
+        mouth(face, grin(0.02, 1.27, 0.22, 0.1), 0.15)
+        fang(face, -0.1, 1.26, 0.175, 1.05)
+    fang(face, 0.13, 1.26, 0.175, 0.8 if cheer else 0.6)
+    for s in (-1, 1):
+        for dz in (0.08, -0.04, -0.16):
+            at, normal = spot(face, s * 0.44, 1.3 + dz * 0.6)
+            whisker = [at, at + Vector((s * 0.28, -0.2, dz * 0.5)), at + Vector((s * 0.56, -0.2, dz * 2.0 - 0.06))]
+            wire(whisker, 0.012, clay("#5a2a10"))
     if hand and cheer:
         mug(hand + Vector((0, -0.05, 0.1)), 0.9, spin("y", -0.7))
     elif hand:
         mug(hand + Vector((0.02, -0.08, 0.02)), 0.95, spin("y", -0.38) @ spin("x", 0.2))
-    return (0, 0, 1.75), 1.8
+    return (0, 0, 1.55), 1.95
 
 
 def penguin(pose):
     """Waddles: always cold, always eating ice cream."""
-    white, orange = clay("#ffffff", sss=0.25), clay("#ff9a1f", coat=0.4)
+    cheer = pose == "cheer"
 
     def shape():
-        b = Blob().ball((0, 0, 0.9), (0.76, 0.68, 0.66)).ball((0, 0, 1.3), (0.64, 0.58, 0.5))
-        return b.ball((0, -0.02, 1.72), (0.64, 0.58, 0.54))
+        return Blob().ball((0, 0, 0.9), (0.8, 0.7, 0.66)).ball((0, 0, 1.5), (0.68, 0.6, 0.64))
 
     face, b = shape().done(), shape()
-    hand = arms(b, pose, 0.6, 1.2, 0.14)
-    b.done(clay("#2f5fd0"))
-    # The white front is a bib and two eye patches that run together.
-    patch(face, oval(0, 0.86, 0.5, 0.46), white, lift=0.004)
-    # Each lies a hair above the last, or they flicker where they overlap.
-    patch(face, oval(0, 1.56, 0.3, 0.2), white, lift=0.004)
-    for s in (-1, 1):
-        patch(face, oval(s * 0.21, 1.74, 0.24, 0.27), white, lift=0.008 + s * 0.002)
-    feet = Blob()
-    for ankle in legs(feet, pose, 0.3, 0.4, 0.1):
-        toes(feet, ankle, 0.45, 0.36, 0.085)
-    feet.done(orange, voxel=0.02)
+    hand = arms(b, pose, 0.62, 1.12, 0.15)
 
-    for s in (-1, 1):
-        bead_eye(face, s * 0.21, 1.76, 0.11)
-    blush(face, 0.35, 1.56, 0.095, "#ffa0b0", lift=0.022)
-    cheer = pose == "cheer"
-    Blob().ball((0, -0.64, 1.62), (0.14, 0.17, 0.06)).done(orange, voxel=0.014, smooth=5)
-    low = Blob().ball((0, -0.61, 1.49 if cheer else 1.56), (0.11, 0.13, 0.045), (0.5 if cheer else 0.1, 0, 0))
-    low.done(clay("#f07d10", coat=0.4), voxel=0.014, smooth=5)
+    def coat(p, n):
+        belly = (p.x / 0.52) ** 2 + ((p.z - 0.8) / 0.48) ** 2 < 1
+        cheeks = (abs(p.x) - 0.2) ** 2 / 0.09 + ((p.z - 1.55) / 0.36) ** 2 < 1
+        return "#ffffff" if p.y < -0.25 and (belly or cheeks) else "#5f8df5"
 
-    knit, trim = clay("#ff4d5e", rough=0.95, coat=0), clay("#fff4e0", rough=0.95, coat=0)
-    ring((0, -0.02, 1.3), 0.56, 0.135, knit, spin("x", 0.06), trim)
-    Blob().tube([(0.34, -0.56, 1.28), (0.42, -0.74, 1.05), (0.4, -0.78, 0.82)], [0.12, 0.13, 0.135]).done(knit, voxel=0.02)
-    Blob().ball((0, 0.02, 2.06), (0.6, 0.56, 0.36)).done(knit, voxel=0.02)
-    ring((0, 0, 1.98), 0.555, 0.105, trim, spin("x", 0.1))
-    pompom((0, 0.04, 2.5), 0.17, trim, seed=3)
+    fur(b.done(), coat, 0.11)
+    flippers(pose, 0.32, 0.4, "#ff9a1f")
+
+    # It only has eyes for the ice cream.
+    look = {"offer": ((-0.15, -0.35), (-0.55, -0.3)), "cheer": ((-0.5, 0.4), (-0.6, 0.35)), "icon": ((0.4, -0.2), (-0.4, -0.2))}[pose]
+    eye(face, -0.235, 1.62, 0.245, "#3b2a1e", look[0], out=0.4)
+    eye(face, 0.245, 1.62, 0.245, "#3b2a1e", look[1], out=0.4)
+    orange = clay("#ff9a1f")
+    Blob().ball((0, -0.74, 1.41), (0.17, 0.22, 0.07), (0.15, 0, 0)).done(orange, voxel=0.014, smooth=5)
+    low = Blob().ball((0.02, -0.69, 1.24 if cheer else 1.32), (0.13, 0.16, 0.05), (0.5 if cheer else 0.25, 0, 0))
+    low.done(clay("#e87a0c"), voxel=0.014, smooth=5)
+
+    # Knitted by someone who had only heard of penguins.
+    scarf = Blob()
+    for i in range(48):
+        a = i / 48 * math.tau
+        scarf.ball((0.66 * math.cos(a), 0.6 * math.sin(a), 1.13 - 0.05 * math.sin(a)), 0.125)
+    scarf.tube([(0.34, -0.64, 1.12), (0.44, -0.84, 0.9), (0.42, -0.86, 0.6)], [0.12, 0.13, 0.14])
+    felt(scarf.done(voxel=0.02), lambda p, n: "#fff4e0" if math.sin(math.atan2(p.y, p.x) * 9 + p.z * 9) > 0.2 else "#ff4d5e")
+    hat = Blob().ball((0.03, 0.03, 1.95), (0.6, 0.55, 0.42), (0, 0.12, 0))
+    felt(hat.done(voxel=0.02), "#ff4d5e")
+    brim = Blob()
+    for i in range(48):
+        a = i / 48 * math.tau
+        brim.ball((0.58 * math.cos(a), 0.53 * math.sin(a), 1.9 - 0.12 * math.cos(a)), 0.095)
+    felt(brim.done(voxel=0.02), "#fff4e0")
+    fur(Blob().ball((0.1, 0.04, 2.42), 0.1).done(voxel=0.014), "#fff4e0", 0.12, count=1200, hang=0)
     if hand:
         ice_cream(hand + Vector((0, -0.14, 0.22)), 0.85 if cheer else 0.9)
-    return (0, 0, 1.85), 1.85
+    return (0, 0, 1.7), 2.0
 
 
 CAST = {f.__name__: f for f in (duck, frog, cactus, ghost, toast, monster, cat, penguin)}
