@@ -305,10 +305,10 @@
 
 .pc-stamp {
   padding: 0.25em 0.6em;
-  border: 0.2em solid #ff5d73;
+  border: 0.2em solid var(--accent);
   border-radius: 0.35em;
   background: #ffffff;
-  color: #ff5d73;
+  color: var(--accent);
   font-size: 1em;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -319,15 +319,15 @@
 .pc-back {
   padding: 0.3em 0.8em;
   border-radius: 999px;
-  background: #ffd60a;
-  color: #000000;
+  background: var(--accent);
+  color: var(--ink);
   font-size: 1.1em;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .pc-star {
-  color: #ffd60a;
+  color: var(--accent);
   font-size: 4.5em;
   line-height: 1;
   text-shadow: 0 0.06em 0.12em rgba(30, 10, 30, 0.2);
@@ -528,7 +528,8 @@
 }
 
 /* Encore House: a contestant card, the old name struck out and stamped,
-   the new one underneath, already back. */
+   the new one underneath, already back. The card is the game's ink, and the
+   stamp and the comeback its accent. */
 .cover-recast {
   display: flex;
   flex-direction: column;
@@ -536,10 +537,10 @@
   width: 14rem;
   padding: 14px 16px;
   border-radius: 16px;
-  background: #170b26;
+  background: var(--ink);
   color: #ffffff;
   transform: rotate(-2deg);
-  box-shadow: 6px 6px 0 #6b3fb0;
+  box-shadow: 6px 6px 0 var(--accent);
 }
 
 .cover-recast-old {
@@ -547,18 +548,18 @@
   align-items: center;
   gap: 10px;
   font-size: 1rem;
-  color: #a99bc2;
+  color: color-mix(in oklab, var(--ink) 35%, #ffffff);
 }
 
 .cover-recast-stamp {
   padding: 1px 8px;
-  border: 2px solid #ff5d73;
+  border: 2px solid var(--accent);
   border-radius: 6px;
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #ff5d73;
+  color: var(--accent);
   transform: rotate(-6deg);
 }
 
@@ -580,8 +581,8 @@
   align-self: flex-start;
   padding: 2px 10px;
   border-radius: 999px;
-  background: #ffd60a;
-  color: #000000;
+  background: var(--accent);
+  color: var(--ink);
   font-size: 0.8rem;
   font-weight: 800;
 }

@@ -229,7 +229,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.encore.hook",
     lengthKey: "game.encore.length",
     minPlayers: 4,
-    cover: "#c9a0ff",
+    // Dawn Blue, Navy, Tangerine.
+    cover: "#86baed",
+    ink: "#0c1e3b",
+    accent: "#ea6b19",
   },
   {
     id: "wordworks",
