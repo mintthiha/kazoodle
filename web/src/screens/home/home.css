@@ -279,14 +279,14 @@
   width: 4em;
   height: 4em;
   border-radius: 50%;
-  background: #4a2a35;
+  background: color-mix(in oklab, var(--ink) 80%, #ffffff);
 }
 
 .pc-face-pick {
-  background: #ffd60a;
+  background: var(--accent);
   box-shadow:
-    0 0 0 0.4em #1a0b12,
-    0 0 0 0.7em #ffd60a;
+    0 0 0 0.4em var(--ink),
+    0 0 0 0.7em var(--accent);
 }
 
 .pc-mini-role {
@@ -295,12 +295,12 @@
   width: 2em;
   height: 2.6em;
   border-radius: 0.25em;
-  background: #1a0b12;
+  background: var(--ink);
   color: #ffffff;
   font-family: var(--display);
   font-size: 2.4em;
   font-weight: 800;
-  box-shadow: -0.12em 0.12em 0 #a8391c;
+  box-shadow: -0.12em 0.12em 0 var(--accent);
 }
 
 .pc-stamp {
@@ -481,7 +481,7 @@
 }
 
 /* Friendprint: a role card on a slight tilt, and three faces under it with
-   one picked. */
+   one picked. The card is the game's ink and the pick its accent. */
 .cover-role {
   display: flex;
   flex-direction: column;
@@ -489,10 +489,10 @@
   width: 14rem;
   padding: 14px 16px;
   border-radius: 16px;
-  background: #1a0b12;
+  background: var(--ink);
   color: #ffffff;
   transform: rotate(3deg);
-  box-shadow: -6px 6px 0 #a8391c;
+  box-shadow: -6px 6px 0 var(--accent);
 }
 
 .cover-role-name {
@@ -504,7 +504,7 @@
 
 .cover-role-line {
   font-size: 0.9rem;
-  color: #ffb9a6;
+  color: color-mix(in oklab, var(--accent) 45%, #ffffff);
 }
 
 .cover-role-faces {
@@ -517,14 +517,14 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #4a2a35;
+  background: color-mix(in oklab, var(--ink) 80%, #ffffff);
 }
 
 .cover-role-faces .cover-role-pick {
-  background: #ffd60a;
+  background: var(--accent);
   box-shadow:
-    0 0 0 3px #1a0b12,
-    0 0 0 5px #ffd60a;
+    0 0 0 3px var(--ink),
+    0 0 0 5px var(--accent);
 }
 
 /* Encore House: a contestant card, the old name struck out and stamped,

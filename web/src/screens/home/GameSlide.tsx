@@ -78,12 +78,21 @@ export function GameSlide({ game, fit, frame, ref }: Props) {
     });
 
   return (
-    // A game's own accent is set on its slide alone, so it recolours that
-    // game's cover and props and nothing else on the hub.
+    // A game's own accent and ink are set on its slide alone, so they recolour
+    // that game's cover and props and nothing else on the hub. The ink is set
+    // here as well as on the hub's root because the root only holds the
+    // current game's: mid-wipe, the outgoing slide would otherwise take the
+    // incoming game's ink.
     <section
       ref={ref}
       className="hs-slide"
-      style={{ backgroundColor: game.cover, ...(game.accent && { "--accent": game.accent }) } as CSSProperties}
+      style={
+        {
+          backgroundColor: game.cover,
+          ...(game.accent && { "--accent": game.accent }),
+          ...(game.ink && { "--ink": game.ink }),
+        } as CSSProperties
+      }
     >
       <div className="hs-frame" style={frame}>
         <div className="hs-layer" data-layer="word">

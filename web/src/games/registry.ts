@@ -209,7 +209,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.friendprint.hook",
     lengthKey: "game.friendprint.length",
     minPlayers: 3,
-    cover: "#ff7a59",
+    // Lemon Yellow, Charcoal, Electric Lavender.
+    cover: "#fcda25",
+    ink: "#2a272c",
+    accent: "#9c4bf6",
   },
   {
     id: "encore",
