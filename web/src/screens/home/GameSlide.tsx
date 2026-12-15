@@ -54,22 +54,24 @@ export function GameSlide({ game, fit, frame, ref }: Props) {
         <div
           key={i}
           className="hs-piece"
-          style={{
-            left: slot.x,
-            top: slot.y,
-            width: slot.w,
-            fontSize: slot.w / 6,
-          }}
+          // The tilt is set on the piece, not the bob, so a hovered piece
+          // can read it too and straighten up.
+          style={
+            {
+              left: slot.x,
+              top: slot.y,
+              width: slot.w,
+              fontSize: slot.w / 6,
+              "--rot": `${slot.rot}deg`,
+            } as CSSProperties
+          }
         >
           <div
             className="hs-bob"
-            style={
-              {
-                "--rot": `${slot.rot}deg`,
-                animationDuration: `${bob.duration}s`,
-                animationDelay: `${bob.delay}s`,
-              } as CSSProperties
-            }
+            style={{
+              animationDuration: `${bob.duration}s`,
+              animationDelay: `${bob.delay}s`,
+            }}
           >
             {props[slot.prop]}
           </div>

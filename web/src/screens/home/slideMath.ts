@@ -244,3 +244,21 @@ function luminance(hex: string): number {
 export function whiteReadsOn(hex: string): boolean {
   return 1.05 / (luminance(hex) + 0.05) >= 4.5;
 }
+
+/** Where a pointer sits in a w x h window, from -1 (left, top) to 1 (right,
+ * bottom), 0 being the middle. A pointer outside the window counts as being on
+ * its edge, so a cursor dragged past the edge never throws a layer further. */
+export function pointerUnit(x: number, y: number, w: number, h: number): { x: number; y: number } {
+  const unit = (v: number, size: number) => (size > 0 ? Math.max(-1, Math.min(1, (v / size) * 2 - 1)) : 0);
+  return { x: unit(x, w), y: unit(y, h) };
+}
+
+/** How long the cursor parallax takes to close half the gap to the cursor. */
+export const PARALLAX_HALF_LIFE_MS = 110;
+
+/** Moves `from` part of the way toward `to`, by how much time has passed
+ * (`dtMs`), so the layers trail the cursor at the same pace on a 60Hz screen
+ * and a 144Hz one. */
+export function easeToward(from: number, to: number, dtMs: number, halfLifeMs = PARALLAX_HALF_LIFE_MS): number {
+  return to + (from - to) * Math.pow(0.5, Math.max(0, dtMs) / halfLifeMs);
+}

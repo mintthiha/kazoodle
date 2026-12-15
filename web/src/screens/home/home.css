@@ -56,9 +56,40 @@
   transform-origin: 0 0;
 }
 
+/* Each layer also leans away from the mouse, nearer layers further, which
+   reads as depth (useParallax writes --mx and --my, -1..1). It is the separate
+   `translate` property, so it adds to the slider's own transform on the same
+   element instead of replacing it. --depth is in design pixels: how far a
+   layer moves with the cursor at the window's edge.
+
+   The layers cover the whole frame, so they let the pointer through; only the
+   hero and the pieces take it back, to be hovered. A press anywhere still
+   reaches the stage's swipe handler, because events bubble up from them. */
 .hs-layer {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  translate: calc(var(--mx, 0) * var(--depth, 0) * -1px) calc(var(--my, 0) * var(--depth, 0) * -1px);
+}
+
+[data-layer="word"] {
+  --depth: 12;
+}
+
+[data-layer="shadow"] {
+  --depth: 16;
+}
+
+[data-layer="hero"] {
+  --depth: 22;
+}
+
+[data-layer="pieces"] {
+  --depth: 42;
+}
+
+[data-layer="corner"] {
+  --depth: 70;
 }
 
 /* Hidden until the fonts are in and the opening can play (HomeScreen). */
@@ -92,11 +123,16 @@
 }
 
 /* The cover, blown up. It was drawn for a tile, so the tile's box is undone. */
+/* The hero also tilts after the mouse: the side nearest the cursor dips away,
+   as if pressed. --mx and --my are 0 without a mouse, so this is flat on a
+   phone. */
 .hs-hero {
   position: absolute;
   left: 720px;
   top: 420px;
-  transform: translate(-50%, -50%) scale(var(--hero-scale));
+  pointer-events: auto;
+  transform: translate(-50%, -50%) perspective(900px) rotateX(calc(var(--my, 0) * -8deg))
+    rotateY(calc(var(--mx, 0) * 10deg)) scale(var(--hero-scale));
 }
 
 /* On a phone the name sits above the hero rather than behind its middle, and
@@ -126,6 +162,7 @@
   position: absolute;
   display: grid;
   place-items: center;
+  pointer-events: auto;
 }
 
 .hs-bob {
@@ -949,7 +986,8 @@
   transition:
     background-color 0.6s var(--slide-ease),
     color 0.6s var(--slide-ease),
-    transform var(--t-quick) ease;
+    transform var(--t-quick) ease,
+    translate 0.3s var(--ease-out);
 }
 
 .hs-more {
@@ -1085,6 +1123,57 @@
 
   .hs-ui .hs-link:hover {
     text-decoration-thickness: 3px;
+  }
+}
+
+/* Hover movement. Every one uses a separate property (scale, rotate,
+   translate) so it stacks on the element's own transform, bob or opening
+   rise rather than replacing it. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hs-hero {
+    transition: scale 0.5s var(--ease-out);
+  }
+
+  .hs-hero:hover {
+    scale: 1.05;
+  }
+
+  /* A hovered piece grows and straightens up out of its tilt (the bob keeps
+     swaying on top of that). */
+  .hs-piece {
+    transition:
+      scale 0.45s var(--ease-out),
+      rotate 0.45s var(--ease-out);
+  }
+
+  .hs-piece:hover {
+    scale: 1.18;
+    rotate: calc(var(--rot) * -1);
+  }
+
+  /* A blurred corner piece comes into focus when the cursor finds it. */
+  [data-layer="corner"] .hs-bob {
+    transition: filter 0.45s var(--ease-out);
+  }
+
+  [data-layer="corner"] .hs-piece:hover .hs-bob {
+    filter: blur(1px);
+  }
+
+  .hs-ui .hs-play:hover {
+    translate: 0 -3px;
+  }
+
+  .hs-arrow svg {
+    transition: translate 0.3s var(--ease-out);
+  }
+
+  .hs-arrow[data-dir="prev"]:hover svg {
+    translate: -5px 0;
+  }
+
+  .hs-arrow[data-dir="next"]:hover svg {
+    translate: 5px 0;
   }
 }
 

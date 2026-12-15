@@ -7,8 +7,10 @@ import {
   coverAt,
   directionTo,
   driftX,
+  easeToward,
   fitWord,
   isPhoneLayout,
+  pointerUnit,
   stageFor,
   whiteReadsOn,
   wipeClip,
@@ -181,5 +183,80 @@ describe("whiteReadsOn", () => {
     { hex: "#000000", want: true },
   ])("says $want for $hex", ({ hex, want }) => {
     expect(whiteReadsOn(hex)).toBe(want);
+  });
+});
+
+describe("pointerUnit", () => {
+  const cases = [
+    { name: "the middle is 0", x: 500, y: 300, want: { x: 0, y: 0 } },
+    { name: "the top-left corner is -1", x: 0, y: 0, want: { x: -1, y: -1 } },
+    {
+      name: "the bottom-right corner is 1",
+      x: 1000,
+      y: 600,
+      want: { x: 1, y: 1 },
+    },
+    {
+      name: "a quarter of the way is -0.5",
+      x: 250,
+      y: 450,
+      want: { x: -0.5, y: 0.5 },
+    },
+    {
+      name: "past the edge holds at the edge",
+      x: -80,
+      y: 900,
+      want: { x: -1, y: 1 },
+    },
+  ];
+  it.each(cases)("$name", ({ x, y, want }) => {
+    expect(pointerUnit(x, y, 1000, 600)).toEqual(want);
+  });
+
+  it("is 0 in a window with no size", () => {
+    expect(pointerUnit(10, 10, 0, 0)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("easeToward", () => {
+  const cases = [
+    { name: "no time, no move", from: 0, to: 1, dt: 0, want: 0 },
+    {
+      name: "one half-life closes half the gap",
+      from: 0,
+      to: 1,
+      dt: 100,
+      want: 0.5,
+    },
+    {
+      name: "two half-lives close three quarters",
+      from: 1,
+      to: -1,
+      dt: 200,
+      want: -0.5,
+    },
+    {
+      name: "already there stays there",
+      from: 0.3,
+      to: 0.3,
+      dt: 50,
+      want: 0.3,
+    },
+    {
+      name: "a clock running backwards does not overshoot",
+      from: 0,
+      to: 1,
+      dt: -40,
+      want: 0,
+    },
+  ];
+  it.each(cases)("$name", ({ from, to, dt, want }) => {
+    expect(easeToward(from, to, dt, 100)).toBeCloseTo(want, 10);
+  });
+
+  it("is the same after one long frame or several short ones", () => {
+    let stepped = 0;
+    for (let i = 0; i < 6; i++) stepped = easeToward(stepped, 1, 16);
+    expect(stepped).toBeCloseTo(easeToward(0, 1, 96), 10);
   });
 });

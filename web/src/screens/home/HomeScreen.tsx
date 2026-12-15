@@ -15,6 +15,7 @@ import {
   whiteReadsOn,
 } from "./slideMath";
 import { measureInk, useFontsReady, useStage } from "./stageHooks";
+import { useParallax } from "./useParallax";
 import { useSlider } from "./useSlider";
 import "./fonts.css";
 import "./home.css";
@@ -43,6 +44,8 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
   const reduced = useReducedMotion();
   const fontsReady = useFontsReady();
   const slider = useSlider(GAMES.length, reduced);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useParallax(stageRef, !reduced);
 
   const game = GAMES[slider.active];
   const localOnly = !game.online;
@@ -128,7 +131,7 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
       data-intro={introDone ? undefined : "pending"}
       style={{ "--stage": game.cover, "--ink": ink } as CSSProperties}
     >
-      <div className="hs-stage" onPointerDown={slider.onStagePointerDown}>
+      <div className="hs-stage" ref={stageRef} onPointerDown={slider.onStagePointerDown}>
         {GAMES.map((g, i) => (
           <GameSlide key={g.id} game={g} fit={fits[i]} frame={frame} ref={slider.slideRef(i)} />
         ))}
@@ -196,7 +199,13 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
           </div>
 
           <div className="hs-actions">
-            <button className="hs-arrow" aria-label={t("home.prev")} onClick={() => slider.step(-1)} data-rise="4">
+            <button
+              className="hs-arrow"
+              data-dir="prev"
+              aria-label={t("home.prev")}
+              onClick={() => slider.step(-1)}
+              data-rise="4"
+            >
               <svg viewBox="0 0 28 28" aria-hidden="true">
                 <path d="M24 14H4 M12 6l-8 8 8 8" />
               </svg>
@@ -208,7 +217,13 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
             >
               {t("home.play")}
             </button>
-            <button className="hs-arrow" aria-label={t("home.next")} onClick={() => slider.step(1)} data-rise="6">
+            <button
+              className="hs-arrow"
+              data-dir="next"
+              aria-label={t("home.next")}
+              onClick={() => slider.step(1)}
+              data-rise="6"
+            >
               <svg viewBox="0 0 28 28" aria-hidden="true">
                 <path d="M4 14h20 M16 6l8 8-8 8" />
               </svg>
