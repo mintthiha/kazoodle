@@ -204,7 +204,7 @@
 
 .pc-hash {
   border-radius: 0.4em;
-  background: #1d6ff2;
+  background: var(--accent);
   color: #ffffff;
 }
 
@@ -255,7 +255,7 @@
   padding: 0.7em;
   border-radius: 0.5em;
   background: #ffffff;
-  box-shadow: 0.35em 0.35em 0 #0a1a8c;
+  box-shadow: 0.35em 0.35em 0 var(--accent);
 }
 
 .pc-mini-post span {
@@ -430,8 +430,8 @@
   color: var(--on-colour);
 }
 
-/* Internet Meltdown: one post, on a slight tilt, with its hashtag in link
-   blue. The post is the game. */
+/* Internet Meltdown: one post, on a slight tilt, with its hashtag in the
+   game's accent, where a real feed would have link blue. The post is the game. */
 .cover-post {
   display: flex;
   flex-direction: column;
@@ -447,7 +447,7 @@
     "Segoe UI",
     sans-serif;
   transform: rotate(-3deg);
-  box-shadow: 6px 6px 0 #0a1a8c;
+  box-shadow: 6px 6px 0 var(--accent);
 }
 
 .cover-post-head {
@@ -477,7 +477,7 @@
 }
 
 .cover-post-text b {
-  color: #1d6ff2;
+  color: var(--accent);
 }
 
 /* Friendprint: a role card on a slight tilt, and three faces under it with

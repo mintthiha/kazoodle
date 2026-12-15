@@ -189,7 +189,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.meltdown.hook",
     lengthKey: "game.meltdown.length",
     minPlayers: 3,
-    cover: "#5b6cff",
+    // Rose Marble, Oxblood, Jade Green.
+    cover: "#dca997",
+    ink: "#5c1310",
+    accent: "#23b781",
   },
   {
     id: "friendprint",
