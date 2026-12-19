@@ -41,8 +41,9 @@ const SHADOWS = [
 
 /** One game's slide: its colour, its name drawn huge behind its cover, and its
  * props floating round it, with the cast now and then chasing each other
- * across the floor in between. Six layers, back to front, each moved as one by
- * the slider so that a change has depth (see useSlider).
+ * across the floor in between. Five layers, back to front, each moved as one
+ * by the slider so that a change has depth (see useSlider); the chase sits
+ * between the first two and holds still through a change.
  *
  * The giant name is the slide's heading. A hidden slide is visibility: hidden,
  * so only the current game's heading is ever read out. */
@@ -120,7 +121,10 @@ export function GameSlide({ game, fit, frame, chase, ref }: Props) {
           </h2>
         </div>
 
-        <div className="hs-layer" data-layer="chase" aria-hidden="true">
+        {/* Not a data-layer: the slider leaves it where it is through a change,
+            on both slides, so a runner is in the same place on the old slide
+            and the new one and the wipe passes over it without a seam. */}
+        <div className="hs-layer hs-chase-layer" aria-hidden="true">
           {chase}
         </div>
 

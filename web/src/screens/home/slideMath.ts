@@ -15,7 +15,6 @@ export const WIPE_MS = 970;
  * parallax: the floating pieces fly in past the name behind them. */
 export const LAYER_TRAVEL = {
   word: 0.4,
-  chase: 0.35,
   shadow: 0.3,
   hero: 0.15,
   pieces: 0.55,

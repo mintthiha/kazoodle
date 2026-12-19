@@ -76,7 +76,7 @@
   --depth: 12;
 }
 
-[data-layer="chase"] {
+.hs-chase-layer {
   --depth: 14;
 }
 
