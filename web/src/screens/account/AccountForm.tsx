@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useAccount } from "../../account";
 import { errorKey } from "../../errorKey";
 import { useT } from "../../i18n";
+import { Crowd } from "./Crowd";
 
 /** The errors that are about one field, which is then the one to go back to. */
 const EMAIL_ERRORS = ["invalid_email", "email_taken"];
@@ -18,6 +19,8 @@ export function AccountForm() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [shown, setShown] = useState(false);
+  /** Whether the password box has the caret, so the crowd can look away. */
+  const [typingPassword, setTypingPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -45,96 +48,103 @@ export function AccountForm() {
   const key = errorKey(error);
 
   return (
-    <main className="screen">
-      <h1>{t(joining ? "account.signupTitle" : "account.loginTitle")}</h1>
-      <p className="status">{t("account.why")}</p>
+    <main className="ac-main">
+      {/* Once the password is showing anyway there is nothing to look away from. */}
+      <Crowd hiding={typingPassword && !shown} />
 
-      {/* noValidate: the browser's own bubbles speak the browser's language, not
+      <div className="ac-card">
+        <h1>{t(joining ? "account.signupTitle" : "account.loginTitle")}</h1>
+        <p className="ac-why">{t("account.why")}</p>
+
+        {/* noValidate: the browser's own bubbles speak the browser's language, not
           the one picked in the app. */}
-      <form className="account-form" onSubmit={submit} noValidate>
-        <div className="field">
-          <span>
-            <label htmlFor="account-email">{t("account.email")}</label>
-          </span>
-          <input
-            id="account-email"
-            ref={emailRef}
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            aria-invalid={error !== null && EMAIL_ERRORS.includes(error)}
-            aria-describedby={key ? "account-error" : undefined}
-          />
-        </div>
-
-        <div className="field">
-          <span>
-            <label htmlFor="account-password">{t("account.password")}</label>
-          </span>
-          <div className="entry-row">
-            <input
-              id="account-password"
-              ref={passwordRef}
-              type={shown ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              // Tells a password manager whether to fill one in or suggest one.
-              autoComplete={joining ? "new-password" : "current-password"}
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-invalid={error !== null && PASSWORD_ERRORS.includes(error)}
-              aria-describedby={key ? "account-error" : joining ? "account-password-rule" : undefined}
-            />
-            <button
-              type="button"
-              className="secondary"
-              aria-label={t(shown ? "account.hidePassword" : "account.showPassword")}
-              onClick={() => setShown(!shown)}
-            >
-              {t(shown ? "account.hide" : "account.show")}
-            </button>
-          </div>
-          {joining && (
-            <p className="field-note" id="account-password-rule">
-              {t("account.passwordRule")}
-            </p>
-          )}
-        </div>
-
-        {joining && (
+        <form className="account-form" onSubmit={submit} noValidate>
           <div className="field">
             <span>
-              <label htmlFor="account-name">{t("account.name")}</label>
+              <label htmlFor="account-email">{t("account.email")}</label>
             </span>
             <input
-              id="account-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("join.namePlaceholder")}
-              maxLength={24} // the server cuts it here anyway
-              autoComplete="nickname"
-              autoCapitalize="words"
-              aria-describedby="account-name-rule"
+              id="account-email"
+              ref={emailRef}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              aria-invalid={error !== null && EMAIL_ERRORS.includes(error)}
+              aria-describedby={key ? "account-error" : undefined}
             />
-            <p className="field-note" id="account-name-rule">
-              {t("account.nameRule")}
-            </p>
           </div>
-        )}
 
-        {key && (
-          <p className="hint" id="account-error" role="alert">
-            {t(key)}
-          </p>
-        )}
+          <div className="field">
+            <span>
+              <label htmlFor="account-password">{t("account.password")}</label>
+            </span>
+            <div className="entry-row">
+              <input
+                id="account-password"
+                ref={passwordRef}
+                type={shown ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onFocus={() => setTypingPassword(true)}
+                onBlur={() => setTypingPassword(false)}
+                // Tells a password manager whether to fill one in or suggest one.
+                autoComplete={joining ? "new-password" : "current-password"}
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={error !== null && PASSWORD_ERRORS.includes(error)}
+                aria-describedby={key ? "account-error" : joining ? "account-password-rule" : undefined}
+              />
+              <button
+                type="button"
+                className="secondary"
+                aria-label={t(shown ? "account.hidePassword" : "account.showPassword")}
+                onClick={() => setShown(!shown)}
+              >
+                {t(shown ? "account.hide" : "account.show")}
+              </button>
+            </div>
+            {joining && (
+              <p className="field-note" id="account-password-rule">
+                {t("account.passwordRule")}
+              </p>
+            )}
+          </div>
 
-        <button type="submit" className="primary" disabled={busy}>
-          {busy
-            ? t(joining ? "account.signingUp" : "account.loggingIn")
-            : t(joining ? "account.signup" : "account.login")}
-        </button>
-      </form>
+          {joining && (
+            <div className="field">
+              <span>
+                <label htmlFor="account-name">{t("account.name")}</label>
+              </span>
+              <input
+                id="account-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("join.namePlaceholder")}
+                maxLength={24} // the server cuts it here anyway
+                autoComplete="nickname"
+                autoCapitalize="words"
+                aria-describedby="account-name-rule"
+              />
+              <p className="field-note" id="account-name-rule">
+                {t("account.nameRule")}
+              </p>
+            </div>
+          )}
+
+          {key && (
+            <p className="hint" id="account-error" role="alert">
+              {t(key)}
+            </p>
+          )}
+
+          <button type="submit" className="primary" disabled={busy}>
+            {busy
+              ? t(joining ? "account.signingUp" : "account.loggingIn")
+              : t(joining ? "account.signup" : "account.login")}
+          </button>
+        </form>
+      </div>
 
       <button className="account-switch" onClick={switchMode}>
         {t(joining ? "account.toLogin" : "account.toSignup")}
