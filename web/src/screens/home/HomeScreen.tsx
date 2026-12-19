@@ -3,17 +3,10 @@ import { BRAND } from "../../brand";
 import { type Locale, useT } from "../../i18n";
 import { GAMES } from "../../games/registry";
 import { useReducedMotion } from "../../motion";
+import { paletteFor } from "../gamePalette";
 import { AccountButton } from "./AccountButton";
 import { GameSlide } from "./GameSlide";
-import {
-  CAP_CENTRE,
-  FRAME_W,
-  LAYER_TRAVEL,
-  type Layer,
-  PHONE_CAP_CENTRE,
-  fitWord,
-  whiteReadsOn,
-} from "./slideMath";
+import { CAP_CENTRE, FRAME_W, LAYER_TRAVEL, type Layer, PHONE_CAP_CENTRE, fitWord } from "./slideMath";
 import { measureInk, useFontsReady, useStage } from "./stageHooks";
 import { useParallax } from "./useParallax";
 import { useSlider } from "./useSlider";
@@ -120,8 +113,7 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
     setIntroDone(true);
   }, [fontsReady, reduced]);
 
-  const ink =
-    game.ink ?? (whiteReadsOn(game.cover) ? "#ffffff" : `color-mix(in oklab, ${game.cover} 22%, #000000)`);
+  const { ink } = paletteFor(game);
 
   return (
     <main

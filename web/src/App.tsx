@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { useT, type Locale } from "./i18n";
-import { GAME_IDS, LOCAL_GAME_IDS, SCREEN_GAME_IDS, localGameViews } from "./games/registry";
+import { GAMES, GAME_IDS, LOCAL_GAME_IDS, SCREEN_GAME_IDS, localGameViews } from "./games/registry";
 import { useRoute } from "./nav/useRoute";
 import { routePath, type Route } from "./nav/route";
 import { AccountScreen } from "./screens/account/AccountScreen";
 import { HomeScreen } from "./screens/home/HomeScreen";
 import { GameSession } from "./screens/GameSession";
+import { paletteFor, paletteVars } from "./screens/gamePalette";
 import { ScreenSession } from "./screens/bigscreen/ScreenSession";
 
 const LOCALES: Locale[] = ["en", "fr"];
@@ -46,8 +47,12 @@ export function App() {
     );
   }
 
+  // A game's colours ride on the whole app while it is open, the language
+  // footer included, for whichever of its screens chooses to wear them.
+  const game = route.kind === "game" ? GAMES.find((g) => g.id === route.id) : undefined;
+
   return (
-    <div className="app">
+    <div className="app" style={game && paletteVars(paletteFor(game))}>
       {screen}
       {/* The hub carries its own language switch, in its nav. */}
       {route.kind !== "home" && (

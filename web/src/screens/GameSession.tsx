@@ -9,6 +9,7 @@ import { JoinScreen } from "./JoinScreen";
 import { LobbyScreen } from "./LobbyScreen";
 import { OfflineNotice } from "./OfflineNotice";
 import { RoomNotice } from "./RoomNotice";
+import "./join.css";
 
 interface Props {
   /** Which game the hub sent us here to play: it decides the lobby's setup and
@@ -100,6 +101,11 @@ export function GameSession({ gameId, onExit }: Props) {
           are in a room, Leave is the way out, and two exits side by side is
           one too many. */}
       {!snapshot.room && <BackNav onExit={onExit} />}
+      {/* Before a room, the page wears the game's hub colours, so picking a
+          game on the hub doesn't drop the player onto plain black. Its own
+          element, not a background on the screen: the screen's entrance
+          animation would trap a fixed backdrop inside its box. */}
+      {!snapshot.room && <div className="join-backdrop" aria-hidden="true" />}
       {content}
     </>
   );

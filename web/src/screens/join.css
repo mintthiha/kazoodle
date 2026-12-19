@@ -1,0 +1,133 @@
+/* The join screen in its game's colours: the hub slide's flat cover colour
+   floods the window, words and the main button take the slide's ink, as Play
+   does on the hub. App puts the colours on .app as --game-stage, --game-ink and
+   --game-accent (see gamePalette.ts); everything here is scoped to the moment
+   the backdrop is on the page, so the lobby and the game keep true black.
+
+   Every other shade is the ink mixed into the stage, never a fixed grey, so the
+   same rules read on a dark cover (Last Call) and a light one (Shirt Showdown). */
+
+.join-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--game-stage);
+}
+
+.app:has(.join-backdrop) {
+  --join-soft: color-mix(in oklab, var(--game-ink) 78%, var(--game-stage));
+  --join-faint: color-mix(in oklab, var(--game-ink) 66%, var(--game-stage));
+  --join-well: color-mix(in oklab, var(--game-ink) 12%, var(--game-stage));
+  --join-well-hover: color-mix(in oklab, var(--game-ink) 17%, var(--game-stage));
+  --join-raised: color-mix(in oklab, var(--game-ink) 22%, var(--game-stage));
+  --join-raised-hover: color-mix(in oklab, var(--game-ink) 30%, var(--game-stage));
+  --join-primary-hover: color-mix(in oklab, var(--game-ink) 86%, var(--game-stage));
+
+  color: var(--game-ink);
+}
+
+/* Centred in the window both ways, like the hub's own words, rather than hung
+   from the top of a mostly empty page. The column is narrower than the app's
+   so it reads as one block on a laptop; a phone is narrower still and fills it. */
+.join {
+  justify-content: center;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.join input {
+  text-align: center;
+}
+
+/* The error's accent bar stays beside its words, so the pair centres as one. */
+.join .hint {
+  align-self: center;
+  text-align: left;
+}
+
+.app:has(.join-backdrop) .join h1 {
+  color: var(--game-ink);
+}
+
+.app:has(.join-backdrop) .join .field > span:first-child,
+.app:has(.join-backdrop) .join .status,
+.app:has(.join-backdrop) .join .divider {
+  color: var(--join-soft);
+}
+
+.app:has(.join-backdrop) .join input {
+  color: var(--game-ink);
+  background: var(--join-well);
+}
+
+.app:has(.join-backdrop) .join input::placeholder {
+  color: var(--join-faint);
+}
+
+.app:has(.join-backdrop) .join ::selection {
+  background: var(--game-accent);
+  color: var(--game-stage);
+}
+
+/* The focus ring is the ink, not the app's white: white vanishes on the light
+   covers, and the ink is the one colour guaranteed to read on the stage. */
+.app:has(.join-backdrop) :is(input, button):focus-visible {
+  outline-color: var(--game-ink);
+}
+
+.app:has(.join-backdrop) .join button.primary {
+  background: var(--game-ink);
+  color: var(--game-stage);
+}
+
+.app:has(.join-backdrop) .join button.secondary {
+  background: var(--join-raised);
+  color: var(--game-ink);
+}
+
+/* An error keeps its weight without the app's red, which disappears on half
+   the covers: ink words behind a bar of the game's accent. */
+.app:has(.join-backdrop) .join .hint {
+  padding-left: 12px;
+  border-left: 4px solid var(--game-accent);
+  color: var(--game-ink);
+  font-weight: 600;
+}
+
+.app:has(.join-backdrop) .session-nav .back {
+  color: var(--join-soft);
+}
+
+.app:has(.join-backdrop) .session-nav .back:hover {
+  color: var(--game-ink);
+}
+
+.app:has(.join-backdrop) .lang,
+.app:has(.join-backdrop) .lang button {
+  color: var(--join-soft);
+}
+
+.app:has(.join-backdrop) .lang button[aria-pressed="true"] {
+  background: var(--join-raised);
+  color: var(--game-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app:has(.join-backdrop) .join button.primary:hover:not(:disabled) {
+    background: var(--join-primary-hover);
+  }
+
+  .app:has(.join-backdrop) .join button.secondary:hover:not(:disabled) {
+    background: var(--join-raised-hover);
+  }
+
+  .app:has(.join-backdrop) .join input:hover:not(:focus) {
+    background: var(--join-well-hover);
+  }
+
+  .app:has(.join-backdrop) .lang button:hover:not([aria-pressed="true"]) {
+    color: var(--game-ink);
+  }
+}
