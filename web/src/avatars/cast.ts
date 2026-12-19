@@ -1,31 +1,31 @@
-// The characters an account can wear. The pictures are rendered from the models
+// The characters an account can wear. The pictures are drawn by the script
 // in web/art/avatars; see its README to change one or add another.
 
 import type { MessageKey } from "../i18n";
-import duckCheer from "./art/duck-cheer.webp";
-import duckIcon from "./art/duck-icon.webp";
-import duckOffer from "./art/duck-offer.webp";
-import frogCheer from "./art/frog-cheer.webp";
-import frogIcon from "./art/frog-icon.webp";
-import frogOffer from "./art/frog-offer.webp";
-import cactusCheer from "./art/cactus-cheer.webp";
-import cactusIcon from "./art/cactus-icon.webp";
-import cactusOffer from "./art/cactus-offer.webp";
-import ghostCheer from "./art/ghost-cheer.webp";
-import ghostIcon from "./art/ghost-icon.webp";
-import ghostOffer from "./art/ghost-offer.webp";
-import toastCheer from "./art/toast-cheer.webp";
-import toastIcon from "./art/toast-icon.webp";
-import toastOffer from "./art/toast-offer.webp";
-import monsterCheer from "./art/monster-cheer.webp";
-import monsterIcon from "./art/monster-icon.webp";
-import monsterOffer from "./art/monster-offer.webp";
-import catCheer from "./art/cat-cheer.webp";
-import catIcon from "./art/cat-icon.webp";
-import catOffer from "./art/cat-offer.webp";
-import penguinCheer from "./art/penguin-cheer.webp";
-import penguinIcon from "./art/penguin-icon.webp";
-import penguinOffer from "./art/penguin-offer.webp";
+import duckCheer from "./art/duck-cheer.svg";
+import duckIcon from "./art/duck-icon.svg";
+import duckOffer from "./art/duck-offer.svg";
+import frogCheer from "./art/frog-cheer.svg";
+import frogIcon from "./art/frog-icon.svg";
+import frogOffer from "./art/frog-offer.svg";
+import cactusCheer from "./art/cactus-cheer.svg";
+import cactusIcon from "./art/cactus-icon.svg";
+import cactusOffer from "./art/cactus-offer.svg";
+import ghostCheer from "./art/ghost-cheer.svg";
+import ghostIcon from "./art/ghost-icon.svg";
+import ghostOffer from "./art/ghost-offer.svg";
+import toastCheer from "./art/toast-cheer.svg";
+import toastIcon from "./art/toast-icon.svg";
+import toastOffer from "./art/toast-offer.svg";
+import monsterCheer from "./art/monster-cheer.svg";
+import monsterIcon from "./art/monster-icon.svg";
+import monsterOffer from "./art/monster-offer.svg";
+import catCheer from "./art/cat-cheer.svg";
+import catIcon from "./art/cat-icon.svg";
+import catOffer from "./art/cat-offer.svg";
+import penguinCheer from "./art/penguin-cheer.svg";
+import penguinIcon from "./art/penguin-icon.svg";
+import penguinOffer from "./art/penguin-offer.svg";
 
 export interface Character {
   /** What the server stores: lowercase letters only. Never rename one, or

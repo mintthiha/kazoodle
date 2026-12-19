@@ -16,8 +16,8 @@ describe("precacheList", () => {
   });
 
   it("keeps the characters' faces but not their full-size pictures", () => {
-    const got = precacheList(["assets/duck-icon-a1.webp", "assets/duck-offer-b2.webp", "assets/duck-cheer-c_-3.webp"]);
-    expect(got).toContain("/assets/duck-icon-a1.webp");
+    const got = precacheList(["assets/duck-icon-a1.svg", "assets/duck-offer-b2.svg", "assets/duck-cheer-c_-3.svg"]);
+    expect(got).toContain("/assets/duck-icon-a1.svg");
     expect(got.filter((f) => /offer|cheer/.test(f))).toEqual([]);
   });
 

@@ -30,7 +30,7 @@ export function manifest(): string {
 
 /** The full-size characters. They are big, and only the profile shows them, which
  * needs the network anyway, so nobody is made to download them all up front. */
-const PROFILE_ART = /-(offer|cheer)-[^/]*\.webp$/;
+const PROFILE_ART = /-(offer|cheer)-[^/]*\.svg$/;
 
 /** Every URL the service worker must save for the app to work with no network. */
 export function precacheList(bundled: string[]): string[] {
