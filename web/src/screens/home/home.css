@@ -399,17 +399,17 @@
   display: block;
   width: 3em;
   height: 4em;
-  border: 0.3em solid #2b0509;
+  border: 0.3em solid var(--ink);
   border-top: 0;
   border-radius: 0 0 0.7em 0.7em;
-  background: linear-gradient(transparent 35%, #ffd60a 35%);
+  background: linear-gradient(transparent 35%, var(--accent) 35%);
 }
 
 .pc-exit {
   padding: 0.3em 0.7em;
   border-radius: 0.2em;
-  background: #3df08e;
-  color: #04140b;
+  background: var(--accent);
+  color: color-mix(in oklab, var(--accent) 15%, #000000);
   font-family: var(--display);
   font-size: 1.9em;
   font-weight: 800;
@@ -419,7 +419,7 @@
   display: block;
   width: 4em;
   height: 4em;
-  border: 0.35em dashed #2b0509;
+  border: 0.35em dashed var(--ink);
   border-radius: 50%;
 }
 
@@ -706,20 +706,22 @@
   border-radius: 50%;
 }
 
+/* Ghost and body share the ink: hollow vs solid is the whole difference,
+   as on the TV. The exit gets the accent, the only light in the room. */
 .cover-ghost {
-  border: 3px dashed #f5f5f0;
+  border: 3px dashed var(--ink);
 }
 
 .cover-body {
   margin-right: 26px;
-  background: #ffd60a;
+  background: var(--ink);
 }
 
 .cover-exit {
   padding: 18px 12px;
   border-radius: 4px;
-  background: #3df08e;
-  color: #04140b;
+  background: var(--accent);
+  color: color-mix(in oklab, var(--accent) 15%, #000000);
   font-family: var(--display);
   font-size: 1.15rem;
   font-weight: 800;

@@ -270,7 +270,10 @@ export const GAMES: GameListing[] = [
     hookKey: "game.lastcall.hook",
     lengthKey: "game.lastcall.length",
     minPlayers: 3,
-    cover: "#e23d4f",
+    // Oxblood Red, Apricot Glow, Electric Cyan.
+    cover: "#4a0f14",
+    ink: "#f6b27a",
+    accent: "#19d3ff",
   },
 ];
 
