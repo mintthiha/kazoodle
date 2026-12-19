@@ -5,9 +5,11 @@ import { GAMES } from "../../games/registry";
 import { useReducedMotion } from "../../motion";
 import { paletteFor } from "../gamePalette";
 import { AccountButton } from "./AccountButton";
+import { Chase } from "./Chase";
 import { GameSlide } from "./GameSlide";
 import { CAP_CENTRE, FRAME_W, LAYER_TRAVEL, type Layer, PHONE_CAP_CENTRE, fitWord } from "./slideMath";
 import { measureInk, useFontsReady, useStage } from "./stageHooks";
+import { useChase } from "./useChase";
 import { useParallax } from "./useParallax";
 import { useSlider } from "./useSlider";
 import "./fonts.css";
@@ -42,6 +44,13 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
 
   const game = GAMES[slider.active];
   const localOnly = !game.online;
+
+  // One run for every slide, built once here, so all of them draw the same
+  // runners at the same moment (see Chase). Keyed on the run so each new one
+  // starts its animations from the beginning.
+  const run = useChase(!reduced, stage.u);
+  const windowW = 2 * (stage.left + (FRAME_W / 2) * stage.u);
+  const chase = run && <Chase key={run.key} run={run} windowW={windowW} u={stage.u} />;
 
   // A name is as wide as the frame allows on a desktop, and 92% of the part
   // of the frame a phone actually shows. Re-measured once the real font is in.
@@ -125,7 +134,7 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
     >
       <div className="hs-stage" ref={stageRef} onPointerDown={slider.onStagePointerDown}>
         {GAMES.map((g, i) => (
-          <GameSlide key={g.id} game={g} fit={fits[i]} frame={frame} ref={slider.slideRef(i)} />
+          <GameSlide key={g.id} game={g} fit={fits[i]} frame={frame} chase={chase} ref={slider.slideRef(i)} />
         ))}
       </div>
 

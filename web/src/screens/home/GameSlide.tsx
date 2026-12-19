@@ -1,4 +1,4 @@
-import type { CSSProperties, Ref } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import { useT } from "../../i18n";
 import type { GameListing } from "../../games/registry";
 import { GameCover } from "./GameCover";
@@ -10,6 +10,8 @@ interface Props {
   fit: WordFit;
   /** Where the design frame sits and how big it is drawn: the same for every slide. */
   frame: CSSProperties;
+  /** The cast running across the floor, the same on every slide; null between runs. */
+  chase: ReactNode;
   ref: Ref<HTMLElement>;
 }
 
@@ -38,12 +40,13 @@ const SHADOWS = [
 ] as const;
 
 /** One game's slide: its colour, its name drawn huge behind its cover, and its
- * props floating round it. Five layers, back to front, each moved as one by
+ * props floating round it, with the cast now and then chasing each other
+ * across the floor in between. Six layers, back to front, each moved as one by
  * the slider so that a change has depth (see useSlider).
  *
  * The giant name is the slide's heading. A hidden slide is visibility: hidden,
  * so only the current game's heading is ever read out. */
-export function GameSlide({ game, fit, frame, ref }: Props) {
+export function GameSlide({ game, fit, frame, chase, ref }: Props) {
   const { t } = useT();
   const props = propsFor(game.id, t);
 
@@ -115,6 +118,10 @@ export function GameSlide({ game, fit, frame, ref }: Props) {
               </span>
             ))}
           </h2>
+        </div>
+
+        <div className="hs-layer" data-layer="chase" aria-hidden="true">
+          {chase}
         </div>
 
         <div className="hs-layer" data-layer="shadow" aria-hidden="true">

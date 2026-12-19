@@ -76,6 +76,10 @@
   --depth: 12;
 }
 
+[data-layer="chase"] {
+  --depth: 14;
+}
+
 [data-layer="shadow"] {
   --depth: 16;
 }
@@ -120,6 +124,98 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(40, 20, 40, 0.2), transparent);
   filter: blur(4px);
+}
+
+/* --------------------------------------------------------------------------
+   The chase (Chase.tsx): the cast hopping across the floor, behind the hero
+   and in front of the name. --floor is where their feet land, in design
+   pixels: just under the hero on a desktop, and lower on a phone, where the
+   hero fills the width and would hide them.
+   -------------------------------------------------------------------------- */
+.hs-chase {
+  --floor: 622px;
+}
+
+.home-slider[data-phone] .hs-chase {
+  --floor: 730px;
+}
+
+/* Crosses the track. Its length and start are set per runner, inline. Fill
+   both ways, so a runner waiting its turn waits off screen. */
+.hs-runner {
+  position: absolute;
+  left: 0;
+  /* The pictures stand on a line 92.5% of the way down. */
+  top: calc(var(--floor) - 0.925 * var(--size));
+  transform: translateX(var(--from));
+  animation-name: hs-run;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes hs-run {
+  from {
+    transform: translateX(var(--from));
+  }
+  to {
+    transform: translateX(var(--to));
+  }
+}
+
+/* Bounces, squashed flat as it lands and stretched at the top. Rising slows
+   and falling speeds up, the way a thrown thing does. */
+.hs-runner-hop {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92.5%;
+  animation: hs-hop var(--hop) linear var(--hop-at) infinite;
+}
+
+@keyframes hs-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.08, 0.92);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: translateY(-30px) scale(0.96, 1.04);
+    animation-timing-function: ease-in;
+  }
+}
+
+/* Leans into the run and faces its way. Rotated after it is mirrored, so the
+   lean always points where it is going. */
+.hs-runner-pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 92.5%;
+  transform: rotate(calc(var(--dir) * 7deg)) scaleX(var(--face));
+}
+
+/* Stays on the floor, shrinking as its runner leaves it. */
+.hs-runner-shadow {
+  position: absolute;
+  left: 22%;
+  width: 56%;
+  top: calc(92.5% - 12px);
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 20, 40, 0.22), transparent);
+  animation: hs-hop-shadow var(--hop) linear var(--hop-at) infinite;
+}
+
+@keyframes hs-hop-shadow {
+  0%,
+  100% {
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: scale(0.6);
+    opacity: 0.5;
+    animation-timing-function: ease-in;
+  }
 }
 
 /* The cover, blown up. It was drawn for a tile, so the tile's box is undone. */
