@@ -121,10 +121,19 @@
   transform-origin: 50% 92.5%;
 }
 
-.ac-duck img {
+.ac-duck img,
+.ac-art,
+.ac-art svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* The crowd ignores the pointer, but each drawing's own ink and paint can be
+   hovered: the empty corners of its square are not part of it, and neither is
+   anything below the top of the card, which the crowd's clip-path cuts off. */
+.ac-art svg > g {
+  pointer-events: visiblePainted;
 }
 
 /* --------------------------------------------------------------------------
@@ -275,10 +284,20 @@ button.account-switch {
     transition-duration: 300ms;
   }
 
-  .ac-duck img {
+  .ac-duck > * {
     animation: ac-sway 1.4s ease-in-out infinite alternate;
     animation-delay: calc(var(--slot) * -0.37s);
     transform-origin: 50% 92.5%;
+  }
+
+  /* With a mouse on one, it pops up for a better look, straight away rather than
+     waiting its turn as when ducking. Not while they are hiding from a password. */
+  @media (hover: hover) and (pointer: fine) {
+    .ac-crowd:not([data-hiding="true"]) .ac-fig:hover .ac-duck {
+      transform: translateY(-8%);
+      transition-delay: 0ms;
+      transition-duration: 260ms;
+    }
   }
 
   .ac-word {

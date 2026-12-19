@@ -26,6 +26,7 @@ import {
   open,
   seeded,
   shape,
+  uid,
 } from "./ink.mjs";
 
 const at = (x, y, deg, body) =>
@@ -334,7 +335,8 @@ function duck(pose) {
     off: [-10, -16],
     dark: 0.12,
   });
-  const front = `<clipPath id="front"><rect x="0" y="735" width="1000" height="300"/></clipPath>`;
+  const frontId = uid("front");
+  const front = `<clipPath id="${frontId}"><rect x="0" y="735" width="1000" height="300"/></clipPath>`;
 
   let s = legs([435, 570], BILL, { top: 840 });
   s +=
@@ -354,7 +356,7 @@ function duck(pose) {
   // The front half of the ring again, over the body.
   s +=
     front +
-    `<g clip-path="url(#front)">${ring}${stripes("")}<path d="${ringPath}" fill="none" stroke="${INK}" stroke-width="13" fill-rule="evenodd"/></g>`;
+    `<g clip-path="url(#${frontId})">${ring}${stripes("")}<path d="${ringPath}" fill="none" stroke="${INK}" stroke-width="13" fill-rule="evenodd"/></g>`;
   s +=
     line(
       open([

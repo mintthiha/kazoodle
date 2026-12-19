@@ -48,7 +48,13 @@ export function settleTurn(from: number, turn: number, meant: boolean): number {
 
 /** Where character i stands when the ring has turned to `turn`. `wide` is for a
  * floor with room for everyone side by side. */
-export function placeIn(formation: Formation, i: number, turn: number, count: number, wide: boolean): Place {
+export function placeIn(
+  formation: Formation,
+  i: number,
+  turn: number,
+  count: number,
+  wide: boolean,
+): Place {
   switch (formation) {
     case "photo":
       return inPhoto(i, count, wide);
@@ -62,12 +68,25 @@ export function placeIn(formation: Formation, i: number, turn: number, count: nu
 /** One row where there is room for one, and two on a phone. */
 function inPhoto(i: number, count: number, wide: boolean): Place {
   const still = { opacity: 1, blur: 0 };
-  if (wide) return { ...still, x: lerp(-1.05, 1.05, i / (count - 1)), y: 0, scale: 0.5, z: i };
+  if (wide)
+    return {
+      ...still,
+      x: lerp(-1.05, 1.05, i / (count - 1)),
+      y: 0,
+      scale: 0.5,
+      z: i,
+    };
   const front = i % 2 === 0;
   const column = Math.floor(i / 2) / (count / 2 - 1);
   // The back row stands in the gaps of the front one.
   return front
-    ? { ...still, x: lerp(-0.76, 0.66, column), y: 0, scale: 0.46, z: count + i }
+    ? {
+        ...still,
+        x: lerp(-0.76, 0.66, column),
+        y: 0,
+        scale: 0.46,
+        z: count + i,
+      }
     : { ...still, x: lerp(-0.58, 0.86, column), y: 0.3, scale: 0.42, z: i };
 }
 
@@ -91,7 +110,9 @@ function alone(i: number, turn: number, count: number): Place {
   const from = inRing(i, turn, count);
   const isFront = wrap(Math.round(turn), count) === i;
   // The one at the front goes too: its cheering picture takes its place.
-  return isFront ? { ...from, opacity: 0 } : { ...from, x: from.x < 0 ? -1.9 : 1.9, opacity: 0 };
+  return isFront
+    ? { ...from, opacity: 0 }
+    : { ...from, x: from.x < 0 ? -1.9 : 1.9, opacity: 0 };
 }
 
 /** Part of the way from one place to another. */

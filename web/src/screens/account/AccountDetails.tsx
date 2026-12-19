@@ -86,7 +86,8 @@ export function AccountDetails({ account, onExit }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const wasChoosing = useRef(choosing);
   useEffect(() => {
-    if (wasChoosing.current !== choosing) heading.current?.focus({ preventScroll: true });
+    if (wasChoosing.current !== choosing)
+      heading.current?.focus({ preventScroll: true });
     wasChoosing.current = choosing;
   }, [choosing]);
 
@@ -96,9 +97,15 @@ export function AccountDetails({ account, onExit }: Props) {
       {t(key)}
     </p>
   );
-  const word = choosing ? t(front.nameKey) : account.displayName || (mine ? t(mine.nameKey) : BRAND.name);
+  const word = choosing
+    ? t(front.nameKey)
+    : account.displayName || (mine ? t(mine.nameKey) : BRAND.name);
   const chooseButton = (
-    <button className={mine ? "av-second" : "av-main"} onClick={choose} disabled={saving !== null}>
+    <button
+      className={mine ? "av-second" : "av-main"}
+      onClick={choose}
+      disabled={saving !== null}
+    >
       {t(mine ? "account.changeAvatar" : "account.chooseAvatar")}
     </button>
   );
@@ -108,7 +115,10 @@ export function AccountDetails({ account, onExit }: Props) {
   return (
     <>
       <div className="av-backdrop" style={{ backgroundColor: colour }} />
-      <main className="av-screen" style={{ "--stage": colour } as CSSProperties}>
+      <main
+        className="av-screen"
+        style={{ "--stage": colour } as CSSProperties}
+      >
         {choosing ? (
           <BackNav label={t("account.backToProfile")} onExit={stopChoosing} />
         ) : (
@@ -129,7 +139,12 @@ export function AccountDetails({ account, onExit }: Props) {
           <p
             className="av-word"
             key={word}
-            style={{ "--chars": Math.max(longest, 4), "--lines": lines.length } as CSSProperties}
+            style={
+              {
+                "--chars": Math.max(longest, 4),
+                "--lines": lines.length,
+              } as CSSProperties
+            }
           >
             {lines.map((l, i) => (
               <span key={i}>{l}</span>
@@ -148,7 +163,12 @@ export function AccountDetails({ account, onExit }: Props) {
         </div>
 
         {choosing ? (
-          <AvatarPicker active={ring.active} goTo={ring.goTo} step={ring.step} onPick={pick}>
+          <AvatarPicker
+            active={ring.active}
+            goTo={ring.goTo}
+            step={ring.step}
+            onPick={pick}
+          >
             {problem}
           </AvatarPicker>
         ) : (
@@ -156,7 +176,9 @@ export function AccountDetails({ account, onExit }: Props) {
             <div className="av-who">
               {mine && <AvatarIcon character={mine} />}
               <div>
-                {account.displayName && <p className="av-name">{account.displayName}</p>}
+                {account.displayName && (
+                  <p className="av-name">{account.displayName}</p>
+                )}
                 <p className="av-email">{account.email}</p>
               </div>
             </div>

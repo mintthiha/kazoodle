@@ -39,7 +39,11 @@ export function AvatarPicker({ active, goTo, step, onPick, children }: Props) {
       </div>
       {children}
       <div className="av-actions">
-        <button className="av-arrow" aria-label={t("account.prevAvatar")} onClick={() => step(-1)}>
+        <button
+          className="av-arrow"
+          aria-label={t("account.prevAvatar")}
+          onClick={() => step(-1)}
+        >
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <path d="M24 14H4 M12 6l-8 8 8 8" />
           </svg>
@@ -47,7 +51,11 @@ export function AvatarPicker({ active, goTo, step, onPick, children }: Props) {
         <button className="av-main" onClick={onPick}>
           {t("account.pickAvatar", { name: t(front.nameKey) })}
         </button>
-        <button className="av-arrow" aria-label={t("account.nextAvatar")} onClick={() => step(1)}>
+        <button
+          className="av-arrow"
+          aria-label={t("account.nextAvatar")}
+          onClick={() => step(1)}
+        >
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <path d="M4 14h20 M16 6l8 8-8 8" />
           </svg>

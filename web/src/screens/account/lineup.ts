@@ -10,7 +10,11 @@ export const CROWD_SIZE = 5;
  * a little different each visit. `random` is Math.random in the app and a fixed
  * sequence in tests.
  */
-export function pickCrowd<T>(cast: readonly T[], size: number, random: () => number = Math.random): T[] {
+export function pickCrowd<T>(
+  cast: readonly T[],
+  size: number,
+  random: () => number = Math.random,
+): T[] {
   const pool = [...cast];
   // Fisher–Yates, stopped once the front `size` places are settled.
   const n = Math.min(size, pool.length);

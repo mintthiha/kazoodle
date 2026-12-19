@@ -6,7 +6,11 @@ import { Crowd } from "./Crowd";
 
 /** The errors that are about one field, which is then the one to go back to. */
 const EMAIL_ERRORS = ["invalid_email", "email_taken"];
-const PASSWORD_ERRORS = ["password_too_short", "password_too_long", "invalid_credentials"];
+const PASSWORD_ERRORS = [
+  "password_too_short",
+  "password_too_long",
+  "invalid_credentials",
+];
 
 // Log in and sign up are one form with one field's difference, so switching keeps
 // what was already typed. The server checks everything; repeating its rules here
@@ -31,7 +35,9 @@ export function AccountForm() {
     if (busy) return;
     setError(null);
     setBusy(true);
-    const res = await (joining ? signUp(email, password, name) : logIn(email, password));
+    const res = await (joining
+      ? signUp(email, password, name)
+      : logIn(email, password));
     // On success this form is replaced by the account, so there is nothing to do.
     if (res.ok) return;
     setBusy(false);
@@ -93,12 +99,20 @@ export function AccountForm() {
                 autoCapitalize="none"
                 spellCheck={false}
                 aria-invalid={error !== null && PASSWORD_ERRORS.includes(error)}
-                aria-describedby={key ? "account-error" : joining ? "account-password-rule" : undefined}
+                aria-describedby={
+                  key
+                    ? "account-error"
+                    : joining
+                      ? "account-password-rule"
+                      : undefined
+                }
               />
               <button
                 type="button"
                 className="secondary"
-                aria-label={t(shown ? "account.hidePassword" : "account.showPassword")}
+                aria-label={t(
+                  shown ? "account.hidePassword" : "account.showPassword",
+                )}
                 onClick={() => setShown(!shown)}
               >
                 {t(shown ? "account.hide" : "account.show")}

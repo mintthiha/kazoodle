@@ -15,12 +15,12 @@ mkdirSync(out, { recursive: true });
 
 for (const [id, { draw, seed, face }] of Object.entries(CAST)) {
   for (const pose of ["offer", "cheer"]) {
-    resetIds();
+    resetIds(`${id}-${pose}-`);
     writeFileSync(join(out, `${id}-${pose}.svg`), svg(draw(pose), { seed }));
   }
   // The icon is the same drawing with its arms down, cropped to the face.
   const [x, y, size] = face;
-  resetIds();
+  resetIds(`${id}-icon-`);
   writeFileSync(
     join(out, `${id}-icon.svg`),
     svg(draw("rest"), { seed, view: [x - size / 2, y - size / 2, size, size] }),

@@ -80,7 +80,10 @@
   padding-top: calc(var(--h) * 0.01);
   color: #ffffff;
   font-family: var(--display);
-  font-size: min(var(--h) * 0.6 / var(--lines), var(--w) * 0.96 / (var(--chars) * 0.64));
+  font-size: min(
+    var(--h) * 0.6 / var(--lines),
+    var(--w) * 0.96 / (var(--chars) * 0.64)
+  );
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.03em;

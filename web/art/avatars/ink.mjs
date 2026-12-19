@@ -101,9 +101,17 @@ export function blobPts({
 export const blob = (o) => closed(blobPts(o));
 
 let ids = 0;
-/** Starts a new picture, so ids inside it start again from nothing. */
-export function resetIds() {
+let prefix = "";
+/** Starts a new picture. Its ids all begin with `name`, because the login page puts
+ * several pictures into one page, where two clip paths called "c1" would clash. */
+export function resetIds(name = "") {
   ids = 0;
+  prefix = name;
+}
+
+/** An id unique to the picture being drawn. */
+export function uid(name = "c") {
+  return `${prefix}${name}${++ids}`;
 }
 
 /** A filled, outlined shape with one hard shadow on its lower right, as if lit from
@@ -124,7 +132,7 @@ export function shape(
   const fr = rule ? ` fill-rule="${rule}"` : "";
   let out = "";
   if (shade) {
-    const id = `c${++ids}`;
+    const id = uid();
     out += `<clipPath id="${id}"><path d="${d}"${rule ? ` clip-rule="${rule}"` : ""}/></clipPath>`;
     out += `<g clip-path="url(#${id})"><path d="${d}" fill="${mix(fill, INK, dark)}"${fr}/>`;
     out += `<path d="${d}" fill="${fill}"${fr} transform="translate(${off[0]} ${off[1]})"/></g>`;
@@ -138,7 +146,7 @@ export function shape(
 
 /** Things drawn inside a shape, cut off at its edge: stripes, spots, a belly. */
 export function inside(d, body) {
-  const id = `c${++ids}`;
+  const id = uid();
   return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${body}</g>`;
 }
 
@@ -171,9 +179,13 @@ export function eye(
   const d = blob({ cx, cy, rx: r, ry, n: 12, lump: 0.02 });
   let out = shape(d, PAPER, { shade: false });
   const pr = r * pupil;
-  const px = cx + look[0] * (r - pr - 6);
-  const py = cy + look[1] * (ry - pr - 6);
-  let inner = dot(px, py, pr);
+  // How far the pupil can travel from the middle before it touches the edge.
+  const reach = r - pr - 6;
+  // Drawn in the middle and moved by CSS (see svg below), so that a page holding
+  // the picture can make it look somewhere else. Lids are drawn after it, so the
+  // pupil slides under them.
+  const at = `--bx:${r1(look[0] * reach)}px;--by:${r1(look[1] * reach * (ry / r))}px;--reach:${r1(reach)}px`;
+  let inner = `<g class="pupil" style="${at}">${dot(cx, cy, pr)}</g>`;
   if (lid > 0) {
     const edge = cy - ry + lid * ry * 2;
     inner += `<path d="M${cx - r * 1.2} ${cy - ry * 1.2}H${cx + r * 1.2}V${edge}Q${cx} ${edge + r * 0.12} ${cx - r * 1.2} ${edge}Z" fill="${skin}"/>`;
@@ -206,13 +218,22 @@ export function mouth(d, { top, teeth = [], tongue = null, under = [] } = {}) {
 
 /** Wraps a drawing in its SVG. The filter wobbles every line a little, the way a
  * hand does; `seed` picks the wobble so each character wavers its own way. */
+//
+// Each pupil sits where its own --bx/--by put it. A page that has the SVG inline can
+// set --follow (0 to 1) and --lx/--ly (-1 to 1, where to look) on any parent: at
+// --follow 1 every pupil looks that way instead. As an <img> nothing outside can
+// reach those, so the pupils stay put.
 export function svg(body, { seed = 1, view = [0, 0, 1000, 1000] } = {}) {
+  const id = uid("hand");
+  const lerp = (own, to) =>
+    `calc(var(${own}) + (var(${to}, 0) * var(--reach) - var(${own})) * var(--follow, 0))`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.join(" ")}">` +
-    `<defs><filter id="hand" x="-100" y="-100" width="1200" height="1200" filterUnits="userSpaceOnUse">` +
+    `<style>.pupil{translate:${lerp("--bx", "--lx")} ${lerp("--by", "--ly")}}</style>` +
+    `<defs><filter id="${id}" x="-100" y="-100" width="1200" height="1200" filterUnits="userSpaceOnUse">` +
     `<feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="${seed}"/>` +
     `<feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/>` +
     `</filter></defs>` +
-    `<g filter="url(#hand)" stroke-linecap="round">${body}</g></svg>\n`
+    `<g filter="url(#${id})" stroke-linecap="round">${body}</g></svg>\n`
   );
 }

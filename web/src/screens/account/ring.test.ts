@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { between, ease, placeIn, settleTurn, turnTo, wordLines, wrap } from "./ring";
+import {
+  between,
+  ease,
+  placeIn,
+  settleTurn,
+  turnTo,
+  wordLines,
+  wrap,
+} from "./ring";
 
 const N = 8;
 const ring = (i: number, turn: number) => placeIn("ring", i, turn, N, false);
@@ -44,7 +52,12 @@ describe("settleTurn", () => {
     { name: "a nudge goes back", turn: 3.1, meant: false, want: 3 },
     { name: "a short flick on moves one", turn: 3.2, meant: true, want: 4 },
     { name: "a short flick back moves one", turn: 2.8, meant: true, want: 2 },
-    { name: "a long drag stops at the nearest", turn: 5.3, meant: true, want: 5 },
+    {
+      name: "a long drag stops at the nearest",
+      turn: 5.3,
+      meant: true,
+      want: 5,
+    },
     { name: "no movement stays", turn: 3, meant: true, want: 3 },
   ])("$name", ({ turn, meant, want }) => {
     expect(settleTurn(3, turn, meant)).toBe(want);
@@ -54,7 +67,9 @@ describe("settleTurn", () => {
 describe("the other formations", () => {
   it("has everyone in the photo, and nobody in the same spot", () => {
     for (const wide of [true, false]) {
-      const places = Array.from({ length: N }, (_, i) => placeIn("photo", i, 0, N, wide));
+      const places = Array.from({ length: N }, (_, i) =>
+        placeIn("photo", i, 0, N, wide),
+      );
       expect(places.every((p) => p.opacity === 1)).toBe(true);
       expect(new Set(places.map((p) => p.x.toFixed(2))).size).toBe(N);
     }

@@ -1,5 +1,23 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
-import { between, ease, type Formation, lerp, type Place, placeIn, settleTurn, turnTo, wrap } from "./ring";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+} from "react";
+import {
+  between,
+  ease,
+  type Formation,
+  lerp,
+  type Place,
+  placeIn,
+  settleTurn,
+  turnTo,
+  wrap,
+} from "./ring";
 
 const TURN_MS = 700;
 const FOLD_MS = 800;
@@ -33,7 +51,13 @@ export interface Ring {
  *
  * Like the hub's slider it writes styles straight onto the elements from
  * requestAnimationFrame. React only hears about who is at the front. */
-export function useRing({ count, start, formation, reducedMotion, onTapFront }: Options): Ring {
+export function useRing({
+  count,
+  start,
+  formation,
+  reducedMotion,
+  onTapFront,
+}: Options): Ring {
   const [active, setActive] = useState(start);
   const floorRef = useRef<HTMLDivElement>(null);
   const figures = useRef<(HTMLElement | null)[]>([]);
@@ -59,10 +83,12 @@ export function useRing({ count, start, formation, reducedMotion, onTapFront }: 
     (now: number) => {
       const m = motion.current;
       const fold = ease((now - m.foldAt) / FOLD_MS);
-      if (!m.drag) m.turn = lerp(m.turnFrom, m.turnGoal, ease((now - m.turnAt) / TURN_MS));
+      if (!m.drag)
+        m.turn = lerp(m.turnFrom, m.turnGoal, ease((now - m.turnAt) / TURN_MS));
       for (let i = 0; i < count; i++) {
         const goal = placeIn(m.formation, i, m.turn, count, m.wide);
-        const p = fold < 1 && m.foldFrom[i] ? between(m.foldFrom[i], goal, fold) : goal;
+        const p =
+          fold < 1 && m.foldFrom[i] ? between(m.foldFrom[i], goal, fold) : goal;
         m.shown[i] = p;
         const el = figures.current[i];
         if (!el) continue;
@@ -142,8 +168,14 @@ export function useRing({ count, start, formation, reducedMotion, onTapFront }: 
 
   // Both count from where the ring is going, not from where it is, so two quick
   // taps on an arrow move two.
-  const goTo = useCallback((i: number) => turnRing(turnTo(motion.current.turnGoal, i, count)), [count, turnRing]);
-  const step = useCallback((dir: 1 | -1) => turnRing(motion.current.turnGoal + dir), [turnRing]);
+  const goTo = useCallback(
+    (i: number) => turnRing(turnTo(motion.current.turnGoal, i, count)),
+    [count, turnRing],
+  );
+  const step = useCallback(
+    (dir: 1 | -1) => turnRing(motion.current.turnGoal + dir),
+    [turnRing],
+  );
 
   useEffect(() => {
     if (formation !== "ring") return;
@@ -182,12 +214,19 @@ export function useRing({ count, start, formation, reducedMotion, onTapFront }: 
       if (!m.drag || !floor || !e.isPrimary) return;
       const { x, y, turn, moved } = m.drag;
       if (moved) {
-        turnRing(settleTurn(Math.round(turn), m.turn, Math.abs(e.clientX - x) > SWIPE_PX));
+        turnRing(
+          settleTurn(
+            Math.round(turn),
+            m.turn,
+            Math.abs(e.clientX - x) > SWIPE_PX,
+          ),
+        );
         return;
       }
       turnRing(m.turnGoal); // carry on with whatever the press interrupted
       // A cancel means the browser took the press over, to scroll the page.
-      if (e.type === "pointercancel" || Math.abs(e.clientY - y) > TAP_PX) return;
+      if (e.type === "pointercancel" || Math.abs(e.clientY - y) > TAP_PX)
+        return;
       // Pictures overlap and are mostly empty, so a tap is judged by where it
       // is: the middle is the one in front, either side turns the ring that way.
       const box = floor.getBoundingClientRect();
