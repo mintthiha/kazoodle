@@ -115,6 +115,20 @@ export function GameCover({ gameId, name }: Props) {
     );
   }
 
+  if (gameId === "lastcall") {
+    // The last minute of every match: the one with a body, a ghost right
+    // behind them, and one lit door.
+    return (
+      <span className="tile-cover" aria-hidden="true">
+        <span className="cover-corridor">
+          <span className="cover-ghost" />
+          <span className="cover-body" />
+          <span className="cover-exit">{t("game.lastcall.coverExit")}</span>
+        </span>
+      </span>
+    );
+  }
+
   if (gameId === "wavelength") {
     // The scale everyone is guessing along, and the one number it is.
     return (

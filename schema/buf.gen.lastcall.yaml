@@ -1,0 +1,16 @@
+version: v2
+clean: true
+inputs:
+  - directory: proto/games/lastcall
+plugins:
+  # Go types -> server/internal/games/lastcall/pb/lastcall.pb.go
+  - local: protoc-gen-go
+    out: ../server/internal/games/lastcall/pb
+    opt: paths=source_relative
+
+  # TypeScript types -> web/src/games/lastcall/gen/lastcall_pb.ts
+  - local: protoc-gen-es
+    out: ../web/src/games/lastcall/gen
+    opt:
+      - target=ts
+      - import_extension=none

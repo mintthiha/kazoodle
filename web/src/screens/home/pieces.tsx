@@ -105,6 +105,12 @@ export function propsFor(gameId: string, t: T): [ReactNode, ReactNode, ReactNode
         <span className="pc-tile">{t("game.wordworks.cover1")}</span>,
         <span className="pc-tile pc-tile-hot">{t("game.wordworks.cover4")}</span>,
       ];
+    case "lastcall":
+      return [
+        <span className="pc-glass" />,
+        <span className="pc-exit">{t("game.lastcall.coverExit")}</span>,
+        <span className="pc-ghost" />,
+      ];
     default:
       // A game added later floats plain paper until it earns its own props.
       return [

@@ -1,0 +1,559 @@
+/* Last Call's main screen.
+
+   A quiz show that goes out after midnight, on three sets. The studio: cold
+   teal, one hard light from above. The Killing Floor: the same room with the
+   light gone red. The corridor: black, lit only by the sign over the exit.
+   Gradients and glow are allowed here (as on every game's main screen), never
+   on the phones.
+
+   Everything below is under .lc-tv, so none of it can reach a phone. */
+
+.lc-tv {
+  --set: #06211f;
+  --set-deep: #010908;
+  --light: rgb(120 255 225 / 0.2);
+  --glow: #7ff5dc;
+  --panel: rgb(255 255 255 / 0.09);
+  --soft: rgb(240 255 251 / 0.78);
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 1.4vmin;
+  padding: 2.4vmin 3vmin;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% -10%, var(--light), transparent 70%),
+    radial-gradient(ellipse at 50% 130%, var(--set-deep), transparent 70%),
+    var(--set);
+  color: #f3fffc;
+}
+
+.lc-tv[data-set="floor"] {
+  --set: #2c060a;
+  --set-deep: #0b0102;
+  --light: rgb(255 60 70 / 0.34);
+  --glow: #ff8a8f;
+  --soft: rgb(255 240 240 / 0.8);
+}
+
+.lc-tv[data-set="corridor"] {
+  --set: #060807;
+  --glow: #3df08e;
+  background: radial-gradient(ellipse 45% 70% at 105% 30%, rgb(61 240 142 / 0.3), transparent 70%), var(--set);
+}
+
+.lc-tv .lc-tv-top {
+  display: flex;
+  align-items: baseline;
+  gap: 2vmin;
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
+}
+
+.lc-tv .lc-tv-brand {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--glow);
+}
+
+.lc-tv .lc-tv-round {
+  flex: 1;
+  color: var(--soft);
+}
+
+.lc-tv .lc-tv-code {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.lc-tv .countdown-bar {
+  height: 1.2vmin;
+  background: var(--panel);
+}
+
+.lc-tv .countdown-label {
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+}
+
+.lc-tv .lc-tv-gap {
+  height: 1.2vmin;
+}
+
+.lc-tv .lc-paused {
+  justify-self: center;
+}
+
+.lc-tv .lc-tv-stage {
+  min-height: 0;
+  display: grid;
+  align-items: center;
+  overflow: auto;
+}
+
+.lc-tv .lc-tv-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4vmin;
+  width: min(100%, 110rem);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.lc-tv .lc-tv-column > * {
+  max-width: 100%;
+}
+
+.lc-tv .lc-tv-logo {
+  font-size: clamp(5rem, 17vw, 16rem);
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 8vmin rgb(127 245 220 / 0.55);
+}
+
+.lc-tv .lc-tv-title {
+  font-size: clamp(3rem, 9vw, 8rem);
+  font-weight: 800;
+  line-height: 0.95;
+}
+
+.lc-tv .lc-tv-title[data-won="true"] {
+  color: var(--glow);
+  font-size: clamp(2.6rem, 6vw, 6rem);
+}
+
+.lc-tv .lc-tv-question,
+.lc-tv .lc-tv-heading {
+  font-family: var(--display);
+  font-size: clamp(2rem, 4.4vw, 4rem);
+  font-weight: 800;
+}
+
+.lc-tv .lc-tv-question {
+  max-width: 24em;
+}
+
+.lc-tv .lc-tv-kicker {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.2vw, 2rem);
+  font-weight: 700;
+  color: var(--glow);
+}
+
+.lc-tv .lc-tv-sub,
+.lc-tv .lc-tv-rules {
+  margin: 0;
+  max-width: 48em;
+  font-size: clamp(1.1rem, 1.9vw, 1.7rem);
+  color: var(--soft);
+}
+
+.lc-tv .lc-tv-rules {
+  max-width: 32em;
+  font-size: clamp(1.3rem, 2.5vw, 2.3rem);
+  color: inherit;
+}
+
+.lc-tv .status {
+  color: var(--soft);
+  font-size: clamp(1.1rem, 1.7vw, 1.5rem);
+}
+
+.lc-tv .lc-host .status {
+  font-size: var(--fs-body);
+}
+
+.lc-tv .lc-tv-prompt {
+  margin: 0;
+  padding: 1.6vmin 3vmin;
+  border-radius: var(--radius-slip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--display);
+  font-size: clamp(1.8rem, 4vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.lc-tv .lc-tv-answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.6vmin;
+}
+
+.lc-tv .lc-tv-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.lc-tv .lc-tv-three > li {
+  min-height: 9vmin;
+}
+
+.lc-tv .lc-tv-answers > li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1vmin;
+  min-height: 12vmin;
+  padding: 1.6vmin 2.4vmin;
+  border-radius: 2vmin;
+  background: var(--panel);
+  font-size: clamp(1.4rem, 2.8vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lc-tv .lc-tv-answers[data-revealed="true"] > li {
+  color: var(--soft);
+}
+
+.lc-tv .lc-tv-answers > li[data-right="true"] {
+  background: var(--accent);
+  color: var(--on-colour);
+}
+
+.lc-tv .lc-tv-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6vmin 1.6vmin;
+  font-size: clamp(0.9rem, 1.4vw, 1.25rem);
+}
+
+.lc-tv .lc-tv-pickers > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6vmin;
+}
+
+/* Hollow faces need a dark middle to be read on the yellow panel. */
+.lc-tv .lc-tv-answers > li[data-right="true"] .lc-face[data-life="ghost"] .avatar {
+  background: #1a1a1a;
+}
+
+.lc-tv .lc-tv-down {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4vmin;
+}
+
+.lc-tv .lc-tv-down h2 {
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  color: #ff8a8f;
+}
+
+.lc-tv .lc-faces {
+  justify-content: center;
+  gap: 1.4vmin;
+}
+
+.lc-tv .lc-faces li {
+  background: var(--panel);
+  font-size: clamp(1.1rem, 2vw, 1.8rem);
+}
+
+.lc-tv .lc-faces .avatar,
+.lc-tv .lc-tv-seats .avatar {
+  width: 6vmin;
+  height: 6vmin;
+  font-size: 3vmin;
+}
+
+/* Under the whole question and its answer, so smaller. */
+.lc-tv .lc-tv-down .lc-faces {
+  gap: 1vmin;
+}
+
+.lc-tv .lc-tv-down .lc-faces li {
+  padding: 4px 12px 4px 4px;
+  font-size: clamp(1rem, 1.5vw, 1.4rem);
+}
+
+.lc-tv .lc-tv-down .avatar {
+  width: 4.4vmin;
+  height: 4.4vmin;
+  font-size: 2.2vmin;
+}
+
+.lc-tv .lc-tv-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2vmin 2.4vmin;
+}
+
+.lc-tv .lc-tv-seats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 12vmin;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+.lc-tv .lc-tv-seats li > span:nth-child(2) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-tv .lc-tv-seats li[data-done="false"] .lc-face {
+  opacity: 0.45;
+}
+
+.lc-tv .lc-tv-seats li[data-done="true"] {
+  color: var(--glow);
+}
+
+.lc-tv .lc-tv-glasses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2vmin 3vmin;
+}
+
+.lc-tv .lc-tv-glasses > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  font-weight: 800;
+}
+
+.lc-tv .lc-tv-glasses .lc-glass-art {
+  width: 11vmin;
+  height: 14vmin;
+}
+
+.lc-tv .lc-vault {
+  width: 46vmin;
+  gap: 1vmin;
+}
+
+.lc-tv .lc-tile {
+  background: var(--panel);
+}
+
+.lc-tv .lc-tile[data-lit="true"] {
+  background: var(--accent);
+  box-shadow: 0 0 4vmin rgb(255 214 10 / 0.6);
+}
+
+.lc-tv .lc-letters {
+  grid-template-columns: repeat(10, 1fr);
+  gap: 1.2vmin;
+}
+
+.lc-tv .lc-letters .lc-letter {
+  width: 8vw;
+  height: 8vw;
+  font-size: 5vw;
+}
+
+.lc-tv .lc-tv-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2vmin;
+}
+
+.lc-tv .lc-tv-entries > li {
+  display: flex;
+  align-items: center;
+  gap: 1.6vmin;
+}
+
+.lc-tv .lc-tv-entries[data-kind="sketch"] > li {
+  flex-direction: column;
+  width: 26vmin;
+}
+
+.lc-tv .lc-tv-entries p {
+  margin: 0;
+  padding: 1.4vmin 2.4vmin;
+  border-radius: var(--radius-slip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: clamp(1.3rem, 2.4vw, 2.2rem);
+  font-weight: 700;
+}
+
+.lc-tv .lc-tv-entries .lc-letter {
+  flex: none;
+  width: 5.5vmin;
+  min-height: 5.5vmin;
+  background: var(--glow);
+  font-size: 3.4vmin;
+}
+
+.lc-tv .lc-tv-split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3vmin;
+  width: 100%;
+  text-align: left;
+}
+
+.lc-tv .lc-results {
+  flex: 1 1 60%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1.2vmin;
+}
+
+.lc-tv .lc-results[data-kind="sketch"] {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 30vmin));
+  justify-content: center;
+}
+
+.lc-tv .lc-result,
+.lc-tv .lc-standing {
+  background: var(--panel);
+  font-size: clamp(1.1rem, 1.7vw, 1.5rem);
+}
+
+.lc-tv .lc-result-name small,
+.lc-tv .lc-standing-name small,
+.lc-tv .lc-pattern,
+.lc-tv .lc-rank {
+  color: var(--soft);
+}
+
+.lc-tv .lc-tv-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6vmin;
+}
+
+.lc-tv .lc-tv-aside:empty {
+  display: none;
+}
+
+.lc-tv .lc-pattern .lc-vault {
+  width: 22vmin;
+  max-width: none;
+}
+
+.lc-tv .lc-standings {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1vmin;
+  text-align: left;
+}
+
+/* Twelve of these, a title and the host's line have to fit one screen. */
+.lc-tv .lc-standing {
+  min-height: 0;
+  padding: 0.6vmin 1.4vmin;
+}
+
+.lc-tv .lc-track {
+  /* Lanes thin out as the table grows, so twelve take no more of the screen
+     than eight and the options still fit below. */
+  --face: min(4.4vmin, 27vmin / var(--lanes));
+  --door: 13vmin;
+  width: 100%;
+  background: rgb(255 255 255 / 0.12);
+  text-align: left;
+}
+
+.lc-tv .lc-lanes {
+  gap: 2px;
+}
+
+.lc-tv .lc-exit {
+  background: #3df08e;
+  font-size: 3.4vmin;
+  box-shadow: 0 0 8vmin rgb(61 240 142 / 0.6);
+}
+
+.lc-tv .lc-options {
+  flex-direction: row;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.lc-tv .lc-option {
+  font-size: clamp(1.3rem, 2.4vw, 2.2rem);
+}
+
+.lc-tv .lc-option[data-belongs="false"] {
+  background: var(--panel);
+  color: var(--soft);
+}
+
+.lc-tv .lc-option small {
+  font-size: clamp(0.9rem, 1.3vw, 1.2rem);
+}
+
+.lc-tv .lc-news p {
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+}
+
+/* What the host of the show says: a caption, like any late broadcast. The
+   space either side keeps it clear of the host controls in the corner. */
+.lc-tv .lc-tv-line {
+  min-height: 1.4em;
+  margin: 0 auto;
+  max-width: calc(100% - 34rem);
+  font-size: clamp(1.1rem, 2vw, 1.8rem);
+  font-style: italic;
+  text-align: center;
+  color: var(--glow);
+}
+
+.lc-tv .lc-tv-finish {
+  width: auto;
+}
+
+.lc-tv .lc-host {
+  position: fixed;
+  right: 2vmin;
+  bottom: 2vmin;
+  z-index: 5;
+  width: 15rem;
+  max-height: 80vh;
+  overflow: auto;
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-tv .lc-tv-stage > * {
+    animation: lc-land 420ms var(--ease-out) backwards;
+  }
+
+  .lc-tv .lc-tv-answers > li,
+  .lc-tv .lc-tv-entries > li {
+    animation: lc-land var(--t-arrive) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  /* The reveal turns one card over a beat, for the room to react to, and
+     counts the dead only once they have all been seen. */
+  .lc-tv .lc-result,
+  .lc-tv .lc-tv-toll {
+    animation: lc-land 500ms var(--ease-out) backwards;
+    animation-delay: calc(400ms + var(--i, 0) * 900ms);
+  }
+}

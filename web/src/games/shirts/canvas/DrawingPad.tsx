@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent } from "react";
+import { farEnough, toCanvasPoint } from "../../../drawing/points";
 import { useT } from "../../../i18n";
 import { INK_NAMES } from "../labels";
 import { BRUSH_WIDTHS, INK_COLORS } from "../palette";
@@ -12,7 +13,7 @@ import {
   pointCount,
   type PadStroke,
 } from "./history";
-import { drawAll, drawStroke, farEnough, toCanvasPoint } from "./strokes";
+import { drawAll, drawStroke } from "./strokes";
 
 interface Props {
   /** A draft to start from, restored after a reload. */

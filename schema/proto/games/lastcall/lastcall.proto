@@ -1,0 +1,484 @@
+syntax = "proto3";
+
+package lastcall.v1;
+
+option go_package = "github.com/mintthiha/party-games/server/internal/games/lastcall/pb;pb";
+
+// Wire messages for Last Call, a deadly quiz played on phones with an optional
+// main screen. Carried inside the core protocol's GameEvent / GameAction
+// envelopes as proto3 JSON.
+//
+// A match is a run of rounds and then a race:
+//
+//   1. Question: everyone, ghosts included, answers one trivia question.
+//   2. Reveal: the answer, and who it sends to the Killing Floor: the living
+//      who got it wrong, or all the living after too many safe rounds in a row.
+//   3. The Killing Floor, if anyone was sent: one challenge, which decides who
+//      of them becomes a ghost. Everyone else poisons, votes or bets.
+//   4. Round results: the money so far.
+//
+// Once one player is left alive (after a minimum number of rounds) or the
+// rounds run out, the Escape begins: the survivor and every ghost race for the
+// exit with the dark behind them, and a ghost who catches the survivor takes
+// their body. The first one out wins.
+//
+// Broadcasts go to the whole room, main screen included, and never carry a
+// choice before its reveal: not a trivia answer, a poisoned glass, a vote or a
+// bet. Private messages ("Your...") go to one player.
+
+// The challenges of the Killing Floor.
+enum Challenge {
+  CHALLENGE_UNSPECIFIED = 0;
+  // Pick a glass. Some are poisoned, by the players who are safe.
+  CHALLENGE_POISON = 1;
+  // Repeat a pattern of lit tiles.
+  CHALLENGE_MEMORY = 2;
+  // The longest word from the same letters.
+  CHALLENGE_SCRAMBLE = 3;
+  // As many sums as you can.
+  CHALLENGE_SUMS = 4;
+  // Draw; the drawing voted worst loses.
+  CHALLENGE_SKETCH = 5;
+  // Take money: the highest and the lowest bids lose.
+  CHALLENGE_GREED = 6;
+  // Take the money or refuse it.
+  CHALLENGE_BETRAY = 7;
+  // Write an answer; the one voted dullest loses.
+  CHALLENGE_QUIP = 8;
+}
+
+// Where a challenge is. Each challenge uses the steps it needs, in this order.
+enum Step {
+  STEP_UNSPECIFIED = 0;
+  // Something is shown and nobody can act: the memory pattern.
+  STEP_WATCH = 1;
+  // The players who are not at risk act: they choose which glasses to poison.
+  STEP_POISON = 2;
+  // The players at risk act. In some challenges everyone else may bet.
+  STEP_PLAY = 3;
+  // Everyone votes on what was made, never for their own.
+  STEP_VOTE = 4;
+}
+
+// Why the living were sent to the Killing Floor.
+enum FloorReason {
+  FLOOR_REASON_UNSPECIFIED = 0;
+  // Nobody was sent.
+  FLOOR_REASON_NONE = 1;
+  // They answered wrong, or not at all.
+  FLOOR_REASON_WRONG = 2;
+  // All the living have been right too many rounds in a row.
+  FLOOR_REASON_STREAK = 3;
+  // The rounds ran out with several still alive: only one leaves.
+  FLOOR_REASON_SHOWDOWN = 4;
+}
+
+// How a match ended.
+enum Ending {
+  ENDING_UNSPECIFIED = 0;
+  // Someone reached the exit.
+  ENDING_ESCAPED = 1;
+  // The dark took everyone, or everyone but one; the furthest along wins.
+  ENDING_DARK = 2;
+  // The host ended it, or too many players left. Nobody wins.
+  ENDING_EARLY = 3;
+}
+
+// Sent as StartGame.options (proto3-JSON). The zero value of every field is
+// the default, so an empty message is the recommended game.
+message StartOptions {
+  // Trivia rounds before the Escape at the latest: 3 to 15. 0 means 9. The
+  // fewest is two thirds of this.
+  int32 max_rounds = 1;
+  // Seconds to answer a trivia question: 10 to 30. 0 means 15.
+  int32 question_seconds = 2;
+  // Challenges left out of the pool.
+  repeated Challenge disabled = 3;
+}
+
+// ── Things several messages carry ───────────────────────────────────────────
+
+// One player's line on the leaderboard.
+message Standing {
+  string player_id = 1;
+  // 1 is the top. Equal money shares a rank.
+  int32 rank = 2;
+  bool alive = 3;
+  int32 money = 4;
+  int32 correct = 5;
+  int32 asked = 6;
+  // They have left the match. Their line stays.
+  bool left = 7;
+}
+
+// One player's place in the Escape.
+message Runner {
+  string player_id = 1;
+  // This is the one with a body. Everyone else running is a ghost.
+  bool alive = 2;
+  // Spaces from the exit. 0 or less is out of the door.
+  int32 distance = 3;
+  // The dark has them. They run no further.
+  bool caught = 4;
+}
+
+// One pen stroke: x0, y0, x1, y1, ... each in 0..1000. One point is a dot.
+message Stroke {
+  repeated int32 points = 1;
+}
+
+// A drawing, in one colour of ink and one width of pen.
+message Drawing {
+  repeated Stroke strokes = 1;
+}
+
+// A drawing or a written answer, up for the vote with no name on it.
+message Entry {
+  // "A", "B", ...
+  string id = 1;
+  string text = 2;
+  Drawing drawing = 3;
+}
+
+// ── Server to client ────────────────────────────────────────────────────────
+
+message LastcallServerMessage {
+  oneof body {
+    MatchIntro match_intro = 1;
+    QuestionPhase question_phase = 2;
+    Progress progress = 3;
+    YourPick your_pick = 4;
+    QuestionReveal question_reveal = 5;
+    FloorIntro floor_intro = 6;
+    FloorStep floor_step = 7;
+    YourMove your_move = 8;
+    YourSum your_sum = 9;
+    YourEntry your_entry = 10;
+    FloorReveal floor_reveal = 11;
+    RoundResults round_results = 12;
+    EscapeIntro escape_intro = 13;
+    EscapeQuestion escape_question = 14;
+    YourSelection your_selection = 15;
+    EscapeResults escape_results = 16;
+    GameOver game_over = 17;
+    Paused paused = 18;
+    Resumed resumed = 19;
+  }
+}
+
+// The match begins: who is playing, all of them alive.
+message MatchIntro {
+  repeated string player_ids = 1;
+  int32 min_rounds = 2;
+  int32 max_rounds = 3;
+  int32 seconds = 4;
+  // What the host of the show says, in the match's language. Every "line"
+  // field below is the same thing.
+  string line = 5;
+}
+
+message QuestionPhase {
+  int32 round = 1; // from 1
+  int32 max_rounds = 2;
+  string category = 3;
+  int32 difficulty = 4; // 1 to 3
+  string question = 5;
+  repeated string answers = 6; // always 4
+  int32 seconds = 7;
+  string line = 8;
+}
+
+// Who the current phase is waiting on, and who has acted: never what they did.
+message Progress {
+  repeated string done_ids = 1;
+  repeated string waiting_ids = 2;
+}
+
+// The answer this player gave to the trivia question.
+message YourPick {
+  int32 answer = 1;
+}
+
+message QuestionReveal {
+  message Pick {
+    string player_id = 1;
+    // The place of their answer, or -1 for none.
+    int32 answer = 2;
+    bool correct = 3;
+  }
+  int32 correct = 1;
+  string explanation = 2;
+  repeated Pick picks = 3;
+  // What each right answer earned.
+  int32 reward = 4;
+  FloorReason reason = 5;
+  repeated string at_risk_ids = 6;
+  int32 seconds = 7;
+  string line = 8;
+}
+
+// The Killing Floor opens: which challenge, and who is on it.
+message FloorIntro {
+  Challenge challenge = 1;
+  FloorReason reason = 2;
+  repeated string at_risk_ids = 3;
+  int32 seconds = 4;
+  string line = 5;
+  // Someone alone on the floor has nobody to beat, so they have to reach this
+  // score instead. 0 when it does not apply.
+  int32 target = 6;
+}
+
+// One step of the challenge begins. Only the fields the challenge uses are
+// set.
+message FloorStep {
+  Challenge challenge = 1;
+  Step step = 2;
+  int32 seconds = 3;
+  repeated string at_risk_ids = 4;
+
+  // Poison: how many glasses.
+  int32 glasses = 5;
+  // Memory: the grid is grid x grid, and this many tiles were lit. lit is
+  // which, numbered left to right and top to bottom, only while they show.
+  int32 grid = 6;
+  int32 lit_count = 7;
+  repeated int32 lit = 8;
+  // Scramble: the letters, in capitals.
+  repeated string letters = 9;
+  // Sketch and quip: what to draw or answer, and the entries once the vote
+  // opens.
+  string prompt = 10;
+  repeated Entry entries = 11;
+  // Quip: the longest answer allowed, in characters.
+  int32 max_length = 12;
+  // Greed: the least and most that can be taken, in steps.
+  int32 least = 13;
+  int32 most = 14;
+  int32 increment = 15;
+  // Betray: the money on the table.
+  int32 pot = 16;
+  // As in FloorIntro.
+  int32 target = 17;
+  // Players who are not at risk may bet on who dies in this step.
+  bool bets = 18;
+}
+
+// What this player did in the current step, as the server took it, so a phone
+// that reloads still knows. A drawing comes back with no strokes.
+message YourMove {
+  FloorMove move = 1;
+}
+
+// The sum this player has to do now.
+message YourSum {
+  int32 index = 1; // from 0
+  string text = 2;
+  repeated int32 choices = 3;
+  int32 correct = 4; // how many they have right so far
+  // Their last answer was wrong, so this one cannot be answered for this many
+  // milliseconds.
+  int32 locked_ms = 5;
+  // There are no more sums.
+  bool finished = 6;
+}
+
+// Which entry on the ballot is this player's own. Sent as the vote opens.
+message YourEntry {
+  string entry_id = 1;
+}
+
+message FloorReveal {
+  // How one player at risk did. Only the fields the challenge uses are set.
+  message Result {
+    string player_id = 1;
+    bool died = 2;
+    int32 money = 3;
+    // They handed nothing in, so the challenge's timeout rule was used.
+    bool missed = 4;
+    int32 glass = 5;
+    repeated int32 tiles = 6;
+    // Memory: right tiles less wrong ones. Scramble: letters. Sums: how many
+    // were right. Greed: the money taken. Sketch and quip: votes against.
+    int32 score = 7;
+    string word = 8;
+    bool word_valid = 9;
+    bool took = 10;
+    Entry entry = 11;
+  }
+  // A glass someone who was safe poisoned. player_id is empty for the one the
+  // house poisoned because nobody did.
+  message Poisoning {
+    string player_id = 1;
+    int32 glass = 2;
+    int32 money = 3;
+  }
+  // A bet on who would die. target_id is empty for "nobody".
+  message Bet {
+    string player_id = 1;
+    string target_id = 2;
+    bool won = 3;
+    int32 money = 4;
+  }
+  Challenge challenge = 1;
+  FloorReason reason = 2;
+  repeated Result results = 3;
+  repeated Poisoning poisonings = 4;
+  repeated Bet bets = 5;
+  // Memory: the pattern, again.
+  repeated int32 lit = 6;
+  int32 grid = 7;
+  // Scramble: one of the longest words there was.
+  string best_word = 8;
+  // Sketch and quip: nobody voted, so the house chose.
+  bool house_chose = 9;
+  string prompt = 10;
+  int32 seconds = 11;
+  string line = 12;
+}
+
+message RoundResults {
+  int32 round = 1;
+  int32 max_rounds = 2;
+  repeated Standing standings = 3;
+  // Everyone was dead, so this player was brought back.
+  string revived_id = 4;
+  // What comes next: the Showdown, the Escape, or (neither) another question.
+  bool showdown_next = 5;
+  bool escape_next = 6;
+  int32 seconds = 7;
+  string line = 8;
+}
+
+message EscapeIntro {
+  repeated Runner runners = 1;
+  // The length of the corridor, in spaces.
+  int32 length = 2;
+  int32 seconds = 3;
+  string line = 4;
+}
+
+message EscapeQuestion {
+  int32 turn = 1;
+  string category = 2;
+  // Always 3. The one who is alive only answers the first 2.
+  repeated string options = 3;
+  int32 seconds = 4;
+  repeated Runner runners = 5;
+  // Where the dark is, in spaces from the exit, and how far it moves at the
+  // end of this turn (0 before it wakes).
+  int32 dark = 6;
+  int32 dark_step = 7;
+}
+
+// The options this player handed in as belonging.
+message YourSelection {
+  repeated int32 selected = 1;
+}
+
+message EscapeResults {
+  message Option {
+    string text = 1;
+    bool belongs = 2;
+  }
+  message Move {
+    string player_id = 1;
+    bool submitted = 2;
+    repeated int32 selected = 3;
+    int32 gained = 4;
+    // Money for a category judged without a mistake.
+    int32 money = 5;
+  }
+  int32 turn = 1;
+  string category = 2;
+  repeated Option options = 3;
+  repeated Move moves = 4;
+  // A ghost caught the living player and took their body.
+  string thief_id = 5;
+  string victim_id = 6;
+  // Who the dark took this turn.
+  repeated string caught_ids = 7;
+  int32 dark = 8;
+  // Everyone after all of that.
+  repeated Runner runners = 9;
+  int32 seconds = 10;
+  string line = 11;
+}
+
+message GameOver {
+  // Empty when the match ended early.
+  string winner_id = 1;
+  Ending ending = 2;
+  repeated Standing standings = 3;
+  // The final places in the corridor, empty if the Escape never began.
+  repeated Runner runners = 4;
+  string line = 5;
+}
+
+// The host stopped the clock with this much left.
+message Paused {
+  int32 seconds = 1;
+}
+
+message Resumed {
+  int32 seconds = 1;
+}
+
+// ── Client to server ────────────────────────────────────────────────────────
+
+message LastcallClientMessage {
+  oneof body {
+    PickAnswer pick_answer = 1;
+    FloorMove floor_move = 2;
+    SubmitSelection submit_selection = 3;
+    // Host only.
+    HostNext host_next = 4;
+    HostPause host_pause = 5;
+    HostResume host_resume = 6;
+    HostEnd host_end = 7;
+    Finish finish = 8;
+  }
+}
+
+// Answer the trivia question. One answer, final.
+message PickAnswer {
+  int32 answer = 1;
+}
+
+// Something done on the Killing Floor. Which one is allowed depends on the
+// challenge, the step and whether the sender is at risk.
+message FloorMove {
+  message Tiles {
+    repeated int32 tiles = 1;
+  }
+  message SumAnswer {
+    int32 index = 1;
+    int32 answer = 2;
+  }
+  oneof move {
+    int32 poison = 1; // which glass to poison
+    int32 drink = 2; // which glass to drink
+    Tiles tiles = 3;
+    string word = 4;
+    SumAnswer sum = 5;
+    Drawing drawing = 6;
+    int32 take = 7; // how much money to take
+    bool betray = 8; // true takes the money, false refuses it
+    string text = 9;
+    string vote = 10; // an entry id
+    string bet = 11; // the player who will die, or empty for nobody
+  }
+}
+
+// The options that belong to the category. An empty list is an answer too:
+// none of them do.
+message SubmitSelection {
+  repeated int32 selected = 1;
+}
+
+message HostNext {}
+message HostPause {}
+message HostResume {}
+message HostEnd {}
+// Close the final screen and go back to the lobby.
+message Finish {}

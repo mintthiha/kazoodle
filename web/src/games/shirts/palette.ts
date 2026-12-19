@@ -2,8 +2,7 @@
 // server/internal/games/shirts/art.go, which is the side that decides: a colour
 // missing here is merely not offered, one missing there is refused.
 
-/** Points on a drawing are in 0..CANVAS_SIZE on both axes. */
-export const CANVAS_SIZE = 1000;
+export { CANVAS_SIZE } from "../../drawing/points";
 
 /** The server's caps on one drawing (shirts.maxStrokes, shirts.maxPoints). */
 export const MAX_STROKES = 400;

@@ -24,6 +24,7 @@ import (
 	"github.com/mintthiha/party-games/server/internal/games/fibblash"
 	"github.com/mintthiha/party-games/server/internal/games/friendprint"
 	"github.com/mintthiha/party-games/server/internal/games/imposter"
+	"github.com/mintthiha/party-games/server/internal/games/lastcall"
 	"github.com/mintthiha/party-games/server/internal/games/meltdown"
 	"github.com/mintthiha/party-games/server/internal/games/shirts"
 	"github.com/mintthiha/party-games/server/internal/games/wavelength"
@@ -51,6 +52,7 @@ func main() {
 	games.Register("friendprint", friendprint.New())
 	games.Register("encore", encore.New())
 	games.Register("wordworks", wordworks.New())
+	games.Register("lastcall", lastcall.New())
 
 	mgr := room.NewManager(ctx, games)
 

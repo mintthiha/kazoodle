@@ -13,7 +13,7 @@ import {
   type HistoryAction,
   type PadStroke,
 } from "./history";
-import { farEnough, fromDrawing, toCanvasPoint, toDrawing } from "./strokes";
+import { fromDrawing, toDrawing } from "./strokes";
 
 const ink = (n: number): PadStroke => ({ color: "#111111", width: 14, erase: false, points: [n, n, n + 10, n + 10] });
 const eraser: PadStroke = { color: "", width: 28, erase: true, points: [5, 5] };
@@ -91,17 +91,6 @@ describe("pad limits", () => {
 });
 
 describe("strokes", () => {
-  it("maps screen positions onto the square and clamps the edges", () => {
-    expect(toCanvasPoint(150, 75, 300)).toEqual([500, 250]);
-    expect(toCanvasPoint(-20, 400, 300)).toEqual([0, 1000]);
-  });
-
-  it("drops points too close to the last", () => {
-    expect(farEnough([], 0, 0)).toBe(true);
-    expect(farEnough([10, 10], 12, 11)).toBe(false);
-    expect(farEnough([10, 10], 14, 10)).toBe(true);
-  });
-
   it("round-trips through the wire's shape, without a colour on the eraser", () => {
     const d = toDrawing([ink(1), { ...eraser, color: "#e53935" }]);
     expect(d.strokes[1].color).toBe("");

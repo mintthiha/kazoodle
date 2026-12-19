@@ -10,6 +10,7 @@ import {
 import { EncoreGame, EncoreLobbySetup, EncoreScreen, encoreDefaultOptions, encoreRules } from "./encore";
 import { ImposterGame, ImposterLobbySetup, IMPOSTER_RULES, LocalImposter, imposterDefaultOptions } from "./imposter";
 import { FibblashGame, FibblashLobbySetup, FibblashScreen, fibblashDefaultOptions, fibblashRules } from "./fibblash";
+import { LastCallGame, LastCallScreen, LastcallLobbySetup, lastcallDefaultOptions, lastcallRules } from "./lastcall";
 import { MeltdownGame, MeltdownLobbySetup, MeltdownScreen, meltdownDefaultOptions, meltdownRules } from "./meltdown";
 import { ShirtsGame, ShirtsLobbySetup, ShirtsScreen, shirtsDefaultOptions, shirtsRules } from "./shirts";
 import { LocalWavelength, WavelengthGame, WavelengthLobbySetup, wavelengthDefaultOptions, wavelengthRules } from "./wavelength";
@@ -253,6 +254,23 @@ export const GAMES: GameListing[] = [
     cover: "#121212",
     ink: "#e6e0d2",
     accent: "#782e93",
+  },
+  {
+    id: "lastcall",
+    online: {
+      view: LastCallGame,
+      screen: LastCallScreen,
+      Setup: LastcallLobbySetup,
+      defaultOptions: lastcallDefaultOptions,
+      rules: lastcallRules,
+      startKey: "lobby.startLastcall",
+      maxPlayers: 12,
+    },
+    nameKey: "game.lastcall.name",
+    hookKey: "game.lastcall.hook",
+    lengthKey: "game.lastcall.length",
+    minPlayers: 3,
+    cover: "#e23d4f",
   },
 ];
 

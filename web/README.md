@@ -75,6 +75,10 @@ src/
                          phones and the TV both show), a phone view and a TV view
   games/wordworks/       WordWorks: view.ts (pure fold), editor.ts (every tap of
                          the answer builder), a phone view and a TV view
+  games/lastcall/        Last Call: view.ts (pure fold), floor/ (one phone screen
+                         per challenge), parts/ (what phones and the TV share),
+                         a phone view and a TV view
+  drawing/               canvas points, shared by the games with a drawing pad
   clock/                 the shared server-clock countdown
   games/imposter/local/  Imposter on one phone: no server, no socket
     localGame.ts           the rules, as pure functions

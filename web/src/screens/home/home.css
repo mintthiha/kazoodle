@@ -395,6 +395,34 @@
   filter: drop-shadow(0 0.3em 0.5em rgba(30, 10, 30, 0.18));
 }
 
+.pc-glass {
+  display: block;
+  width: 3em;
+  height: 4em;
+  border: 0.3em solid #2b0509;
+  border-top: 0;
+  border-radius: 0 0 0.7em 0.7em;
+  background: linear-gradient(transparent 35%, #ffd60a 35%);
+}
+
+.pc-exit {
+  padding: 0.3em 0.7em;
+  border-radius: 0.2em;
+  background: #3df08e;
+  color: #04140b;
+  font-family: var(--display);
+  font-size: 1.9em;
+  font-weight: 800;
+}
+
+.pc-ghost {
+  display: block;
+  width: 4em;
+  height: 4em;
+  border: 0.35em dashed #2b0509;
+  border-radius: 50%;
+}
+
 /* --------------------------------------------------------------------------
    Cover art: each game's hero.
    -------------------------------------------------------------------------- */
@@ -658,6 +686,43 @@
   background: var(--accent);
   color: var(--ink);
   box-shadow: 0 3px 0 color-mix(in oklab, var(--accent) 55%, #000000);
+}
+
+/* Last Call: the corridor. A ghost (the hollow face) runs behind the one
+   player who still has a body, and the only light is the way out. */
+.cover-corridor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 12px;
+  background: #0b0607;
+}
+
+.cover-ghost,
+.cover-body {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+.cover-ghost {
+  border: 3px dashed #f5f5f0;
+}
+
+.cover-body {
+  margin-right: 26px;
+  background: #ffd60a;
+}
+
+.cover-exit {
+  padding: 18px 12px;
+  border-radius: 4px;
+  background: #3df08e;
+  color: #04140b;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .cover-letter {

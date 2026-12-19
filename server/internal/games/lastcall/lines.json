@@ -1,0 +1,81 @@
+{
+  "intro": [
+    ["Good evening, and welcome to Last Call. I’m Vesper Knell. The doors are locked for your comfort.", "Bonsoir et bienvenue à Last Call. Ici Vesper Knell. Les portes sont verrouillées, pour votre confort."],
+    ["You’re on the air with Vesper Knell. Please speak clearly, and scream away from the microphone.", "Vous êtes à l’antenne avec Vesper Knell. Parlez clairement, et criez loin du micro."],
+    ["It’s midnight, the phones are dead, and so are last week’s guests. Let’s play.", "Il est minuit, les lignes sont mortes, et les invités de la semaine dernière aussi. Jouons."]
+  ],
+  "question": [
+    ["An easy one. They all were, to somebody.", "Une facile. Elles le sont toutes, pour quelqu’un."],
+    ["Take your time. Not that much of it.", "Prenez votre temps. Pas trop quand même."],
+    ["Our lawyers ask me to say: good luck.", "Nos avocats me prient de vous dire : bonne chance."],
+    ["The phone is ringing. It’s for you.", "Le téléphone sonne. C’est pour vous."],
+    ["Think carefully. The floor is listening.", "Réfléchissez bien. Le plancher écoute."],
+    ["This next one closed a theatre.", "La suivante a fait fermer un théâtre."]
+  ],
+  "right": [
+    ["All correct. How disappointing for the caterers.", "Tout est juste. Quelle déception pour le traiteur."],
+    ["Nobody wrong? I had the floor polished for nothing.", "Aucune erreur ? J’ai fait cirer le plancher pour rien."],
+    ["Safe, for now. Don’t get comfortable.", "Hors de danger, pour l’instant. Ne vous installez pas."]
+  ],
+  "wrong": [
+    ["Wrong answers go downstairs. Mind the step, it’s the last one.", "Les mauvaises réponses descendent. Attention à la marche, c’est la dernière."],
+    ["Oh, what a shame. Trapdoor, please.", "Oh, quel dommage. La trappe, s’il vous plaît."],
+    ["Not quite. The Killing Floor has your table ready.", "Pas tout à fait. Votre table est prête au Plancher fatal."]
+  ],
+  "streak": [
+    ["Too clever by half. Everybody downstairs.", "Bien trop malin, tout ça. Tout le monde en bas."],
+    ["You’ve been right so often the sponsors are worried. All of you, down.", "Tant de bonnes réponses, les sponsors s’inquiètent. Tout le monde descend."]
+  ],
+  "floor": [
+    ["Same rules as always: there were no survivors to complain.", "Les règles habituelles : personne n’a survécu pour s’en plaindre."],
+    ["Smile. This is the part people tune in for.", "Souriez. C’est pour ce moment que les gens nous regardent."],
+    ["The house provides the game. You provide the screaming.", "La maison fournit le jeu. Vous fournissez les cris."],
+    ["Do sign the waiver. It’s the wall you’re leaning on.", "Signez la décharge. C’est le mur contre lequel vous êtes."]
+  ],
+  "showdown": [
+    ["Too many of you are still breathing. One exit, one guest. Let’s count.", "Vous êtes trop à respirer encore. Une sortie, une place. Comptons."]
+  ],
+  "deaths": [
+    ["Lovely. Do stay for the rest of the show. You have to.", "Charmant. Restez donc pour la suite. Vous n’avez pas le choix."],
+    ["A round of applause, and a moment of silence. In that order.", "Une salve d’applaudissements, puis une minute de silence. Dans cet ordre."],
+    ["Gone, but still on the guest list.", "De l’autre côté, mais toujours sur la liste des invités."]
+  ],
+  "nobodyDied": [
+    ["Nobody died. I’ll be having a word with the props department.", "Aucun mort. Je vais dire deux mots aux accessoiristes."],
+    ["Everyone walks out. The audience would like its money back.", "Tout le monde ressort. Le public demande à se faire rembourser."]
+  ],
+  "results": [
+    ["Let’s see who’s rich. You can’t take it with you, but you can look at it.", "Voyons qui est riche. On n’emporte rien, mais on peut regarder."],
+    ["The money, while some of you still have pockets.", "L’argent, tant que certains ont encore des poches."]
+  ],
+  "revived": [
+    ["Everybody’s dead. We can’t do a show like this. You, richest one: up.", "Tout le monde est mort. Impossible de faire l’émission. Vous, le plus gros compte : debout."]
+  ],
+  "escape": [
+    ["There’s one way out, and one of you has legs. Everyone else, do feel free to take them.", "Il y a une sortie, et une seule personne a encore des jambes. Les autres, servez-vous."],
+    ["Somebody has left the fire exit open. Lights out soon.", "Quelqu’un a laissé l’issue de secours ouverte. Extinction des feux imminente."]
+  ],
+  "run": [
+    ["Run along.", "Courez donc."],
+    ["I do love a corridor.", "J’adore les couloirs."],
+    ["Do keep going. It’s better television.", "Continuez. C’est meilleur pour l’audience."]
+  ],
+  "steal": [
+    ["A body, barely used, changes hands.", "Un corps, presque neuf, change de propriétaire."],
+    ["Excuse me, was somebody using that?", "Pardon, quelqu’un s’en servait ?"]
+  ],
+  "dark": [
+    ["And the lights go out on somebody.", "Et la lumière s’éteint pour quelqu’un."],
+    ["The dark has had a little something.", "Le noir a pris un petit quelque chose."]
+  ],
+  "escaped": [
+    ["Out of the door, and into the car park. Our first survivor. What paperwork.", "La porte, puis le parking. Quelqu’un a survécu. Que de paperasse."],
+    ["Take a bow. Then take a taxi. Quickly.", "Saluez. Puis prenez un taxi. Vite."]
+  ],
+  "darkEnd": [
+    ["Nobody made it out, but somebody has to win. Closest to the door takes it.", "Personne n’est sorti, mais il faut bien que quelqu’un gagne. La victoire va à qui est le plus près de la porte."]
+  ],
+  "early": [
+    ["We seem to have lost our guests. We’ll be back after this.", "Nous avons perdu nos invités. Nous revenons tout de suite."]
+  ]
+}

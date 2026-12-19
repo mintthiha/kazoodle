@@ -1,0 +1,827 @@
+/* Last Call.
+
+   Phones keep the app's true-black flat style, and colour is spent on game
+   state only: marker yellow for what you chose and for money, red for danger
+   and death.
+
+   One idea runs through every screen: a living player is a solid face, and a
+   ghost is the same face hollowed out to its outline. So who is alive can be
+   read at a glance off any row of faces, and the words beside them agree.
+
+   The main screen is the exception, as in the other games: it is a lit
+   television set, in tv.css. */
+
+@import "./tv.css";
+
+.lc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+/* Your state, always in the corner: alive or not, and your money. */
+.lc-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.lc-me > span:first-child {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--ground);
+  font-size: var(--fs-small);
+}
+
+.lc-me[data-life="ghost"] > span:first-child {
+  background: transparent;
+  color: var(--text);
+  outline: 2px dashed var(--muted);
+  outline-offset: -2px;
+}
+
+.lc-lead {
+  margin: 0;
+  font-size: var(--fs-lead);
+}
+
+.lc-small-head {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lc-danger {
+  color: var(--negative);
+}
+
+.lc-title {
+  font-size: clamp(2.2rem, 11vw, 3.2rem);
+  line-height: 1;
+}
+
+.lc-title[data-died="true"] {
+  color: var(--negative);
+}
+
+.lc-title[data-won="true"] {
+  color: var(--accent);
+}
+
+.lc-center {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: auto 0;
+}
+
+.lc-stakes,
+.lc-target {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+  font-weight: 600;
+}
+
+/* Something this phone sent, or the right answer, as a slip. */
+.lc-mine,
+.lc-slip {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-slip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lc-paused {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--pill-warning-bg);
+  color: var(--pill-warning-ink);
+}
+
+.lc-money {
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ── Faces ──────────────────────────────────────────────────────────────── */
+
+.lc-face {
+  display: inline-grid;
+  flex: none;
+}
+
+.lc-face .avatar {
+  background: hsl(var(--hue) 75% 72%);
+  color: hsl(var(--hue) 60% 12%);
+}
+
+.lc-face[data-life="ghost"] .avatar {
+  background: transparent;
+  color: hsl(var(--hue) 75% 78%);
+  border: 2px dashed hsl(var(--hue) 60% 62%);
+}
+
+.lc-face[data-life="caught"] .avatar {
+  background: transparent;
+  color: var(--faint);
+  border: 2px dotted var(--control);
+}
+
+.lc-faces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lc-faces li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ── Seats: who the phase is still waiting on ───────────────────────────── */
+
+.lc-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lc-seat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.lc-seat-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.lc-seat-state {
+  font-size: var(--fs-small);
+}
+
+.lc-seat[data-done="true"] {
+  color: var(--text);
+}
+
+.lc-seat[data-done="true"] .lc-seat-state {
+  padding: 3px 10px;
+  border-radius: var(--radius-slip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-weight: 700;
+}
+
+/* ── Answering ──────────────────────────────────────────────────────────── */
+
+.lc-answers,
+.lc-two,
+.lc-bets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lc-answers {
+  margin-top: auto;
+}
+
+.lc-answer,
+.lc-big {
+  min-height: 72px;
+  padding: 12px 20px;
+  border-radius: var(--radius-card);
+  font-size: 1.2rem;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.lc-two {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.lc-big {
+  min-height: 112px;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.lc-bet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  text-align: left;
+}
+
+/* ── The challenges ─────────────────────────────────────────────────────── */
+
+.lc-glasses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.lc-glass {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 116px;
+  padding: 12px 8px;
+  border-radius: var(--radius-card);
+}
+
+.lc-glass-art {
+  flex: none;
+  width: 44px;
+  height: 56px;
+}
+
+.lc-glass-rim {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.lc-glass-drink {
+  fill: #8fb7c4;
+}
+
+.lc-glass-art[data-poisoned="true"] .lc-glass-drink {
+  fill: var(--negative);
+}
+
+.lc-vault {
+  display: grid;
+  grid-template-columns: repeat(var(--grid), 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+.lc-tile {
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: var(--radius-chip);
+  background: var(--raised);
+}
+
+.lc-tile[data-lit="true"],
+.lc-tile[aria-pressed="true"] {
+  background: var(--accent);
+}
+
+.lc-letters {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.lc-letter {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  padding: 0;
+  border-radius: var(--radius-slip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--display);
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+
+.lc-letter:disabled {
+  background: var(--surface);
+  color: var(--control);
+}
+
+.lc-word {
+  min-height: 1.2em;
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 3px solid var(--control);
+  font-family: var(--display);
+  font-size: clamp(1.8rem, 9vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+/* A zero-width space, so it holds its height while empty. */
+.lc-word[data-empty="true"]::before {
+  content: "\200b";
+}
+
+.lc-sum {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lc-sum-text {
+  margin: auto 0;
+  font-size: clamp(2.8rem, 15vw, 4.2rem);
+  text-align: center;
+}
+
+.lc-sum-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.lc-choice {
+  min-height: 84px;
+  border-radius: var(--radius-card);
+  font-family: var(--display);
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.lc-sum .hint {
+  min-height: 1.5em;
+  text-align: center;
+}
+
+/* A square of paper: the pad, and every finished drawing. */
+.lc-paper {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-slip);
+  background: var(--paper);
+  color: var(--paper-ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* touch-action: none, or a finger drawing downwards scrolls the page. */
+.lc-pad {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.lc-pad-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.lc-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.lc-amount {
+  margin: auto 0 0;
+  font-family: var(--display);
+  font-size: clamp(3.4rem, 19vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  color: var(--accent);
+}
+
+input.lc-slider[type="range"] {
+  width: 100%;
+  height: var(--tap);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--accent);
+}
+
+.lc-ballot {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.lc-ballot[data-kind="sketch"] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.lc-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-entry[data-picked="true"] > :first-child {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.lc-entry button {
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: var(--fs-body);
+}
+
+.lc-picked {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ── Who died ───────────────────────────────────────────────────────────── */
+
+.lc-results,
+.lc-poisonings,
+.lc-standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lc-results[data-kind="sketch"] {
+  gap: 14px;
+}
+
+.lc-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.lc-result[data-self="true"],
+.lc-standing[data-self="true"] {
+  background: var(--raised);
+}
+
+.lc-result-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lc-result-name,
+.lc-standing-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lc-result-name small,
+.lc-standing-name small {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.lc-verdict {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--ground);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.lc-result[data-died="true"] .lc-verdict {
+  background: var(--negative);
+  color: var(--on-colour);
+}
+
+.lc-poisonings li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lc-poisonings .lc-glass-art {
+  width: 24px;
+  height: 30px;
+}
+
+.lc-pattern {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+}
+
+.lc-pattern .lc-vault {
+  max-width: 11rem;
+  gap: 4px;
+}
+
+.lc-pattern .lc-tile {
+  border-radius: 4px;
+}
+
+.lc-standing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.lc-rank {
+  width: 1.6em;
+  text-align: center;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.lc-standing[data-left="true"] {
+  opacity: 0.55;
+}
+
+/* ── The corridor ───────────────────────────────────────────────────────────
+
+   --at is how far along a runner is, from 0 (the far end) to 1 (the door).
+   Each lane is a size container, so 100cqw is its own width and a runner is
+   placed with a transform alone. */
+
+.lc-track {
+  /* Lanes thin out as the table grows, or twelve would push the options off
+     the screen. */
+  --face: clamp(20px, 210px / var(--lanes), 30px);
+  --door: 62px;
+  position: relative;
+  overflow: hidden;
+  padding: 8px calc(var(--door) + 8px) 8px 8px;
+  border-radius: var(--radius-chip);
+  background: var(--raised);
+}
+
+.lc-lanes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  z-index: 2; /* over the dark: whoever it has taken stays faintly in sight */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lc-lane {
+  container-type: inline-size;
+  position: relative;
+  height: var(--face);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.lc-lane[data-self="true"] {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.lc-runner {
+  position: absolute;
+  display: grid;
+  inset: 0 auto 0 0;
+  width: var(--face);
+  transform: translateX(calc(var(--at) * (100cqw - var(--face))));
+}
+
+.lc-runner .avatar {
+  width: var(--face);
+  height: var(--face);
+  font-size: calc(var(--face) / 2);
+}
+
+.lc-lane[data-life="ghost"] .avatar {
+  background: var(--ground);
+}
+
+/* The dark covers everything behind where it has got to: a black sheet as
+   wide as the lanes, slid in from the far end. Asleep, it is off the track. */
+.lc-dark {
+  position: absolute;
+  z-index: 1;
+  inset: 0 calc(var(--door) + 8px) 0 0;
+  background: #000000;
+  border-right: 3px solid var(--negative);
+  transform: translateX(calc(-100% + var(--dark) * (100% - var(--face)) + var(--face) / 2));
+}
+
+.lc-track[data-dark="false"] .lc-dark {
+  transform: translateX(-101%);
+}
+
+.lc-exit {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 0 auto;
+  width: var(--door);
+  display: grid;
+  place-items: center;
+  background: #1fbf6b;
+  color: var(--on-colour);
+  font-size: var(--fs-small);
+  font-weight: 800;
+}
+
+.lc-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lc-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 20px;
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.lc-option[aria-pressed="true"],
+.lc-option[data-belongs="true"] {
+  background: var(--accent);
+  color: var(--on-colour);
+}
+
+.lc-option[data-belongs="false"] {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.lc-option small {
+  font-size: var(--fs-small);
+}
+
+.lc-news {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lc-news:empty {
+  display: none;
+}
+
+.lc-news p {
+  margin: 0;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+}
+
+.lc-news [data-kind="steal"] {
+  color: var(--accent);
+}
+
+.lc-news [data-kind="dark"] {
+  color: var(--pill-negative-ink);
+}
+
+/* ── Host panel and lobby setup ─────────────────────────────────────────── */
+
+.lc-host,
+.lc-setup-more {
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+}
+
+.lc-host summary,
+.lc-setup-more summary {
+  min-height: var(--tap-small);
+  padding: 12px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lc-host-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.lc-host-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.lc-setup-more > .lc-setup {
+  padding: 0 16px 16px;
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc-result,
+  .lc-standing {
+    animation: lc-land var(--t-arrive) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  .lc-tile[aria-pressed="true"],
+  .lc-option[aria-pressed="true"],
+  .lc-entry[data-picked="true"] > :first-child {
+    animation: pick var(--t-state) var(--ease-out);
+  }
+
+  /* The runners go first, then the dark comes on behind them. */
+  [data-stage="escapeResults"] .lc-runner {
+    animation: lc-run 900ms var(--ease-out) backwards;
+  }
+
+  [data-stage="escapeResults"] .lc-track[data-dark="true"] .lc-dark {
+    animation: lc-creep 900ms var(--ease-out) 900ms backwards;
+  }
+
+  @keyframes lc-land {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes lc-run {
+    from {
+      transform: translateX(calc(var(--from) * (100cqw - var(--face))));
+    }
+  }
+
+  @keyframes lc-creep {
+    from {
+      transform: translateX(calc(-100% + var(--dark-from) * (100% - var(--face)) + var(--was-dark) * var(--face) / 2));
+    }
+  }
+}

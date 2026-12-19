@@ -102,7 +102,7 @@ internal/postgres/  the accounts Store on Postgres: migrations, queries, and the
 internal/authhttp/  the /auth/ HTTP endpoints and the session cookie
 internal/room/      room manager + per-room goroutine, join/leave lifecycle
 internal/game/      Game interface + registry
-internal/games/     one package per game: imposter, wavelength, fibblash, shirts, meltdown, friendprint, encore, wordworks
+internal/games/     one package per game: imposter, wavelength, fibblash, shirts, meltdown, friendprint, encore, wordworks, lastcall
 internal/protocol/  generated wire types (do not edit; see ../schema)
 ```
 

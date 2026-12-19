@@ -25,6 +25,7 @@ const HERO_SCALE: Record<string, number> = {
   friendprint: 1.9,
   encore: 1.9,
   wordworks: 1.9,
+  lastcall: 1.9,
 };
 
 /** The soft floor shadows, as centre x, centre y, width and height in design

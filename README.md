@@ -49,6 +49,13 @@ mostly other people's words. Players build interview answers from their tiles,
 vote for a favourite, and points go to the author and to everyone whose words
 were used (main screen at `/wordworks/screen`). Its prompts and word banks
 are data, in `server/internal/games/wordworks/content.json`.
+**Last Call** is the ninth: a deadly quiz show for 3–12 players. Everyone
+answers the same question, and the living who get it wrong go down to the
+Killing Floor for one of eight challenges. Whoever dies plays on as a ghost,
+still earning. Once one player is left alive, everyone races down a corridor to
+the exit, and a ghost who catches the living one takes their body (main screen
+at `/lastcall/screen`). Its questions, categories, prompts and host lines are
+data, in the JSON files of `server/internal/games/lastcall`.
 Most of this README is still architecture direction that the code is growing
 into.
 
