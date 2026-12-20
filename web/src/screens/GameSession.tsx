@@ -6,6 +6,7 @@ import { GAMES, onlineGames } from "../games/registry";
 import { BackNav } from "./BackNav";
 import { ConnBanner } from "./ConnBanner";
 import { JoinScreen } from "./JoinScreen";
+import { JoinBackdrop } from "./JoinBackdrop";
 import { LobbyScreen } from "./LobbyScreen";
 import { OfflineNotice } from "./OfflineNotice";
 import { RoomNotice } from "./RoomNotice";
@@ -104,8 +105,9 @@ export function GameSession({ gameId, onExit }: Props) {
       {/* Before a room, the page wears the game's hub colours, so picking a
           game on the hub doesn't drop the player onto plain black. Its own
           element, not a background on the screen: the screen's entrance
-          animation would trap a fixed backdrop inside its box. */}
-      {!snapshot.room && <div className="join-backdrop" aria-hidden="true" />}
+          animation would trap a fixed backdrop inside its box. The cast's
+          scene from the hub carries on along its bottom. */}
+      {!snapshot.room && <JoinBackdrop />}
       {content}
     </>
   );

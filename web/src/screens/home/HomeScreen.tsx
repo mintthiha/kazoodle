@@ -4,12 +4,12 @@ import { type Locale, useT } from "../../i18n";
 import { GAMES } from "../../games/registry";
 import { useReducedMotion } from "../../motion";
 import { paletteFor } from "../gamePalette";
+import { SkitStage } from "../skits/SkitStage";
+import { useSkit } from "../skits/useSkit";
 import { AccountButton } from "./AccountButton";
-import { Chase } from "./Chase";
 import { GameSlide } from "./GameSlide";
 import { CAP_CENTRE, FRAME_W, LAYER_TRAVEL, type Layer, PHONE_CAP_CENTRE, fitWord } from "./slideMath";
 import { measureInk, useFontsReady, useStage } from "./stageHooks";
-import { useChase } from "./useChase";
 import { useParallax } from "./useParallax";
 import { useSlider } from "./useSlider";
 import "./fonts.css";
@@ -30,6 +30,12 @@ const INTRO_EASE = "cubic-bezier(0.22, 0.8, 0.3, 1)";
 const RISE_FIRST_MS = 250;
 const RISE_STEP_MS = 80;
 
+/** Where the cast's feet land, in design pixels: just under the hero on a
+ * desktop, and lower on a phone, where the hero fills the width and would
+ * hide them. */
+const FLOOR = 622;
+const PHONE_FLOOR = 730;
+
 // The hub: every game as a full-screen slide in its own colour, its name drawn
 // huge behind its cover art. It holds no connection — the socket opens only
 // once a game is picked (see GameSession), so browsing costs the server nothing.
@@ -45,12 +51,15 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
   const game = GAMES[slider.active];
   const localOnly = !game.online;
 
-  // One run for every slide, built once here, so all of them draw the same
-  // runners at the same moment (see Chase). Keyed on the run so each new one
-  // starts its animations from the beginning.
-  const run = useChase(!reduced, stage.u);
-  const windowW = 2 * (stage.left + (FRAME_W / 2) * stage.u);
-  const chase = run && <Chase key={run.key} run={run} windowW={windowW} u={stage.u} />;
+  // The cast's scene, the same one on every slide and at the same moment (see
+  // SkitStage), so it carries on unbroken through a change of slide. It plays
+  // across the whole window, which on a wide one is more than the frame.
+  const showing = useSkit();
+  const halfW = stage.left / stage.u + FRAME_W / 2;
+  const lane = { left: FRAME_W / 2 - halfW, right: FRAME_W / 2 + halfW };
+  const scene = showing && (
+    <SkitStage key={showing.skit.key} showing={showing} lane={lane} floor={stage.phone ? PHONE_FLOOR : FLOOR} />
+  );
 
   // A name is as wide as the frame allows on a desktop, and 92% of the part
   // of the frame a phone actually shows. Re-measured once the real font is in.
@@ -134,7 +143,7 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
     >
       <div className="hs-stage" ref={stageRef} onPointerDown={slider.onStagePointerDown}>
         {GAMES.map((g, i) => (
-          <GameSlide key={g.id} game={g} fit={fits[i]} frame={frame} chase={chase} ref={slider.slideRef(i)} />
+          <GameSlide key={g.id} game={g} fit={fits[i]} frame={frame} scene={scene} ref={slider.slideRef(i)} />
         ))}
       </div>
 

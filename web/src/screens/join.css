@@ -11,7 +11,19 @@
   position: fixed;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   background: var(--game-stage);
+}
+
+/* Where the cast's scene plays (JoinBackdrop): a line along the bottom, clear
+   of the language row, that the scene stands on. It has no height: its top
+   edge is the floor, and it is scaled from there so the cast is the hub's size. */
+.join-floor {
+  position: absolute;
+  left: 0;
+  bottom: 84px;
+  height: 0;
+  transform-origin: 0 0;
 }
 
 .app:has(.join-backdrop) {

@@ -1,0 +1,144 @@
+/* The cast's background scenes (SkitStage.tsx). All the movement is Web
+   Animations set from code; this only lays the pieces out and gives each its
+   resting state for the moments no animation is moving it. */
+
+.sk-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Placed across the screen by its animation, so it starts at the left edge.
+   Its top is set inline from the floor. */
+.sk-actor {
+  position: absolute;
+  left: 0;
+  width: var(--sk-size);
+  height: var(--sk-size);
+}
+
+/* The boxes inside an actor, one movement each. All of them turn and squash
+   about its feet: the pictures stand on a line 92.5% of the way down. */
+.sk-jump,
+.sk-hop,
+.sk-react,
+.sk-look {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 92.5%;
+}
+
+.sk-look img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The two pictures, one over the other; the pose track shows one at a time. */
+.sk-look .sk-cheer {
+  opacity: 0;
+}
+
+/* Stays on the floor under its actor. */
+.sk-shadow {
+  position: absolute;
+  left: 22%;
+  width: 56%;
+  top: calc(92.5% - 12px);
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 20, 40, 0.22), transparent);
+}
+
+/* A thrown thing. Its box sits on the floor at the stage's left edge; the
+   animation carries it across, and its arc box lifts it. See-through except
+   while it flies. */
+.sk-flight {
+  position: absolute;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.sk-arc {
+  width: 0;
+  height: 0;
+}
+
+/* Centred on the point it is at. */
+.sk-thing {
+  display: block;
+  translate: -50% -50%;
+}
+
+.sk-spin {
+  animation: sk-spin 0.9s linear infinite;
+}
+
+@keyframes sk-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* Rises from the floor. Flat until its animation lifts it. */
+.sk-net {
+  position: absolute;
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+}
+
+.sk-net svg {
+  display: block;
+}
+
+/* Bits of snow flying apart where a snowball hits. */
+.sk-splat {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.sk-splat span {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-radius: 50%;
+  background: #fffaf0;
+  border: 4px solid #2a1f24;
+}
+
+/* The lump that hit, flattened, and five bits flying off it. */
+.sk-splat span:nth-child(1) {
+  width: 34px;
+  height: 26px;
+  margin: -13px -17px;
+}
+
+.sk-splat span:nth-child(2) {
+  translate: -30px -22px;
+}
+
+.sk-splat span:nth-child(3) {
+  translate: 28px -26px;
+  scale: 0.8;
+}
+
+.sk-splat span:nth-child(4) {
+  translate: -26px 24px;
+  scale: 0.7;
+}
+
+.sk-splat span:nth-child(5) {
+  translate: 32px 18px;
+}
+
+.sk-splat span:nth-child(6) {
+  translate: 2px -38px;
+  scale: 0.6;
+}

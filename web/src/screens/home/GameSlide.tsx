@@ -10,8 +10,8 @@ interface Props {
   fit: WordFit;
   /** Where the design frame sits and how big it is drawn: the same for every slide. */
   frame: CSSProperties;
-  /** The cast running across the floor, the same on every slide; null between runs. */
-  chase: ReactNode;
+  /** The cast's scene on the floor, the same on every slide; null between scenes. */
+  scene: ReactNode;
   ref: Ref<HTMLElement>;
 }
 
@@ -40,14 +40,14 @@ const SHADOWS = [
 ] as const;
 
 /** One game's slide: its colour, its name drawn huge behind its cover, and its
- * props floating round it, with the cast now and then chasing each other
- * across the floor in between. Five layers, back to front, each moved as one
- * by the slider so that a change has depth (see useSlider); the chase sits
+ * props floating round it, with the cast now and then playing a little scene
+ * on the floor in between. Five layers, back to front, each moved as one
+ * by the slider so that a change has depth (see useSlider); the scene sits
  * between the first two and holds still through a change.
  *
  * The giant name is the slide's heading. A hidden slide is visibility: hidden,
  * so only the current game's heading is ever read out. */
-export function GameSlide({ game, fit, frame, chase, ref }: Props) {
+export function GameSlide({ game, fit, frame, scene, ref }: Props) {
   const { t } = useT();
   const props = propsFor(game.id, t);
 
@@ -122,10 +122,10 @@ export function GameSlide({ game, fit, frame, chase, ref }: Props) {
         </div>
 
         {/* Not a data-layer: the slider leaves it where it is through a change,
-            on both slides, so a runner is in the same place on the old slide
+            on both slides, so each of the cast is in the same place on the old slide
             and the new one and the wipe passes over it without a seam. */}
-        <div className="hs-layer hs-chase-layer" aria-hidden="true">
-          {chase}
+        <div className="hs-layer hs-scene-layer" aria-hidden="true">
+          {scene}
         </div>
 
         <div className="hs-layer" data-layer="shadow" aria-hidden="true">
