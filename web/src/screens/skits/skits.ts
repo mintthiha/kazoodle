@@ -3,7 +3,10 @@
 // a script: where everyone stands and walks, when they jump, change pose or
 // get hit, and what flies through the air. Pure, with no DOM and no timers, so
 // every scene can be checked without a browser. keyframes.ts turns a script
-// into animations; SkitStage.tsx plays them; director.ts picks the next one.
+// into animations; SkitStage.tsx plays them; next.ts picks the next one, and
+// director.ts runs the show. This file has the language scripts are written in
+// and the first few scenes; antics.ts has the sillier ones, and specials.ts the
+// ones that belong to one game.
 //
 // Times are milliseconds from the scene's start. Across the screen, a place is
 // a share of the visible width (0 the left edge, 1 the right), or just off one
@@ -14,6 +17,17 @@ export const SIZE = 180;
 
 export type Pose = "offer" | "cheer";
 export type Facing = "left" | "right";
+
+/** What a speech bubble holds: a little picture, or a few characters. Text is
+ * kept to things that read the same in every language the app speaks. */
+export type Mark = "heart" | "note" | "flake" | "cross" | { text: string };
+
+/** The pictures printed on the terrible shirts. */
+export const PRINTS = ["egg", "fish", "bolt", "eye"] as const;
+export type Print = (typeof PRINTS)[number];
+
+/** Something worn over a character's picture. */
+export type Wear = "disguise" | `shirt-${Print}`;
 
 /** A place across the screen: a share of the visible width, or just out of
  * sight past one edge. */
@@ -27,8 +41,9 @@ export interface Point {
   y: number;
 }
 
-/** One stretch of an actor's time: standing still (from === to) or hopping
- * from one spot to another. An actor's legs follow on from each other with no
+/** One stretch of an actor's time: standing still (from === to), hopping from
+ * one spot to another, or sailing there without a hop, which is only for while
+ * it is in the air (Part.leap). An actor's legs follow on from each other with no
  * gaps, from 0 to the end of the scene. */
 export interface Leg {
   t0: number;
@@ -41,7 +56,31 @@ export interface Leg {
 export interface Jump {
   t0: number;
   t1: number;
+  /** Its highest point above the floor. */
   height: number;
+  /** How far above the floor it lands: 0, unless it lands on something. It
+   * stays at that level until its next jump, which starts from there. */
+  to: number;
+}
+
+/** Something a whole body does: feet shooting out from under it, a somersault,
+ * being squashed flat, crouching to be jumped over, coming out of an explosion
+ * black all over, or hanging helplessly in the air. */
+export type MoveKind = "slip" | "flip" | "flat" | "duck" | "charred" | "dangle";
+
+export interface Move {
+  t0: number;
+  t1: number;
+  kind: MoveKind;
+  /** Which way across the screen it goes: 1 is right, -1 left. */
+  dir: 1 | -1;
+}
+
+/** A speech bubble over an actor's head, from t0 until t1. */
+export interface Say {
+  t0: number;
+  t1: number;
+  mark: Mark;
 }
 
 export interface Change<T> {
@@ -60,18 +99,44 @@ export interface Actor {
   facings: Change<Facing>[];
   /** When something hits it. */
   hits: number[];
+  /** One at a time, in order. */
+  moves: Move[];
+  says: Say[];
+  /** What it has on, from each time on. The first is at 0. */
+  wears: Change<Wear | null>[];
 }
 
-/** Something thrown: it arcs from one point to another, peaking at `apex`. */
+export type ThingKind =
+  | "snow"
+  | "ball"
+  | "tomato"
+  | "heart"
+  | "disguise"
+  | "tile"
+  | "banana"
+  | "bomb"
+  | "boom"
+  | "boulder"
+  | "trampoline"
+  | "ufo"
+  | "beam";
+
+/** Something thrown: it arcs from one point to another, peaking at `apex`. One
+ * that goes nowhere is a thing lying about, for as long as the flight lasts. */
 export interface Flight {
   t0: number;
   t1: number;
   from: Point;
   to: Point;
   apex: number;
-  kind: "snow" | "ball";
+  kind: ThingKind;
+  /** The letter on a tile. */
+  letter?: string;
   /** Bursts where it lands. */
   splat: boolean;
+  /** How many times its size it is when it sets off, and when it lands. It
+   * grows up from the floor, so its height above it grows as well. */
+  scale?: [number, number];
 }
 
 /** A volleyball net, standing at a spot from `up` until `down`. */
@@ -81,12 +146,28 @@ export interface Net {
   down: number;
 }
 
-export type SkitKind = "chase" | "turnabout" | "conga" | "snowball" | "volleyball" | "jumpoff";
+export type SkitKind =
+  | "chase"
+  | "turnabout"
+  | "conga"
+  | "snowball"
+  | "volleyball"
+  | "jumpoff"
+  | "banana"
+  | "potato"
+  | "avalanche"
+  | "tower"
+  | "leapfrog"
+  | "trampoline"
+  | "ufo"
+  | "special";
 
 export interface Skit {
   /** Counts up, so a new scene is never mistaken for the last one. */
   key: number;
   kind: SkitKind;
+  /** The one game whose screens this scene plays on. Left out, it plays on any. */
+  game?: string;
   duration: number;
   actors: Actor[];
   flights: Flight[];
@@ -100,33 +181,25 @@ const CROSS_MS = 4800;
 /** How far behind the one in front each chaser starts. */
 const LAG_MS = 900;
 /** Walking on to a spot, and off again. */
-const WALK_MS = 1300;
-/** How likely the pair just seen chasing comes back the other way. */
-const TURNABOUT_ODDS = 0.4;
+export const WALK_MS = 1300;
 /** Where the two in a standing scene stand. Clear of the hub's hero in the
  * middle and of the floating pieces nearest the floor, and inside a phone's
  * narrower view. */
-const SPOTS: [number, number] = [0.14, 0.8];
-/** How likely a chase has three in it instead of two. */
-const CONGA_ODDS = 0.2;
-/** How often each scene comes up, relative to the others. */
-const WEIGHTS: [SkitKind, number][] = [
-  ["chase", 3],
-  ["snowball", 2],
-  ["volleyball", 2],
-  ["jumpoff", 1],
-];
+export const SPOTS: [number, number] = [0.14, 0.8];
 
 const sign = (s: Spot) => (s === "offL" ? -Infinity : s === "offR" ? Infinity : s);
 
 /** Builds one actor's timeline, a step at a time, in order. */
-class Part {
+export class Part {
   private who: number;
   private legs: Leg[] = [];
   private jumps: Jump[] = [];
   private poses: Change<Pose>[];
   private facings: Change<Facing>[];
   private hits: number[] = [];
+  private moves: Move[] = [];
+  private says: Say[] = [];
+  private wears: Change<Wear | null>[] = [{ t: 0, value: null }];
   /** Where its timeline has got to, and where it is standing then. */
   private t = 0;
   private at: Spot;
@@ -140,10 +213,20 @@ class Part {
 
   /** Stands still until t0, then hops to `to`, facing the way it goes. */
   walk(t0: number, t1: number, to: Spot): this {
-    if (t0 < this.t) throw new Error(`walk at ${t0} starts before the last step ends at ${this.t}`);
+    return this.go(t0, t1, to, true);
+  }
+
+  /** Stands still until t0, then gets to `to` in a single jump, landing
+   * `level` above the floor. */
+  leap(t0: number, ms: number, to: Spot, height: number, level = 0): this {
+    return this.go(t0, t0 + ms, to, false).jump(t0, ms, height, level);
+  }
+
+  private go(t0: number, t1: number, to: Spot, hop: boolean): this {
+    if (t0 < this.t) throw new Error(`step at ${t0} starts before the last one ends at ${this.t}`);
     if (t0 > this.t) this.legs.push({ t0: this.t, t1: t0, from: this.at, to: this.at, hop: false });
     this.face(t0, sign(to) > sign(this.at) ? "right" : "left");
-    this.legs.push({ t0, t1, from: this.at, to, hop: true });
+    this.legs.push({ t0, t1, from: this.at, to, hop });
     this.t = t1;
     this.at = to;
     return this;
@@ -159,13 +242,29 @@ class Part {
     return this;
   }
 
-  jump(t0: number, ms: number, height: number): this {
-    this.jumps.push({ t0, t1: t0 + ms, height });
+  /** Jumps to `height` above the floor, and lands `to` above it. */
+  jump(t0: number, ms: number, height: number, to = 0): this {
+    this.jumps.push({ t0, t1: t0 + ms, height, to });
+    return this;
+  }
+
+  move(kind: MoveKind, t0: number, ms: number, dir: 1 | -1 = 1): this {
+    this.moves.push({ t0, t1: t0 + ms, kind, dir });
     return this;
   }
 
   hit(t: number): this {
     this.hits.push(t);
+    return this;
+  }
+
+  say(t0: number, ms: number, mark: Mark): this {
+    this.says.push({ t0, t1: t0 + ms, mark });
+    return this;
+  }
+
+  wear(t: number, value: Wear | null): this {
+    this.wears.push({ t, value });
     return this;
   }
 
@@ -182,6 +281,9 @@ class Part {
       poses: settle(this.poses),
       facings: settle(this.facings),
       hits: this.hits,
+      moves: [...this.moves].sort((a, b) => a.t0 - b.t0),
+      says: this.says,
+      wears: settle(this.wears),
     };
   }
 }
@@ -347,8 +449,6 @@ export function jumpoff(key: number, [a, b]: [number, number], random: () => num
   return { key, kind: "jumpoff", duration: end, actors: sides.map((s) => s.done(end)), flights: [], nets: [] };
 }
 
-// ── what comes next ────────────────────────────────────────────────────────
-
 /** `count` different cast members in a random order. */
 export function pickDistinct(castSize: number, count: number, random: () => number): number[] {
   const pool = Array.from({ length: castSize }, (_, i) => i);
@@ -358,47 +458,4 @@ export function pickDistinct(castSize: number, count: number, random: () => numb
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   return pool.slice(0, n);
-}
-
-/** Picks one of `kinds` by weight. */
-function pickKind(kinds: [SkitKind, number][], random: () => number): SkitKind {
-  const total = kinds.reduce((sum, [, w]) => sum + w, 0);
-  let roll = random() * total;
-  for (const [kind, w] of kinds) {
-    roll -= w;
-    if (roll < 0) return kind;
-  }
-  return kinds[kinds.length - 1][0];
-}
-
-/**
- * The scene after `prev` (null for the first). After a chase of two, the same
- * pair sometimes comes back the other way with the chaser now running away:
- * the old cartoon turnabout, never twice in a row. Otherwise any scene, by
- * weight, but never the same standing scene twice running. `random` is
- * Math.random in the app and a fixed sequence in tests.
- */
-export function nextSkit(prev: Skit | null, castSize: number, random: () => number = Math.random): Skit {
-  const key = (prev?.key ?? 0) + 1;
-  if (prev?.kind === "chase" && prev.actors.length === 2 && random() < TURNABOUT_ODDS) {
-    const [leader, chaser] = prev.actors;
-    const wentRight = leader.legs.some((l) => l.hop && l.to === "offR");
-    return chase(key, "turnabout", [chaser.who, leader.who], wentRight ? -1 : 1);
-  }
-  const kinds = WEIGHTS.filter(([kind]) => kind === "chase" || kind !== prev?.kind);
-  const kind = pickKind(kinds, random);
-  if (kind === "chase") {
-    const dir = random() < 0.5 ? 1 : -1;
-    const conga = castSize >= 3 && random() < CONGA_ODDS;
-    return chase(key, conga ? "conga" : "chase", pickDistinct(castSize, conga ? 3 : 2, random), dir);
-  }
-  const [a, b] = pickDistinct(castSize, 2, random);
-  if (kind === "snowball") return snowball(key, [a, b], random);
-  if (kind === "volleyball") return volleyball(key, [a, b], random);
-  return jumpoff(key, [a, b], random);
-}
-
-/** The quiet between one scene and the next, in milliseconds. */
-export function gapMs(random: () => number = Math.random): number {
-  return 1500 + random() * 3000;
 }

@@ -12,7 +12,8 @@ describe("director", () => {
     vi.useRealTimers();
   });
 
-  const make = () => createDirector({ castSize: 8, now: () => Date.now(), random: () => 0.3 });
+  const cast = ["duck", "frog", "cactus", "ghost", "toast", "monster", "cat", "penguin"];
+  const make = () => createDirector({ cast, now: () => Date.now(), random: () => 0.3 });
 
   it("starts the first scene a moment after someone starts watching", () => {
     const d = make();
@@ -81,5 +82,84 @@ describe("director", () => {
     vi.advanceTimersByTime(1600);
     expect(seen).toHaveBeenCalledTimes(1);
     expect(d.getSnapshot()?.skit.key).toBe(1);
+  });
+
+  describe("a game's own scene", () => {
+    it("plays first on a game a person chose", () => {
+      const d = make();
+      d.subscribe(() => {});
+      d.visit("shirts", true);
+      vi.advanceTimersByTime(1600);
+      expect(d.getSnapshot()?.skit.game).toBe("shirts");
+    });
+
+    it("never plays while the hub is moving on by itself", () => {
+      const d = make();
+      d.subscribe(() => {});
+      for (let i = 0; i < 200; i++) {
+        d.visit(i % 2 ? "shirts" : "lastcall", false);
+        vi.advanceTimersByTime(2600);
+        expect(d.getSnapshot()?.skit.game).toBeUndefined();
+      }
+    });
+
+    it("does not cut short a scene that plays everywhere, and comes next after it", () => {
+      const d = make();
+      d.subscribe(() => {});
+      vi.advanceTimersByTime(1600);
+      const showing = d.getSnapshot();
+      d.visit("shirts", true);
+      vi.advanceTimersByTime((showing?.skit.duration ?? 0) - 1);
+      expect(d.getSnapshot()).toBe(showing);
+      vi.advanceTimersByTime(1 + 2400);
+      expect(d.getSnapshot()?.skit.game).toBe("shirts");
+    });
+
+    it("skips the rest of a gap when someone arrives in one", () => {
+      const d = createDirector({ cast, now: () => Date.now(), random: () => 0.99 });
+      d.subscribe(() => {});
+      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(d.getSnapshot()?.skit.duration ?? 0);
+      expect(d.getSnapshot()).toBeNull();
+      d.visit("encore", true);
+      vi.advanceTimersByTime(1600);
+      expect(d.getSnapshot()?.skit.game).toBe("encore");
+    });
+
+    it("leaves with its game, once the wipe has covered it", () => {
+      const d = make();
+      d.subscribe(() => {});
+      d.visit("shirts", true);
+      vi.advanceTimersByTime(1600);
+      d.visit("lastcall", true);
+      vi.advanceTimersByTime(900);
+      expect(d.getSnapshot()?.skit.game).toBe("shirts");
+      vi.advanceTimersByTime(100);
+      expect(d.getSnapshot()).toBeNull();
+      vi.advanceTimersByTime(2400);
+      expect(d.getSnapshot()?.skit.game).toBe("lastcall");
+    });
+
+    it("carries on from the hub to the join screen of the same game", () => {
+      const d = make();
+      const leave = d.subscribe(() => {});
+      d.visit("shirts", true);
+      vi.advanceTimersByTime(1600);
+      const showing = d.getSnapshot();
+      leave();
+      d.subscribe(() => {});
+      d.visit("shirts", true);
+      vi.advanceTimersByTime(2000);
+      expect(d.getSnapshot()).toBe(showing);
+    });
+
+    it("falls back to the others for a game that has none", () => {
+      const d = make();
+      d.subscribe(() => {});
+      d.visit("chess", true);
+      vi.advanceTimersByTime(1600);
+      expect(d.getSnapshot()?.skit.key).toBe(1);
+      expect(d.getSnapshot()?.skit.game).toBeUndefined();
+    });
   });
 });

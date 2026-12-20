@@ -4,6 +4,11 @@ import { useStage } from "./home/stageHooks";
 import { SkitStage } from "./skits/SkitStage";
 import { useSkit } from "./skits/useSkit";
 
+interface Props {
+  /** The game about to be played, whose own scene can come up here. */
+  gameId: string;
+}
+
 /**
  * The join screen's backdrop: the game's hub colour across the whole window,
  * and the cast's scene playing along the bottom, the same show the hub was
@@ -13,8 +18,10 @@ import { useSkit } from "./skits/useSkit";
  * The scene is drawn in the hub's design pixels and scaled as the hub scales
  * them, so the cast is the same size on both pages.
  */
-export function JoinBackdrop() {
-  const showing = useSkit();
+export function JoinBackdrop({ gameId }: Props) {
+  const current = useSkit(gameId, true);
+  // Another game's own scene, left over from the hub, has no place here.
+  const showing = current?.skit.game && current.skit.game !== gameId ? null : current;
   const stage = useStage();
   // The window's width, in design pixels.
   const width = (2 * stage.left) / stage.u + FRAME_W;

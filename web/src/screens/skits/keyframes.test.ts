@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   MARGIN,
   NET_MS,
+  bubbleFrames,
   flightFrames,
   hopRuns,
   jumpFrames,
   lookFrames,
+  moveFrames,
   netFrames,
   place,
   poseFrames,
+  shownFrames,
   walkFrames,
 } from "./keyframes";
 import { type Actor, type Flight, SIZE } from "./skits";
@@ -40,7 +43,7 @@ const walker: Actor = {
     { t0: 1000, t1: 3000, from: 0.5, to: 0.5, hop: false },
     { t0: 3000, t1: 4000, from: 0.5, to: "offL", hop: true },
   ],
-  jumps: [{ t0: 1500, t1: 2000, height: 80 }],
+  jumps: [{ t0: 1500, t1: 2000, height: 80, to: 0 }],
   poses: [
     { t: 0, value: "offer" },
     { t: 1500, value: "cheer" },
@@ -50,6 +53,9 @@ const walker: Actor = {
     { t: 3000, value: "left" },
   ],
   hits: [],
+  moves: [],
+  says: [],
+  wears: [{ t: 0, value: null }],
 };
 
 describe("walkFrames", () => {
@@ -68,6 +74,43 @@ describe("jumpFrames", () => {
     expect(frames[2].transform).toBe("translateY(-80px)");
     expect(frames[1].transform).toBe("translateY(0px)");
     expect(frames.at(-1)?.transform).toBe("translateY(0px)");
+  });
+});
+
+describe("jumping onto something", () => {
+  const frames = jumpFrames(
+    [
+      { t0: 1000, t1: 2000, height: 200, to: 100 },
+      { t0: 3000, t1: 3400, height: 100, to: 0 },
+    ],
+    4000,
+  );
+  const y = (f: Keyframe) => Number(/translateY\((.*)px\)/.exec(String(f.transform))?.[1]);
+
+  it("stays up there until the next jump, which starts from there", () => {
+    expect(frames.map(y)).toEqual([0, 0, -200, -100, -100, -100, 0, 0]);
+  });
+
+  it("peaks later on the way up to something, and straight away when it just drops", () => {
+    expect(Number(frames[2].offset)).toBeGreaterThan(1500 / 4000);
+    expect(frames[5].offset).toBe(3000 / 4000);
+  });
+});
+
+describe("moveFrames", () => {
+  it.each(["slip", "flip", "flat", "duck", "charred", "dangle"] as const)("%s ends standing normally", (kind) => {
+    for (const dir of [1, -1] as const) {
+      const last = moveFrames({ kind, dir }).at(-1);
+      expect(String(last?.transform ?? last?.filter)).toMatch(
+        /^(translateY\(0px\) rotate\(-?0deg\)|scale\(1, 1\)|brightness\(1\) saturate\(1\)|translateY\(-76px\) rotate\(-?(0|360)deg\) translateY\(76px\))$/,
+      );
+    }
+  });
+
+  it("slips over backwards, whichever way it was going", () => {
+    const lying = (dir: 1 | -1) => moveFrames({ kind: "slip", dir }).find((f) => f.offset === 0.4)?.transform;
+    expect(lying(1)).toContain("rotate(-90deg)");
+    expect(lying(-1)).toContain("rotate(90deg)");
   });
 });
 
@@ -124,6 +167,32 @@ describe("poseFrames", () => {
   });
 });
 
+describe("shownFrames", () => {
+  it("shows a costume only while it is on, and holds the last state to the end", () => {
+    const changes = [
+      { t: 0, value: null },
+      { t: 1000, value: "disguise" },
+      { t: 2000, value: null },
+    ];
+    const frames = shownFrames(changes, "disguise", 4000);
+    expect(frames.map((f) => [f.offset, f.opacity])).toEqual([
+      [0, 0],
+      [0.25, 1],
+      [0.5, 0],
+      [1, 0],
+    ]);
+  });
+});
+
+describe("bubbleFrames", () => {
+  it.each([100, 800, 2000])("opens, holds and closes in order when up for %ims", (ms) => {
+    const offsets = bubbleFrames(ms).map((f) => Number(f.offset));
+    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+    expect(new Set(offsets).size).toBe(4);
+    expect(bubbleFrames(ms).map((f) => f.opacity)).toEqual([0, 1, 1, 0]);
+  });
+});
+
 describe("flightFrames", () => {
   const flight = (fromY: number, toY: number): Flight => ({
     t0: 0,
@@ -138,6 +207,12 @@ describe("flightFrames", () => {
   it("goes straight across from one point to the other", () => {
     const { x } = flightFrames(flight(100, 100), lane);
     expect(x.map((k) => k.transform)).toEqual(["translateX(310px)", "translateX(900px)"]);
+  });
+
+  it("stays its own size unless told to grow", () => {
+    expect(flightFrames(flight(0, 0), lane).grow.map((k) => k.transform)).toEqual(["scale(1)", "scale(1)"]);
+    const { grow } = flightFrames({ ...flight(0, 0), scale: [0.5, 2] }, lane);
+    expect(grow.map((k) => k.transform)).toEqual(["scale(0.5)", "scale(2)"]);
   });
 
   it("peaks halfway between equal heights", () => {

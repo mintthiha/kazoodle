@@ -107,7 +107,7 @@ export function GameSession({ gameId, onExit }: Props) {
           element, not a background on the screen: the screen's entrance
           animation would trap a fixed backdrop inside its box. The cast's
           scene from the hub carries on along its bottom. */}
-      {!snapshot.room && <JoinBackdrop />}
+      {!snapshot.room && <JoinBackdrop gameId={gameId} />}
       {content}
     </>
   );

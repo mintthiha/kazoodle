@@ -54,12 +54,20 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
   // The cast's scene, the same one on every slide and at the same moment (see
   // SkitStage), so it carries on unbroken through a change of slide. It plays
   // across the whole window, which on a wide one is more than the frame.
-  const showing = useSkit();
+  // The exception is a game's own scene: only its slide has that one, so the
+  // wipe takes it away with the slide.
+  const showing = useSkit(game.id, slider.chosen);
+  const ownedBy = showing?.skit.game;
   const halfW = stage.left / stage.u + FRAME_W / 2;
   const lane = { left: FRAME_W / 2 - halfW, right: FRAME_W / 2 + halfW };
   const scene = showing && (
     <SkitStage key={showing.skit.key} showing={showing} lane={lane} floor={stage.phone ? PHONE_FLOOR : FLOOR} />
   );
+
+  // Someone who picked a game gets to see its scene to the end.
+  const { hold } = slider;
+  const held = ownedBy === game.id && slider.chosen;
+  useEffect(() => hold(held), [hold, held]);
 
   // A name is as wide as the frame allows on a desktop, and 92% of the part
   // of the frame a phone actually shows. Re-measured once the real font is in.
@@ -143,7 +151,14 @@ export function HomeScreen({ onPick, onPickLocal, onPickScreen, onAccount }: Pro
     >
       <div className="hs-stage" ref={stageRef} onPointerDown={slider.onStagePointerDown}>
         {GAMES.map((g, i) => (
-          <GameSlide key={g.id} game={g} fit={fits[i]} frame={frame} scene={scene} ref={slider.slideRef(i)} />
+          <GameSlide
+            key={g.id}
+            game={g}
+            fit={fits[i]}
+            frame={frame}
+            scene={ownedBy && ownedBy !== g.id ? null : scene}
+            ref={slider.slideRef(i)}
+          />
         ))}
       </div>
 

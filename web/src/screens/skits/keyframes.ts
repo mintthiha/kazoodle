@@ -8,10 +8,12 @@
 
 import {
   type Actor,
+  type Change,
   type Facing,
   type Flight,
   type Jump,
   type Leg,
+  type Move,
   type Net,
   type Pose,
   type Spot,
@@ -60,20 +62,32 @@ export function walkFrames(legs: Leg[], duration: number, lane: Lane): Keyframe[
   ]);
 }
 
-/** An actor's jumps, all scene long: on the floor except while jumping. */
+/** When something thrown from one height to another is at its highest, as a
+ * share of the way through: earlier when it lands lower than it started, as a
+ * real throw's is. */
+function peakAt(from: number, apex: number, to: number): number {
+  const up = Math.sqrt(Math.max(0, apex - from));
+  const down = Math.sqrt(Math.max(0, apex - to));
+  return up + down > 0 ? up / (up + down) : 0.5;
+}
+
+/** An actor's jumps, all scene long. Between them it stays at the height the
+ * last one landed at: the floor, unless it landed on something. */
 export function jumpFrames(jumps: Jump[], duration: number): Keyframe[] {
-  const ground = (t: number, easing = "linear"): Keyframe => ({
+  const at = (t: number, y: number, easing = "linear"): Keyframe => ({
     offset: t / duration,
-    transform: "translateY(0px)",
+    // "-0px" is valid but reads badly.
+    transform: `translateY(${y === 0 ? 0 : -y}px)`,
     easing,
   });
-  const frames: Keyframe[] = [ground(0)];
+  let level = 0;
+  const frames: Keyframe[] = [at(0, level)];
   for (const j of jumps) {
-    frames.push(ground(j.t0, RISE));
-    frames.push({ offset: (j.t0 + j.t1) / 2 / duration, transform: `translateY(${-j.height}px)`, easing: FALL });
-    frames.push(ground(j.t1));
+    const peak = j.t0 + (j.t1 - j.t0) * peakAt(level, j.height, j.to);
+    frames.push(at(j.t0, level, RISE), at(peak, j.height, FALL), at(j.t1, j.to));
+    level = j.to;
   }
-  frames.push(ground(duration));
+  frames.push(at(duration, level));
   return frames;
 }
 
@@ -112,13 +126,34 @@ export function lookFrames(actor: Actor, duration: number, lane: Lane): Keyframe
  * other, and only one is ever visible: the other's arms and prop would show
  * through round the edges. */
 export function poseFrames(actor: Actor, duration: number, pose: Pose): Keyframe[] {
-  const frames: Keyframe[] = actor.poses.map((p) => ({
-    offset: p.t / duration,
-    opacity: p.value === pose ? 1 : 0,
+  return shownFrames(actor.poses, pose, duration);
+}
+
+/** Shows a thing for as long as a track of changes is at its value, and hides
+ * it the rest of the time, with no fade. */
+export function shownFrames<T>(changes: Change<T>[], value: T, duration: number): Keyframe[] {
+  const frames: Keyframe[] = changes.map((c) => ({
+    offset: c.t / duration,
+    opacity: c.value === value ? 1 : 0,
     easing: HOLD,
   }));
   frames.push({ offset: 1, opacity: frames.at(-1)?.opacity ?? 0 });
   return frames;
+}
+
+/** How long a speech bubble takes to open, and to close. */
+const BUBBLE_MS = 130;
+
+/** A speech bubble that is up for `ms`: it opens out of the head, holds, and
+ * closes again. */
+export function bubbleFrames(ms: number): Keyframe[] {
+  const edge = Math.min(0.4, BUBBLE_MS / ms);
+  return [
+    { offset: 0, transform: "scale(0.2)", opacity: 0, easing: "ease-out" },
+    { offset: edge, transform: "scale(1)", opacity: 1 },
+    { offset: 1 - edge, transform: "scale(1)", opacity: 1, easing: "ease-in" },
+    { offset: 1, transform: "scale(0.6)", opacity: 0 },
+  ];
 }
 
 /** Knocked back and shaken by a hit. Runs once, from the moment it lands. */
@@ -130,12 +165,66 @@ export const HIT_FRAMES: Keyframe[] = [
 ];
 export const HIT_MS = 420;
 
-/** A thrown thing: straight across, and up and down along its arc. The apex
- * comes earlier when it lands lower than it started, as a real throw's does. */
-export function flightFrames(f: Flight, lane: Lane): { x: Keyframe[]; y: Keyframe[] } {
-  const up = Math.sqrt(Math.max(0, f.apex - f.from.y));
-  const down = Math.sqrt(Math.max(0, f.apex - f.to.y));
-  const peak = up + down > 0 ? up / (up + down) : 0.5;
+/** Turned about the middle of the body. The boxes turn about the feet, so the
+ * picture is lifted by half its height round the turn. */
+export const about = (deg: number) => `translateY(-76px) rotate(${deg}deg) translateY(76px)`;
+
+/** A move of the whole body. Each starts and ends standing normally, so that it
+ * can be dropped in anywhere. */
+export function moveFrames({ kind, dir }: Pick<Move, "kind" | "dir">): Keyframe[] {
+  switch (kind) {
+    case "slip": {
+      // Over backwards: the feet go on ahead and the head is left behind.
+      const tip = (offset: number, y: number, deg: number, easing = "linear"): Keyframe => ({
+        offset,
+        transform: `translateY(${y}px) rotate(${-deg * dir}deg)`,
+        easing,
+      });
+      return [
+        tip(0, 0, 0, "ease-out"),
+        tip(0.14, -95, 55, "ease-in"),
+        tip(0.28, -42, 90, "ease-out"),
+        tip(0.34, -54, 84, "ease-in"),
+        tip(0.4, -42, 90),
+        tip(0.78, -42, 90, "ease-in"),
+        tip(0.9, -30, 30, "ease-out"),
+        tip(1, 0, 0),
+      ];
+    }
+    case "flip":
+      return [{ transform: about(0) }, { transform: about(360 * dir) }];
+    case "flat":
+      return [
+        { offset: 0, transform: "scale(1, 1)" },
+        { offset: 0.05, transform: "scale(1.4, 0.13)" },
+        { offset: 0.1, transform: "scale(1.3, 0.2)" },
+        { offset: 0.15, transform: "scale(1.4, 0.13)" },
+        { offset: 0.78, transform: "scale(1.4, 0.13)", easing: "ease-out" },
+        { offset: 0.87, transform: "scale(0.82, 1.24)" },
+        { offset: 0.94, transform: "scale(1.08, 0.92)" },
+        { offset: 1, transform: "scale(1, 1)" },
+      ];
+    case "duck":
+      return [
+        { offset: 0, transform: "scale(1, 1)", easing: "ease-out" },
+        { offset: 0.2, transform: "scale(1.16, 0.62)" },
+        { offset: 0.75, transform: "scale(1.16, 0.62)", easing: "ease-in" },
+        { offset: 1, transform: "scale(1, 1)" },
+      ];
+    case "charred":
+      return [
+        { offset: 0, filter: "brightness(0.22) saturate(0.3)" },
+        { offset: 0.8, filter: "brightness(0.22) saturate(0.3)" },
+        { offset: 1, filter: "brightness(1) saturate(1)" },
+      ];
+    case "dangle":
+      return [0, -16, 14, -14, 16, -10, 0].map((deg) => ({ transform: about(deg * dir), easing: "ease-in-out" }));
+  }
+}
+
+/** A thrown thing: straight across, up and down along its arc, and growing. */
+export function flightFrames(f: Flight, lane: Lane): { x: Keyframe[]; y: Keyframe[]; grow: Keyframe[] } {
+  const peak = peakAt(f.from.y, f.apex, f.to.y);
   return {
     x: [
       { transform: `translateX(${place(lane, f.from.at, f.from.dx)}px)` },
@@ -146,6 +235,7 @@ export function flightFrames(f: Flight, lane: Lane): { x: Keyframe[]; y: Keyfram
       { offset: peak, transform: `translateY(${-f.apex}px)`, easing: FALL },
       { offset: 1, transform: `translateY(${-f.to.y}px)` },
     ],
+    grow: (f.scale ?? [1, 1]).map((n) => ({ transform: `scale(${n})` })),
   };
 }
 

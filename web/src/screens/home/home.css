@@ -80,6 +80,17 @@
   --depth: 14;
 }
 
+/* On a phone the cover fills the width, and from behind it the cast's heads
+   and speech bubbles would be cut off. They stand in front of it there, and
+   still behind the floating pieces. */
+.home-slider[data-phone] .hs-scene-layer {
+  z-index: 1;
+}
+
+.home-slider[data-phone] :is([data-layer="pieces"], [data-layer="corner"]) {
+  z-index: 2;
+}
+
 [data-layer="shadow"] {
   --depth: 16;
 }

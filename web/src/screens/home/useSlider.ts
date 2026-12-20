@@ -14,6 +14,9 @@ export interface Slider {
   /** The slide the nav and actions describe. It changes the moment a change
    * starts, so the tab underline and the Play button lead the wipe. */
   active: number;
+  /** Whether a person put this slide on screen, or stopped the slides on it,
+   * rather than autoplay passing through. */
+  chosen: boolean;
   /** Hands each slide's element to the slider, which owns its visibility,
    * clip and layer positions from then on. */
   slideRef: (i: number) => (el: HTMLElement | null) => void;
@@ -24,6 +27,8 @@ export interface Slider {
   /** Whether the slides change on their own. Off stays off on this device. */
   autoplay: boolean;
   toggleAutoplay: () => void;
+  /** Keeps autoplay from moving on for as long as it is set. */
+  hold: (on: boolean) => void;
 }
 
 /** Moves one slide's layers sideways, each layer by its own distance. */
@@ -56,6 +61,14 @@ function settle(slides: (HTMLElement | null)[], shown: number) {
 export function useSlider(count: number, reducedMotion: boolean): Slider {
   const [active, setActive] = useState(0);
   const [autoplay, setAutoplay] = useState(() => readStored(() => localStorage, AUTOPLAY_KEY) !== "off");
+
+  /** Whether the slide on show was asked for by a person. */
+  const [picked, setPicked] = useState(false);
+  /** Set while something on the slide wants autoplay to wait. */
+  const held = useRef(false);
+  const hold = useCallback((on: boolean) => {
+    held.current = on;
+  }, []);
 
   const slides = useRef<(HTMLElement | null)[]>([]);
   /** The slide that is on screen at rest. Differs from `active` only mid-wipe. */
@@ -130,6 +143,7 @@ export function useSlider(count: number, reducedMotion: boolean): Slider {
   const goTo = useCallback(
     (to: number) => {
       touched();
+      setPicked(true);
       change(to, directionTo(current.current, to));
     },
     [change],
@@ -140,6 +154,7 @@ export function useSlider(count: number, reducedMotion: boolean): Slider {
   const step = useCallback(
     (dir: 1 | -1) => {
       touched();
+      setPicked(true);
       change(wrap(current.current + dir, count), dir);
     },
     [change, count],
@@ -151,7 +166,10 @@ export function useSlider(count: number, reducedMotion: boolean): Slider {
     writeStored(() => localStorage, AUTOPLAY_KEY, on ? null : "off");
     // Asking for the slides to move is the opposite of hands off, so a tap
     // just before it must not keep them still.
-    if (on) lastTouch.current = -Infinity;
+    if (on) {
+      lastTouch.current = -Infinity;
+      setPicked(false);
+    }
   }, [autoplay]);
 
   // Autoplay. Stopping it removes the interval. While it runs, the checks
@@ -161,6 +179,8 @@ export function useSlider(count: number, reducedMotion: boolean): Slider {
     const id = setInterval(() => {
       if (document.visibilityState !== "visible") return;
       if (performance.now() - lastTouch.current < HANDS_OFF_MS) return;
+      if (held.current) return;
+      setPicked(false);
       change(wrap(current.current + 1, count), 1);
     }, AUTOPLAY_MS);
     return () => clearInterval(id);
@@ -197,5 +217,15 @@ export function useSlider(count: number, reducedMotion: boolean): Slider {
     swipeFrom.current = { x: e.clientX, y: e.clientY };
   }, []);
 
-  return { active, slideRef, goTo, step, onStagePointerDown, autoplay, toggleAutoplay };
+  return {
+    active,
+    chosen: picked || !autoplay,
+    slideRef,
+    goTo,
+    step,
+    onStagePointerDown,
+    autoplay,
+    toggleAutoplay,
+    hold,
+  };
 }

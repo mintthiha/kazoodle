@@ -10,7 +10,8 @@ interface Props {
   fit: WordFit;
   /** Where the design frame sits and how big it is drawn: the same for every slide. */
   frame: CSSProperties;
-  /** The cast's scene on the floor, the same on every slide; null between scenes. */
+  /** The cast's scene on the floor, the same on every slide; null between
+   * scenes, and on the other slides while one game's own scene plays. */
   scene: ReactNode;
   ref: Ref<HTMLElement>;
 }
@@ -123,7 +124,8 @@ export function GameSlide({ game, fit, frame, scene, ref }: Props) {
 
         {/* Not a data-layer: the slider leaves it where it is through a change,
             on both slides, so each of the cast is in the same place on the old slide
-            and the new one and the wipe passes over it without a seam. */}
+            and the new one and the wipe passes over it without a seam. On a
+            phone it is drawn in front of the hero instead (home.css). */}
         <div className="hs-layer hs-scene-layer" aria-hidden="true">
           {scene}
         </div>
